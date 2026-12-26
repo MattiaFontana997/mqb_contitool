@@ -565,10 +565,7 @@ class ClusterSyncCalculatorDialog(Dialog):
         if cb is not None:
             cb.setText(cleaned)
             self.note.emit(
-                tr(
-                    f"{label} скопирован в буфер обмена.",
-                    f"{label} copied to clipboard.",
-                )
+                tr("ui.ars4b.fields.copied_clipboard_label", label=label)
             )
 
     def _set_combo_mask(self, mask: int | None) -> None:
@@ -676,7 +673,7 @@ class ClusterSyncCalculatorDialog(Dialog):
                 "Select cluster dump (Dflash / EelLogical), MQB-IMMO.bin, or Immo JSON",
             ),
             start_dir,
-            "Cluster Dump / MQB-IMMO / JSON (*.bin *.raw *.json);;All files (*)",
+            f"Cluster Dump / MQB-IMMO / JSON (*.bin *.raw *.json);;{tr("common.all_files")} (*)",
         )
         if not picked:
             return
@@ -723,7 +720,7 @@ class ClusterSyncCalculatorDialog(Dialog):
                 "Select 2B ELV DataFlash dump (32 KB / 64 KB)",
             ),
             start_dir,
-            "ELV DataFlash (*.bin *.raw);;All files (*)",
+            f"ELV DataFlash (*.bin *.raw);;{tr("common.all_files")} (*)",
         )
         if not picked:
             return
@@ -1146,7 +1143,7 @@ class ClusterSyncCalculatorDialog(Dialog):
             self,
             tr("Сохранить отчёт Dealer Sync (.txt)", "Save Dealer Sync Report (.txt)"),
             str(base_dir / default_name),
-            "Text (*.txt);;All files (*)",
+            f"{tr("common.text_files")} (*.txt);;{tr("common.all_files")} (*)",
         )
         if not dest:
             return

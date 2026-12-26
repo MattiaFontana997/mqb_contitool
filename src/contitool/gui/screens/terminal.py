@@ -749,7 +749,7 @@ class TerminalScreen(QWidget):
             self,
             tr("ui.terminal.save_traffic"),
             str(self.conn.out_dir / "can_trace.txt"),
-            "Text (*.txt *.log);;All Files (*)",
+            f"{tr("common.text_files")} (*.txt *.log);;{tr("common.all_files")} (*)",
         )
         if path:
             lines = ["\t".join(TraceModel.headers())] + ["\t".join(TraceModel.cells(r)) for r in self.model.rows]

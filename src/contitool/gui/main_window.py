@@ -865,7 +865,7 @@ class MainWindow(QMainWindow):
             self,
             tr("ui.main_window.dump_files"),
             str(Path.cwd()),
-            "Binary / JSON (*.bin *.raw *.json);;All Files (*)",
+            f"{tr("common.binary_files")} / JSON (*.bin *.raw *.json);;{tr("common.all_files")} (*)",
         )
         if chosen:
             self._load_paths([Path(c) for c in chosen])
@@ -1973,7 +1973,7 @@ class MainWindow(QMainWindow):
             return
         path, _ = QFileDialog.getOpenFileName(
             self, tr("ui.main_window.ecus_codeflash_2"), str(self.ws.folder or self.conn.out_dir),
-            "Binary (*.bin *.raw);;All Files (*)",
+            f"{tr("common.binary_files")} (*.bin *.raw);;{tr("common.all_files")} (*)",
         )
         if not path or not ensure_ready(self.conn, self):
             return

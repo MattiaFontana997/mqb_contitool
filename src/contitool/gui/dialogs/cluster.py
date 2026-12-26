@@ -112,7 +112,7 @@ class _FpkeOdxSignDialog(Dialog):
             self,
             tr("ui.dialog.cluster.select_binary_file"),
             str(self._default_dir),
-            "Binary (*.bin);;All files (*)",
+            f"{tr("common.binary_files")} (*.bin);;{tr("common.all_files")} (*)",
         )
         if not picked:
             return

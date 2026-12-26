@@ -367,7 +367,7 @@ def _add_instrument_fields(
     ed_coding.setCursorPosition(0)
     ed_coding.setPlaceholderText(tr("ui.cluster.protection.40_hex_chars_20_bytes"))
     btn_cp_cod = copy_button(
-        slot=lambda: copy_hex(screen, ed_coding.text(), "Coding"),
+        slot=lambda: copy_hex(screen, ed_coding.text(), tr("labels.can.fpke.coding")),
     )
     c_cod, b_cod = field_box(
         tr("ui.cluster.protection.long_coding_20_b"),

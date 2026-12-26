@@ -30,8 +30,8 @@ class Target:
     def protocol(self) -> str:
         bitrate = tr("common.500_kbit_s")
         if self.code == "all":
-            return f"Diagnosis CAN   ·   {bitrate}"
-        network = {"mrr": "Extended CAN", "elv": "Komfort CAN"}.get(self.code, tr("common.direct_can"))
+            return f"{tr("common.diagnosis_can")}   ·   {bitrate}"
+        network = tr({"mrr": "common.extended_can", "elv": "common.komfort_can"}.get(self.code, "common.direct_can"))
         return f"{network}   ·   {bitrate}   ·   {self.can_ids}"
 
 

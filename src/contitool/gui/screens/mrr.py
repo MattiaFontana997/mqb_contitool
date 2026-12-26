@@ -3310,7 +3310,7 @@ class MrrScreen(UnitScreen):
             self,
             tr("ui.mrr.open_radar_dflash_bin_64_kib_dump"),
             str(self.conn.out_dir),
-            "Binary (*.bin *.raw);;All Files (*)",
+            f"{tr("common.binary_files")} (*.bin *.raw);;{tr("common.all_files")} (*)",
         )
         if not path:
             return
@@ -3359,7 +3359,7 @@ class MrrScreen(UnitScreen):
                     self,
                     tr("ui.mrr.select_17_fpk_e_kombi_cluster_dataflash"),
                     str(self.conn.out_dir),
-                    "Binary (*.bin *.raw);;All Files (*)",
+                    f"{tr("common.binary_files")} (*.bin *.raw);;{tr("common.all_files")} (*)",
                 )
                 if not path:
                     return
@@ -4168,7 +4168,7 @@ class MrrScreen(UnitScreen):
             self,
             tr("ui.mrr.fblv_select_input_dump"),
             start_dir,
-            "Binary (*.bin *.raw);;All Files (*)",
+            f"{tr("common.binary_files")} (*.bin *.raw);;{tr("common.all_files")} (*)",
         )
         if not in_str:
             return
@@ -4186,7 +4186,7 @@ class MrrScreen(UnitScreen):
             self,
             tr("ui.mrr.fblv_save_patched_dump"),
             str(default_out),
-            "Binary (*.bin *.raw);;All Files (*)",
+            f"{tr("common.binary_files")} (*.bin *.raw);;{tr("common.all_files")} (*)",
         )
         if not out_str:
             return
@@ -4402,7 +4402,7 @@ class MrrScreen(UnitScreen):
             self,
             tr("ui.mrr.swap_rsa_select_input_dump"),
             start_dir,
-            "Binary (*.bin *.raw);;All Files (*)",
+            f"{tr("common.binary_files")} (*.bin *.raw);;{tr("common.all_files")} (*)",
         )
         if not in_str:
             return
@@ -4413,7 +4413,7 @@ class MrrScreen(UnitScreen):
             self,
             tr("ui.mrr.swap_rsa_save_patched_dump"),
             str(default_out),
-            "Binary (*.bin *.raw);;All Files (*)",
+            f"{tr("common.binary_files")} (*.bin *.raw);;{tr("common.all_files")} (*)",
         )
         if not out_str:
             return
@@ -4526,7 +4526,7 @@ class MrrScreen(UnitScreen):
             self,
             tr("ui.mrr.swap_rsa_select_input_dump"),
             start_dir,
-            "Binary (*.bin *.raw);;All Files (*)",
+            f"{tr("common.binary_files")} (*.bin *.raw);;{tr("common.all_files")} (*)",
         )
         if not in_str:
             return
@@ -4537,7 +4537,7 @@ class MrrScreen(UnitScreen):
             self,
             tr("ui.mrr.swap_rsa_save_patched_dump"),
             str(default_out),
-            "Binary (*.bin *.raw);;All Files (*)",
+            f"{tr("common.binary_files")} (*.bin *.raw);;{tr("common.all_files")} (*)",
         )
         if not out_str:
             return

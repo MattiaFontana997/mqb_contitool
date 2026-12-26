@@ -1644,7 +1644,7 @@ class BcmScreen(UnitScreen):
             self,
             tr("ui.bcm.select_17_fpk_e_kombi_dataflash_dflash"),
             str(Path.cwd()),
-            "Binary (*.bin *.raw);;All Files (*)",
+            f"{tr("common.binary_files")} (*.bin *.raw);;{tr("common.all_files")} (*)",
         )
         if not path_str:
             return
@@ -1844,7 +1844,7 @@ class BcmScreen(UnitScreen):
             self,
             tr("ui.bcm.select_bcm_nvm_backup_file"),
             str(self.conn.out_dir),
-            "BCM NvM Backup (*.json *.bin);;All files (*)",
+            f"{tr("ui.bcm.nvm_backup_files")} (*.json *.bin);;{tr("common.all_files")} (*)",
         )
         if not path_str:
             return

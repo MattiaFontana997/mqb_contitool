@@ -1157,7 +1157,7 @@ class EcuScreen(UnitScreen):
                     )
                 )
             if ee_summary.bem_capacity_ah is not None or ee_summary.bem_vendor or ee_summary.bem_serial:
-                cap_txt = f"{ee_summary.bem_capacity_ah} Ah" if ee_summary.bem_capacity_ah is not None else "—"
+                cap_txt = tr("ui.ecu.battery_capacity", capacity=ee_summary.bem_capacity_ah) if ee_summary.bem_capacity_ah is not None else "—"
                 ee_rows.append(
                     (
                         tr("ui.ecu.bem_battery_0x27"),
@@ -1169,7 +1169,7 @@ class EcuScreen(UnitScreen):
                 slots_txt = ", ".join(s.ecu_addr for s in ee_summary.learned_cp_slots) or tr("ui.ecu.no_slaves")
                 m_txt = tr("ui.ecu.master_cp_learned") if ee_summary.master_cp_learned else tr("ui.ecu.master_cp_no")
                 if ee_summary.showroom_mode_active:
-                    m_txt += ", Showroom ON"
+                    m_txt += ", " + tr("ui.ecu.showroom_on")
                 ee_rows.append(
                     (
                         tr("ui.ecu.cp_nvm_0x5e"),
@@ -1262,7 +1262,7 @@ class EcuScreen(UnitScreen):
             mcu_id_rows.append(("IDCODE (Extra Area @ 0xFF300050)", format_idcode(extra_idcode), id_note))
         if chip_id:
             lot = (op_summary.chip_id_lot if op_summary is not None else "") or chip_id_lot_ascii(chip_id)
-            lot_note = f"Lot: {lot} (SCDS 32 B)" if lot else "SCDS @ 0xFFCD00E0 (32 B)"
+            lot_note = tr("ui.ecu.chip_lot", lot=lot) if lot else "SCDS @ 0xFFCD00E0 (32 B)"
             mcu_id_rows.append(("CHIP ID (@ 0xFFCD00E0)", format_chip_id(chip_id), lot_note))
 
         if op_summary is not None:
@@ -1301,7 +1301,7 @@ class EcuScreen(UnitScreen):
             self,
             title,
             str(self.ws.folder or Path.cwd()),
-            "Binary (*.bin *.raw);;All Files (*)",
+            f"{tr("common.binary_files")} (*.bin *.raw);;{tr("common.all_files")} (*)",
         )
         if not chosen:
             return
@@ -1746,7 +1746,7 @@ class EcuScreen(UnitScreen):
     def _import_odis_zdc(self) -> None:
         src, _ = QFileDialog.getOpenFileName(
             self, tr("ui.ecu.odis_parameterization_file"), str(self.ws.folder or Path.home()),
-            "ODIS XML (*.xml);;All files (*)")
+            f"ODIS XML (*.xml);;{tr("common.all_files")} (*)")
         if not src:
             return
         try:

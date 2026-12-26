@@ -1,25 +1,25 @@
 # Bozza italiana: stato e revisione
 
-Catalogo: `translations/drafts/it.json`. Chiavi inglesi di riferimento: 8728.
+Catalogo: `translations/drafts/it.json`. Chiavi inglesi di riferimento: 8752.
 
 | Tappa | Voci | Completamento |
 |---|---:|---:|
 | Prima della revisione | 5889 | 67,47% |
 | Dopo la revisione | 6000 | 68,74% |
-| Traduzione delle voci ordinarie | 6861 | 78,61% |
+| Traduzione delle voci ordinarie | 6955 | 79,47% |
 
-Dei 6861 testi presenti, 161 sono uguali all'inglese perché tecnici. Le 1867 voci mancanti sono in inglese e richiedono una revisione separata: vedere [REVIEW.it.md](REVIEW.it.md). Finché mancano, il catalogo resta una bozza e non è incluso nel programma.
+Dei 6955 testi presenti, 177 sono uguali all'inglese perché tecnici. Le 1797 voci mancanti sono in inglese e richiedono una revisione separata: vedere [REVIEW.it.md](REVIEW.it.md). Finché mancano, il catalogo resta una bozza e non è incluso nel programma.
 
 ## Completamento per area
 
 | Area | Tradotte | Totale | |
 |---|---:|---:|---:|
-| Interfaccia grafica | 1698 | 2685 | 63% |
-| Testi comuni | 184 | 223 | 83% |
-| Etichette | 365 | 396 | 92% |
-| Operazioni e connessione | 790 | 1148 | 69% |
-| CLI | 255 | 454 | 56% |
-| Analisi di file e dump | 260 | 513 | 51% |
+| Interfaccia grafica | 1728 | 2692 | 64% |
+| Testi comuni | 191 | 230 | 83% |
+| Etichette | 378 | 406 | 93% |
+| Operazioni e connessione | 806 | 1148 | 70% |
+| CLI | 262 | 454 | 58% |
+| Analisi di file e dump | 281 | 513 | 55% |
 | Codici guasto | 3305 | 3305 | 100% |
 | Rapporto problema | 3 | 3 | 100% |
 | Avanzamento | 1 | 1 | 100% |
@@ -28,43 +28,42 @@ Dei 6861 testi presenti, 161 sono uguali all'inglese perché tecnici. Le 1867 vo
 
 | Sezione | Mancanti | Totale |
 |---|---:|---:|
-| `ui.mrr` | 191 | 334 |
-| `ui.elv` | 175 | 331 |
-| `cli.main` | 167 | 372 |
-| `ui.cluster` | 154 | 359 |
+| `ui.mrr` | 183 | 334 |
+| `ui.elv` | 171 | 331 |
+| `cli.main` | 161 | 372 |
+| `ui.cluster` | 152 | 359 |
 | `ui.ars4b` | 130 | 282 |
-| `ui.dialog` | 122 | 415 |
-| `ui.bcm` | 105 | 176 |
+| `ui.dialog` | 117 | 415 |
+| `ui.bcm` | 105 | 177 |
 | `can.elv` | 90 | 129 |
 | `can.fpke` | 78 | 141 |
-| `ui.ecu` | 78 | 250 |
-| `core.patcher` | 70 | 71 |
-| `can.kombi` | 66 | 96 |
-| `core.fpke` | 63 | 101 |
-| `can.mrr` | 59 | 93 |
-| `can.workflows` | 56 | 235 |
-| `common` | 39 | 223 |
-| `cli.formatting` | 32 | 76 |
+| `ui.ecu` | 74 | 253 |
+| `can.kombi` | 65 | 96 |
+| `core.patcher` | 62 | 71 |
+| `can.mrr` | 57 | 93 |
+| `core.fpke` | 56 | 101 |
+| `can.workflows` | 43 | 235 |
+| `common` | 39 | 230 |
+| `cli.formatting` | 31 | 76 |
 | `core.ars4b` | 29 | 59 |
-| `core.crypto` | 24 | 27 |
-| `labels.core` | 24 | 281 |
-| `core.mrr` | 19 | 44 |
+| `core.crypto` | 23 | 27 |
+| `labels.core` | 22 | 281 |
 | `core.kombi` | 18 | 22 |
+| `core.mrr` | 18 | 44 |
 | `ui.status` | 14 | 55 |
 | `core.analyzer` | 9 | 25 |
 | `can.ecus` | 8 | 59 |
 | `core.elv` | 7 | 19 |
 | `ui.fpke` | 7 | 16 |
-| `core.hw_extra` | 4 | 21 |
-| `labels.can` | 4 | 58 |
 | `ui.ars4b_overview` | 4 | 21 |
 | `core.elv_spc` | 3 | 12 |
 | `core.frf` | 3 | 17 |
+| `labels.can` | 3 | 58 |
 | `ui.fpke_dataset` | 3 | 98 |
 | `core.bcm` | 2 | 2 |
 | `core.fpke_dataset` | 2 | 48 |
-| `labels.dialog` | 2 | 28 |
-| `ui.kombi` | 2 | 4 |
+| `labels.dialog` | 2 | 38 |
+| `ui.kombi` | 2 | 5 |
 | `ui.main_window` | 2 | 76 |
 | `can.payloads` | 1 | 1 |
 | `labels.main_window` | 1 | 1 |

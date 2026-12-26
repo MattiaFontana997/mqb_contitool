@@ -265,7 +265,7 @@ class KombiScreen(FpkeScreen):
         tot_ids = self._eel_total_ids()
         clear_layout(self.ledger)
         for kind, label in KOMBI_REQUIRED_DUMPS:
-            disp_label = f"EelLogical ({tot_ids} blk)" if kind == "eel_logical" else label
+            disp_label = tr("ui.kombi.eel_logical_blocks", count=tot_ids) if kind == "eel_logical" else label
             p = self.document.files.get(kind)
             if p is not None and p.is_file():
                 is_edited = (

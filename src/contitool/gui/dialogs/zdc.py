@@ -73,15 +73,15 @@ from contitool.i18n import localized, source_pair, tr
 
 # Human-readable descriptions for standard driving profile slots 1..9
 _SLOT_DESCRIPTIONS: dict[int, tuple[str, str, str, str]] = {
-    1: ("Comfort", "Comfort", *source_pair("labels.dialog.zdc.comfort_settings_systems_dcc_soft_damping")),
-    2: ("Normal", "Normal", *source_pair("labels.dialog.zdc.factory_default_mode")),
-    3: ("Sport", "Sport", *source_pair("labels.dialog.zdc.sport_settings_throttle_steering_suspension_gearbox")),
-    4: ("Offroad", "Offroad", *source_pair("labels.dialog.zdc.awd_offroad_mode_esc_clutch_hill_descent")),
-    5: ("Eco", "Eco", *source_pair("labels.dialog.zdc.economical_engine_climate_settings_coasting")),
-    6: ("Race / Cupra", "Race / Cupra", *source_pair("labels.dialog.zdc.race_golf_r_cupra_without_its_own")),
-    7: ("Individual", "Individual", *source_pair("labels.dialog.zdc.driver_picks_each_systems_mode_head_unit")),
-    8: ("Snow", "Snow", *source_pair("labels.dialog.zdc.awd_as_tiguan_snow_mode")),
-    9: ("Offroad Individual", "Offroad Individual", *source_pair(
+    1: (*source_pair("labels.dialog.zdc.mode_comfort"), *source_pair("labels.dialog.zdc.comfort_settings_systems_dcc_soft_damping")),
+    2: (*source_pair("labels.dialog.zdc.mode_normal"), *source_pair("labels.dialog.zdc.factory_default_mode")),
+    3: (*source_pair("labels.dialog.zdc.mode_sport"), *source_pair("labels.dialog.zdc.sport_settings_throttle_steering_suspension_gearbox")),
+    4: (*source_pair("labels.dialog.zdc.mode_offroad"), *source_pair("labels.dialog.zdc.awd_offroad_mode_esc_clutch_hill_descent")),
+    5: (*source_pair("labels.dialog.zdc.mode_eco"), *source_pair("labels.dialog.zdc.economical_engine_climate_settings_coasting")),
+    6: (*source_pair("labels.dialog.zdc.mode_race_cupra"), *source_pair("labels.dialog.zdc.race_golf_r_cupra_without_its_own")),
+    7: (*source_pair("labels.dialog.zdc.mode_individual"), *source_pair("labels.dialog.zdc.driver_picks_each_systems_mode_head_unit")),
+    8: (*source_pair("labels.dialog.zdc.mode_snow"), *source_pair("labels.dialog.zdc.awd_as_tiguan_snow_mode")),
+    9: (*source_pair("labels.dialog.zdc.mode_offroad_individual"), *source_pair(
         "labels.dialog.zdc.awd_as_tiguan_offroad_drivers_own_settings",
     )),
 }
@@ -395,9 +395,9 @@ class FpaEditorDialog(Dialog):
         )
         self.cmb_r_firm_slot = QComboBox()
         for r_slot, r_ru, r_en in (
-            (6, "Race / Cupra", "Race / Cupra"),
-            (3, "Sport", "Sport"),
-            (7, "Individual", "Individual"),
+            (6, *source_pair("labels.dialog.zdc.mode_race_cupra")),
+            (3, *source_pair("labels.dialog.zdc.mode_sport")),
+            (7, *source_pair("labels.dialog.zdc.mode_individual")),
         ):
             self.cmb_r_firm_slot.addItem(localized(r_ru, r_en), r_slot)
         self.chk_r_firm.toggled.connect(lambda on: self.cmb_r_firm_slot.setEnabled(on))
@@ -593,12 +593,12 @@ class FpaEditorDialog(Dialog):
         self.tbl_s033 = QTableWidget(0, 9)
         self.tbl_s033.setHorizontalHeaderLabels(
             [
-                "Comfort",
-                "Normal",
-                "Sport",
-                "Offroad",
-                "Eco",
-                "Race",
+                tr("labels.dialog.zdc.mode_comfort"),
+                tr("labels.dialog.zdc.mode_normal"),
+                tr("labels.dialog.zdc.mode_sport"),
+                tr("labels.dialog.zdc.mode_offroad"),
+                tr("labels.dialog.zdc.mode_eco"),
+                tr("labels.dialog.zdc.mode_race"),
                 tr("ui.dialog.zdc.value"),
                 tr("ui.dialog.zdc.off"),
                 "DCC 1–15",
@@ -1174,9 +1174,9 @@ class FpaEditorDialog(Dialog):
         self.tbl_s031.setVerticalHeaderLabels([name for _lidx, _fg, name in groups])
         dcc_step_notes = {
             1: tr("ui.dialog.zdc.softest"),
-            3: " (Comfort)",
-            8: " (Normal)",
-            13: " (Sport)",
+            3: f" ({tr("labels.dialog.zdc.mode_comfort")})",
+            8: f" ({tr("labels.dialog.zdc.mode_normal")})",
+            13: f" ({tr("labels.dialog.zdc.mode_sport")})",
             15: tr("ui.dialog.zdc.stiffest"),
         }
         for r, (lidx, fg, _name) in enumerate(groups):

@@ -181,7 +181,7 @@ class PinoutCard(Section):
         self.grid_pins.setColumnStretch(2, 1)
         self._pin_labels: list[tuple[QLabel, QLabel, QLabel]] = []
         for r, (pin, sig, _ru, _en) in enumerate(T20_BENCH_PINS):
-            num = QLabel(f"Pin {pin}")
+            num = QLabel(tr("common.pin_number", pin=pin))
             num.setStyleSheet(f"color: {PIN_COLORS.get(pin, theme.TEXT)}; font-weight: 600;")
             name = QLabel(sig)
             name.setObjectName("Hint")
@@ -207,7 +207,8 @@ class PinoutCard(Section):
 
     def retranslate_ui(self) -> None:
         self.set_text(tr("ui.pinout_card.j533_gateway_t20_bench_wiring"))
-        for (_pin, _sig, desc_ru, desc_en), (_num, _name, lbl) in zip(T20_BENCH_PINS, self._pin_labels, strict=True):
+        for (pin, _sig, desc_ru, desc_en), (num, _name, lbl) in zip(T20_BENCH_PINS, self._pin_labels, strict=True):
+            num.setText(tr("common.pin_number", pin=pin))
             lbl.setText(localized(desc_ru, desc_en))
         self.lbl_warn.setText(
             tr("ui.pinout_card.required_enable_adapters_terminator_fit_120")
@@ -233,7 +234,7 @@ class KombiPinoutCard(Section):
         self.grid_pins.setColumnStretch(2, 1)
         self._pin_labels: list[tuple[QLabel, QLabel, QLabel]] = []
         for r, (pin, sig, _ru, _en) in enumerate(T18_KOMBI_BENCH_PINS):
-            num = QLabel(f"Pin {pin}")
+            num = QLabel(tr("common.pin_number", pin=pin))
             num.setStyleSheet(f"color: {KOMBI_T18_PIN_COLORS.get(pin, theme.TEXT)}; font-weight: 600;")
             name = QLabel(sig)
             name.setObjectName("Hint")
@@ -261,9 +262,10 @@ class KombiPinoutCard(Section):
         self.set_text(
             tr("ui.pinout_card.kombi_fpk_e_cluster_t18_bench_wiring")
         )
-        for (_pin, _sig, desc_ru, desc_en), (_num, _name, lbl) in zip(
+        for (pin, _sig, desc_ru, desc_en), (num, _name, lbl) in zip(
             T18_KOMBI_BENCH_PINS, self._pin_labels, strict=True
         ):
+            num.setText(tr("common.pin_number", pin=pin))
             lbl.setText(localized(desc_ru, desc_en))
         self.lbl_warn.setText(
             tr("ui.pinout_card.can_wake_up_t18_has_no_kl15")
@@ -340,7 +342,7 @@ class ElvPinoutCard(Section):
         self.grid_pins.setColumnStretch(2, 1)
         self._pin_labels: list[tuple[QLabel, QLabel, QLabel]] = []
         for r, (pin, sig, _ru, _en) in enumerate(T4_ELV_BENCH_PINS):
-            num = QLabel(f"Pin {pin}")
+            num = QLabel(tr("common.pin_number", pin=pin))
             num.setStyleSheet(f"color: {ELV_T4_PIN_COLORS.get(pin, theme.TEXT)}; font-weight: 600;")
             name = QLabel(sig)
             name.setObjectName("Hint")
@@ -368,9 +370,10 @@ class ElvPinoutCard(Section):
         self.set_text(
             tr("ui.pinout_card.steering_column_lock_elv_j764_t4_bench")
         )
-        for (_pin, _sig, desc_ru, desc_en), (_num, _name, lbl) in zip(
+        for (pin, _sig, desc_ru, desc_en), (num, _name, lbl) in zip(
             T4_ELV_BENCH_PINS, self._pin_labels, strict=True
         ):
+            num.setText(tr("common.pin_number", pin=pin))
             lbl.setText(localized(desc_ru, desc_en))
         self.lbl_warn.setText(
             tr("ui.pinout_card.komfort_can_wake_up_500_kbit_s")
@@ -455,7 +458,7 @@ class MrrPinoutCard(Section):
         self.grid_pins.setColumnStretch(2, 1)
         self._pin_labels: list[tuple[QLabel, QLabel, QLabel]] = []
         for r, (pin, sig, _ru, _en) in enumerate(T8_MRR_BENCH_PINS):
-            num = QLabel(f"Pin {pin}")
+            num = QLabel(tr("common.pin_number", pin=pin))
             num.setStyleSheet(f"color: {MRR_T8_PIN_COLORS.get(pin, theme.TEXT)}; font-weight: 600;")
             name = QLabel(sig)
             name.setObjectName("Hint")
@@ -483,9 +486,10 @@ class MrrPinoutCard(Section):
         self.set_text(
             tr("ui.pinout_card.mrr_radar_t8_bench_wiring")
         )
-        for (_pin, _sig, desc_ru, desc_en), (_num, _name, lbl) in zip(
+        for (pin, _sig, desc_ru, desc_en), (num, _name, lbl) in zip(
             T8_MRR_BENCH_PINS, self._pin_labels, strict=True
         ):
+            num.setText(tr("common.pin_number", pin=pin))
             lbl.setText(localized(desc_ru, desc_en))
         self.lbl_warn.setText(
             tr("ui.pinout_card.mrr_t8_connector_note")

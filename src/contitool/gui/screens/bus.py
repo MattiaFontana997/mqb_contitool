@@ -358,7 +358,7 @@ class BusScreen(QWidget):
         if vals.get("F19E"):
             fields.append(("ODX (F19E)", vals["F19E"]))
         if vals.get("0600"):
-            fields.append(("CODING (0600)", vals["0600"]))
+            fields.append((tr("ui.bus.coding_0600"), vals["0600"]))
         if vals.get("F17C"):
             fields.append(("FAZIT", vals["F17C"]))
 

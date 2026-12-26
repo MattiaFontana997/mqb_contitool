@@ -1,18 +1,18 @@
 # Voci italiane da revisionare separatamente
 
-1867 voci non tradotte: l'app le mostra in inglese. Quasi tutte riguardano antifurto, protezione componenti, firme, livelli di accesso, contachilometri o il trasferimento di dati tra unità. La selezione è prudente e per parole chiave, quindi può includere anche qualche testo ordinario. Vanno tradotte e verificate da chi conosce la procedura, perché un errore può cambiare il senso di un'operazione sulla centralina.
+1797 voci non tradotte: l'app le mostra in inglese. Quasi tutte riguardano antifurto, protezione componenti, firme, livelli di accesso, contachilometri o il trasferimento di dati tra unità. La selezione è prudente e per parole chiave, quindi può includere anche qualche testo ordinario. Vanno tradotte e verificate da chi conosce la procedura, perché un errore può cambiare il senso di un'operazione sulla centralina.
 
 I gruppi sono assegnati per parole chiave: una voce può riguardare più di un tema.
 
 | Gruppo | Voci |
 |---|---:|
-| Sblocchi, livelli di accesso e avvio | 451 |
-| Firme, certificati e attivazione funzioni | 475 |
+| Sblocchi, livelli di accesso e avvio | 420 |
+| Firme, certificati e attivazione funzioni | 454 |
 | Protezione componenti (CP, IKA, GFA) | 254 |
-| Chiavi, immobilizer e bloccasterzo | 548 |
-| Contachilometri | 19 |
-| Trasferimento dati tra unità | 32 |
-| Altre voci tecniche | 88 |
+| Chiavi, immobilizer e bloccasterzo | 541 |
+| Contachilometri | 12 |
+| Trasferimento dati tra unità | 31 |
+| Altre voci tecniche | 85 |
 
 ## Sblocchi, livelli di accesso e avvio
 
@@ -129,7 +129,6 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 - `can.mrr.13_acc_radar_rejected_did_0x0902_write`
 - `can.mrr.13_acc_radar_rejected_securityaccess_key_27`
 - `can.mrr.13_acc_radar_unit_meta_str_belongs`
-- `can.mrr.29_bit_d_pdu_rawmode_13_acc`
 - `can.mrr.29_bit_xcp_operations_memory_read_ika`
 - `can.mrr.connecting_unlocking_xcp`
 - `can.mrr.connecting_unlocking_xcp_0x1bfeba00`
@@ -138,7 +137,6 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 - `can.mrr.enabling_xcpgate_did_0x0902_0x08_over_uds`
 - `can.mrr.entering_fblv_programming_session_10_02_27`
 - `can.mrr.failed_unlock_13_acc_radar_securityaccess_27`
-- `can.mrr.fast_0x77e_burst_read_unavailable_fallback_err`
 - `can.mrr.fast_0x77e_read_unavailable_during_post_write`
 - `can.mrr.flashing_modified_code_flash_sector_via_xcp`
 - `can.mrr.flashing_modified_code_flash_sectors_via_xcp`
@@ -176,32 +174,20 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 - `can.workflows.engineering_bootloader_stays_ecu_so_restore_can`
 - `can.workflows.entering_eolsession_uds_10_40_securityaccess_20103`
 - `can.workflows.entering_fbl_programming_session_10_02_unlocking`
-- `can.workflows.faci_uflash_programming_ram_pages_pages_pages`
 - `can.workflows.factory_ram_loader_readiness_check_failed_after`
 - `can.workflows.fbl_bootloader_rejected_erasememory_exc_application`
 - `can.workflows.full_32_kb_uflash_readback_verification_rsa`
 - `can.workflows.gateway_fbl_bootloader_after_reset_nrc_27`
-- `can.workflows.input_uflash_does_not_match_physical_uflash`
-- `can.workflows.mandatory_full_cflash_dflash_backup_before_erasing`
-- `can.workflows.mandatory_full_cflash_uflash_backup_before_writing`
-- `can.workflows.mandatory_full_cflash_uflash_dflash_backup_before`
 - `can.workflows.mcus_extra_area_idcode_faci_selfid_differs`
 - `can.workflows.phase_b_unlocking_engineering_rsa_free_uflash`
-- `can.workflows.phase_full_gateway_backup_cflash_uflash_dflash`
-- `can.workflows.reading_current_physical_uflash_gateway_32_kb`
-- `can.workflows.reading_uflash_bootloader_32_kb_0x01000000`
 - `can.workflows.securityaccess_20103_unlocked_0x67`
 - `can.workflows.stock_rsa_1024_check_active_uflash_rsa`
-- `can.workflows.target_uflash_image_already_programmed_gateway`
-- `can.workflows.uds_10_03_extended_diagnostic_session`
 - `can.workflows.uds_27_03_27_04_precondition_securityaccess`
 - `can.workflows.uds_27_11_multi_did_0x22_stage`
 - `can.workflows.uds_27_12_trigger_jumping_factory_ram`
 - `can.workflows.uflash_bootloader_0x01000000_ecu_permanently_write`
 - `can.workflows.uflash_bootloader_cannot_be_modified_uf_exc`
 - `can.workflows.uflash_bootloader_cannot_be_modified_uf_exc_2`
-- `can.workflows.uflash_bootloader_left_as_gateway_already_had`
-- `can.workflows.uflash_bootloader_successfully_programmed_verified`
 - `cli.formatting.active_icu_s_enabled`
 - `cli.formatting.bypassed_empty_bank_retrofit_enabled`
 - `cli.formatting.component_protection_engineering_flags_m95640_nvm`
@@ -209,13 +195,11 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 - `cli.formatting.engineering_mask`
 - `cli.formatting.engineering_mode`
 - `cli.formatting.engineering_rsa_free_fbl_off_tag_patched`
-- `cli.formatting.uflash_bootloader_32_kb_0x01000000`
 - `cli.formatting.unlocked_feature_0x80_81_83_ccp_ram`
 - `cli.main.13_acc_radar_mrrevo14f_gen1_gen2_3q0`
 - `cli.main.17_kombi_vdd_instrument_cluster_5na_920`
 - `cli.main.access_bcm_through_j533_gateway_diagnosis_can`
 - `cli.main.allow_writing_dump_different_fd11_identifier`
-- `cli.main.also_read_uflash_32_kb_report_mode`
 - `cli.main.check_bootloader_enter_10_02_test_securityaccess`
 - `cli.main.continental_ars4b_13_acc_radar_2q0_907`
 - `cli.main.current_16_byte_radar_ika_32_hex`
@@ -224,8 +208,6 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 - `cli.main.enable_95640_mask_bypass_turnkey`
 - `cli.main.engineering_mode_rsa_free_uflash_feature_0x80`
 - `cli.main.include_xcp_permitted_sram_in_bcm_read_nvm`
-- `cli.main.input_dump_write_uflash_write_dflash_write`
-- `cli.main.inspect_codeflash_dataflash_uflash_external_m95640`
 - `cli.main.known_16_byte_fd11_key_32_hex`
 - `cli.main.mrr_generate_rsa_key_help`
 - `cli.main.mrr_rsa_key_path_help`
@@ -234,11 +216,9 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 - `cli.main.optional_10_byte_eeh_seed10_key_20`
 - `cli.main.optional_16_byte_idcode_32_hex_idauth`
 - `cli.main.optional_path_elv_pflash_256_kb_1`
-- `cli.main.provide_least_one_dump_path_cflash_dflash`
 - `cli.main.restore_stock_rsa_check_write_uflash`
 - `cli.main.skip_codeflash_engineering_patch_turnkey`
 - `cli.main.specify_either_pflash_seed10_not_both`
-- `cli.main.use_standard_xcp_short_upload_instead_fast`
 - `cli.main.write_raw_uflash_image_without_auto_patching`
 - `common.engineering_bootloader`
 - `common.read_ecu_sl_7`
@@ -266,8 +246,6 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 - `core.fpke.rsa_1024_modulus_must_be_128_bytes`
 - `core.fpke.unexpected_instructions_surrounding_bolo_rsa_1024`
 - `core.fpke.unit_fpk_basic_entry_not_supported`
-- `core.fpke.unit_unit_id_not_officially_supported_non`
-- `core.fpke.unit_unit_id_not_officially_supported_you`
 - `core.kombi.continental_vendor_access_fd11_eel_0x63_0x64`
 - `core.kombi.data_migration_plan_b_kombi_vdd_v850e2`
 - `core.kombi.kombi_unit_unit_id_not_officially_verified`
@@ -276,7 +254,6 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 - `core.mrr.container_holds_engineering_firmware_sw_version`
 - `core.mrr.unit_early_vw372_no_xcp_gate`
 - `core.mrr.unit_unit_id_not_officially_supported_cp`
-- `core.mrr.unit_unit_id_not_officially_supported_different`
 - `core.mrr.unit_vw372_mrr1plus_read_only_xcp`
 - `core.patcher.95640_mask_bypass_0x_app_base`
 - `core.patcher.detected_retrofit_into_previously_empty_banks_names`
@@ -398,10 +375,7 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 - `ui.ecu.icu_s_active`
 - `ui.ecu.icu_s_disabled_bit_31_1`
 - `ui.ecu.read_only_writing_opbt_external_eeprom_disabled`
-- `ui.ecu.rewrites_uflash_via_faci_readback_verification`
-- `ui.ecu.state_read_uflash_dump`
 - `ui.ecu.uflash_bootloader_cannot_be_rewritten_uf_exc`
-- `ui.ecu.uflash_rewritten_through_faci_it_read_first`
 - `ui.elv.automatic_backup_verification_before_writing`
 - `ui.elv.b2000_callout_clean_with_minor`
 - `ui.elv.b2000_callout_corrupt_block33`
@@ -439,9 +413,6 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 - `ui.mrr.confirm_jump_stil_to_fblv_title`
 - `ui.mrr.cp_bypassed_patch`
 - `ui.mrr.current_working_radar_ika_used_encrypt_2e`
-- `ui.mrr.decoded_via_official_odis_engineering_vw37x_vw48x`
-- `ui.mrr.direct_extended_can_uds_xcp`
-- `ui.mrr.full_poll_uds_xcp`
 - `ui.mrr.jump_stil_to_fblv_btn`
 - `ui.mrr.jumping_bosch_stil_to_vag_fblv`
 - `ui.mrr.live_radar_memory_backup_over_can_xcp`
@@ -450,8 +421,6 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 - `ui.mrr.profile_sw_reading_uses_standard_xcp_short`
 - `ui.mrr.read_ika_gfa_over_can_xcp`
 - `ui.mrr.read_radar_data_xcp`
-- `ui.mrr.runs_via_standard_odis_uds_programming_protocol`
-- `ui.mrr.standard_odis_programming_frf_odx_3q0_mpc5674k`
 - `ui.mrr.swap_rsa_active_modulus_label`
 - `ui.mrr.swap_rsa_check_confirm_live_disable`
 - `ui.mrr.swap_rsa_check_confirm_live_restore`
@@ -594,19 +563,10 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 - `core.fpke.multiple_rsa_1024_verification_loop_matches_found`
 - `core.fpke.patch_perturbed_unexpected_lzss_back_reference`
 - `core.fpke.rsa_1024_signature_check_routine_not_found`
-- `core.fpke.speaker_finish_signature_not_found`
 - `core.fpke.speaker_patch_custom_bytes_refused`
-- `core.fpke.speaker_patch_existing_crc_invalid`
-- `core.fpke.speaker_patch_invalid_cflash_size`
-- `core.fpke.speaker_patch_memcheck_entry_missing`
 - `core.fpke.speaker_patch_post_verify_failed`
 - `core.fpke.speaker_selftest_signature_ambiguous`
-- `core.fpke.speaker_selftest_signature_not_found`
 - `core.frf.frf_signature_does_not_verify_ecus_bootloader`
-- `core.hw_extra.fixed_wdta0_activation_code_0xac`
-- `core.hw_extra.fixed_wdta1_activation_code_0xac`
-- `core.hw_extra.variable_wdta0_activation_code`
-- `core.hw_extra.variable_wdta1_activation_code`
 - `core.mrr.block_db_name_missing_its_128_byte`
 - `core.mrr.db_10flashdata_rsa_1024_signature_failed_fblv`
 - `core.mrr.db_99eraserouti_rsa_1024_signature_failed_fblv`
@@ -628,7 +588,6 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 - `core.patcher.bank`
 - `core.patcher.bank_0_gateway_19_own_master_key`
 - `core.patcher.bank_0_gateway_19s_own_master_key`
-- `core.patcher.checking_input_codeflash_header_0x0000c200`
 - `core.patcher.cleared_bank_slot_ecu_ecu_addr_0x`
 - `core.patcher.could_not_recognize_bank_vag_ecu_address`
 - `core.patcher.cp_key_must_be_exactly_16_bytes`
@@ -644,11 +603,7 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 - `core.patcher.fbl_rsa_1024_key_resides_sector_5`
 - `core.patcher.fec_code_out_range_0x_val`
 - `core.patcher.global_bench_mode_movea_0x10_0x_hook`
-- `core.patcher.header_field_0x0000c21e_0_crc_16_range`
-- `core.patcher.header_field_0x0000c21e_0_crc_16_range_2`
 - `core.patcher.hybrid_trampoline_jr_0x_cave_vaddr_0x`
-- `core.patcher.input_application_crc_16_mismatch_0x0000c21c_stored`
-- `core.patcher.input_application_crc_16_mismatch_0x0000c21c_stored_2`
 - `core.patcher.installing_hybrid_kschutz_patch_codeflash`
 - `core.patcher.invalid_fec_code_raw_expected_up_8`
 - `core.patcher.invalid_trampoline_address_cave_vaddr_0x_cave`
@@ -658,8 +613,6 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 - `core.patcher.no_bank_specified`
 - `core.patcher.no_free_fsc_slots_available_all_15`
 - `core.patcher.nvm_0x7c_0xdb00_uninitialized_virgin_gateway_will`
-- `core.patcher.recalculating_application_crc_16_0x0000c21c`
-- `core.patcher.recalculating_application_crc_16_modbus_0x0000c21c`
 - `core.patcher.recalculating_nvm_0x7c_crc_32_0xdce4`
 - `core.patcher.replacing_foreign_vcrn_certificate_0x_fec_donor`
 - `core.patcher.restored_stock_feature_0x80_0x81_0x83_gate`
@@ -672,7 +625,6 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 - `core.patcher.unknown_patch_mode_mode`
 - `core.patcher.updated_swap_rsa_cache_dataflash_nvm_0x7c`
 - `core.patcher.updating_rsa_verification_instruction_0x_cmp_vaddr`
-- `core.patcher.validating_input_codeflash_crc_16`
 - `core.patcher.validating_swap_cache_nvm_0x7c_current_zdc`
 - `core.patcher.vcrn_must_be_exactly_5_bytes_10`
 - `core.patcher.writing_16_byte_ika_keys_crc_32`
@@ -761,8 +713,6 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 - `ui.cluster.boot.sign_odx`
 - `ui.cluster.boot.signing_fpk_e_odx_datablock_rsa_1024`
 - `ui.cluster.navigation.custom_rsa`
-- `ui.cluster.repair.speaker_custom_badge`
-- `ui.cluster.repair.speaker_patch_error`
 - `ui.cluster.repair.speaker_section_loaded_desc`
 - `ui.dialog.ars4b.cp_deactivation_swap_activation_code_flash`
 - `ui.dialog.ars4b.dataflash_calibration_db_51_0x00800000_programmed`
@@ -803,7 +753,6 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 - `ui.dialog.crypto.vcrn_5_bytes_vin_17_characters_come`
 - `ui.dialog.crypto.vcrn_vin_taken_ecus_dataflash_certificate_valid`
 - `ui.dialog.identified.passport_dtcs_will_be_read_over_uds`
-- `ui.dialog.zdc.activation_speed_hysteresis_km_h`
 - `ui.dialog.zdc.dataset_number_version_odis_vcds_section_import`
 - `ui.dialog.zdc.each_profile_needs_active_fec_check_its`
 - `ui.dialog.zdc.no_fec`
@@ -866,7 +815,6 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 - `ui.mrr.fblv_confirm_live_restore`
 - `ui.mrr.fblv_disabling_live_task`
 - `ui.mrr.fblv_file_patched_note`
-- `ui.mrr.fblv_patch_error`
 - `ui.mrr.fblv_patch_file_btn`
 - `ui.mrr.fblv_patch_live_btn`
 - `ui.mrr.fblv_restore_file_btn`
@@ -1322,7 +1270,6 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 - `can.workflows.dataflash_tail_0x_dflash_icus_reserved_offset`
 - `can.workflows.detected_cruise_control_travel_assist_button_press`
 - `can.workflows.reading_32_kb_elv_data_flash_29`
-- `can.workflows.running_st_m95640_external_spi_eeprom_reader`
 - `cli.formatting.key_16_b_header`
 - `cli.main.16_byte_cluster_immobilizer_master_key_k`
 - `cli.main.16_byte_derived_ffb_secret_k_ffb`
@@ -1443,8 +1390,6 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 - `labels.core.elv.plant_mode_0xff`
 - `labels.core.elv.unlearned_auto_learn`
 - `labels.core.elv.virgin_mode_1`
-- `labels.core.hw_extra.1_pin_lpd_debug_interface`
-- `labels.core.hw_extra.4_pin_lpd_debug_interface`
 - `ui.ars4b.diagnostics.key_source`
 - `ui.ars4b.keys.read_via_vfbl_fbl`
 - `ui.ars4b.keys.reboot_radar_uds_11_02_after_writing`
@@ -1601,7 +1546,6 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 - `ui.elv.2e_02e1_command_completed_but_cluster_locked`
 - `ui.elv.2e_02e2_write_finished_but_post_write`
 - `ui.elv.32_hex_chars_16_byte_slot_key`
-- `ui.elv.32_kb_can_data_flash_transfer`
 - `ui.elv.32_kb_data_flash_read_4_s`
 - `ui.elv.4_hex_e_g_a1b2_optional_if`
 - `ui.elv.adapt_elv_2e_02e2`
@@ -1626,7 +1570,6 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 - `ui.elv.bootloader_check_fbl`
 - `ui.elv.bootloader_test_unavailable`
 - `ui.elv.check_adaptation_fields`
-- `ui.elv.check_flashing_preconditions`
 - `ui.elv.check_idac`
 - `ui.elv.check_k_5_key`
 - `ui.elv.check_key_fields`
@@ -1691,8 +1634,6 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 - `ui.elv.plant`
 - `ui.elv.plant_0xff`
 - `ui.elv.post_adaptation_verification_failed`
-- `ui.elv.preconditions_31_01_02_03_err_s`
-- `ui.elv.preconditions_31_01_02_03_ok`
 - `ui.elv.read_idp`
 - `ui.elv.read_idp_2`
 - `ui.elv.read_idp_elv_mac_directly_via_wfs5`
@@ -1756,9 +1697,7 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 
 ## Contachilometri
 
-- `can.kombi.operation_aborted_vehicle_not_stationary`
 - `can.kombi.synchronized_odometer_ram_0x_ram_meters_addr`
-- `cli.main.opt_allowed_0_255_km_h_given`
 - `common.odometer_b_eel_0x60`
 - `common.odometer_must_be_between_0_999_998`
 - `core.fpke.eel_0x60_stores_odometer_2_km_units`
@@ -1770,11 +1709,6 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 - `ui.cluster.transfer.odometer_donor_cluster`
 - `ui.cluster.transfer.odometer_odometer_km_km`
 - `ui.cluster.transfer.synchronize_3_odometer_copies_clear_error_counter`
-- `ui.dialog.zdc.hide_status_above_km_h`
-- `ui.dialog.zdc.maximum_speed_km_h_default_200`
-- `ui.dialog.zdc.minimum_speed_km_h_default_60`
-- `ui.dialog.zdc.urban_driving_threshold_km_h`
-- `ui.ecu.speed_kmh_km_h`
 
 ## Trasferimento dati tra unità
 
@@ -1792,7 +1726,6 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 - `core.kombi.2_preserved_recipient_b`
 - `core.kombi.donor`
 - `core.kombi.recipient_b_kombi`
-- `labels.can.workflows.adapter_loses_frames_while_ecu_streams_memory`
 - `ui.bcm.adaptation_17_fpk_e_cluster`
 - `ui.cluster.navigation.donor`
 - `ui.cluster.navigation.donor_transfer`
@@ -1846,7 +1779,6 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 - `core.ars4b.sa2_instruction_limit_exceeded`
 - `core.crypto.bootloader_public_exponent_e_must_be_3`
 - `core.crypto.computing_private_exponent_d_verifying_pkcs_1`
-- `core.crypto.expected_codeflash_cflash_size_b_fd_0data`
 - `core.crypto.found_512_bit_prime_label_attempts_attempts`
 - `core.crypto.invalid_base64_data_pem_file`
 - `core.crypto.json_n_hex_must_be_256_hex`
@@ -1889,7 +1821,6 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 - `ui.ecu.restore_factory_bootloader_ecu`
 - `ui.ecu.restoring_factory_bootloader`
 - `ui.ecu.restoring_factory_diagnostics`
-- `ui.mrr.bootloader_ecu_boot_sum`
 - `ui.mrr.bytes_7_code_flash_sites_do_not`
 - `ui.mrr.custom_4_group_combination_g0_g3`
 - `ui.mrr.decrypts_autosar_fee_slots_0x2a_0x2d_0x40`
@@ -1899,5 +1830,22 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 - `ui.mrr.hide_points_count_code_flash_sites`
 - `ui.mrr.inspect_n_code_flash_sites`
 - `ui.mrr.inspect_points_count_code_flash_sites`
-- `ui.mrr.live_mirrors_runtime_state`
 - `ui.mrr.writes_00be_00bd`
+
+## Testi ancora scritti nel codice
+
+111 coppie russo/inglese non hanno una chiave nel catalogo, quindi in turco, cinese e italiano compaiono in inglese. Riguardano quasi tutte il calcolatore di sincronizzazione delle chiavi e i dati dell'immobilizer. Spostarle nel catalogo richiede traduzioni verificate in tutte le lingue.
+
+| File | Testi |
+|---|---:|
+| `src/contitool/can/elv.py` | 7 |
+| `src/contitool/cli/main.py` | 16 |
+| `src/contitool/core/fpke.py` | 17 |
+| `src/contitool/core/patcher.py` | 1 |
+| `src/contitool/gui/cluster/actions/files.py` | 3 |
+| `src/contitool/gui/cluster/fields.py` | 1 |
+| `src/contitool/gui/cluster/learning_form.py` | 1 |
+| `src/contitool/gui/cluster/pages/identity.py` | 2 |
+| `src/contitool/gui/dialogs/sync_calculator.py` | 59 |
+| `src/contitool/gui/main_window.py` | 1 |
+| `src/contitool/gui/screens/fpke.py` | 3 |

@@ -253,7 +253,7 @@ def restore_dflash_from_file(
             screen,
             tr("ui.cluster.kombi.select_kombi_dataflash_backup_dflash_bin_eellogical"),
             str(screen.document.folder.parent if screen.document.folder else screen.conn.out_dir),
-            "Kombi DataFlash (*.bin);;All files (*)",
+            f"Kombi DataFlash (*.bin);;{tr("common.all_files")} (*)",
         )
         if not picked:
             return

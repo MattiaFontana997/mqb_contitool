@@ -264,7 +264,7 @@ def save_edited_dflash_as(screen: FpkeScreen) -> None:
         screen,
         tr("ui.cluster.files.save_dataflash_dump_64_kb"),
         str(default_dir / f"{screen.part_number}_Dflash_edited.bin"),
-        "DataFlash 64 KB (*.bin);;All files (*)",
+        f"DataFlash 64 KB (*.bin);;{tr("common.all_files")} (*)",
     )
     if not dest:
         return
@@ -425,7 +425,7 @@ def compare_immo_with_file(screen: FpkeScreen, other_path: Path | None = None) -
             screen,
             tr("ui.cluster.files.select_second_dataflash_dump_immo_passport_json"),
             str(screen.document.folder.parent if screen.document.folder else Path.home()),
-            "DataFlash / Immo JSON (*.bin *.json);;All files (*)",
+            f"DataFlash / Immo JSON (*.bin *.json);;{tr("common.all_files")} (*)",
         )
         if not picked:
             return

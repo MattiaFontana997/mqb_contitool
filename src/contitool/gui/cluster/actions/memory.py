@@ -369,7 +369,7 @@ def restore_dflash_from_file(screen: FpkeScreen, path: Path | None = None, *, co
             screen,
             tr("ui.cluster.memory.select_dataflash_backup_64_kb_write_cluster"),
             str(screen.document.folder.parent if screen.document.folder else screen.conn.out_dir),
-            "DataFlash 64 KB (*.bin);;All files (*)",
+            f"DataFlash 64 KB (*.bin);;{tr("common.all_files")} (*)",
         )
         if not picked:
             return

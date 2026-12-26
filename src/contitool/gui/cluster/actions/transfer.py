@@ -90,7 +90,7 @@ def pick_donor_source(screen: FpkeScreen) -> None:
         screen,
         tr("ui.cluster.transfer.select_64_kb_dataflash_dump_immo_passport"),
         str(screen.document.folder.parent if screen.document.folder else Path.home()),
-        "DataFlash / Immo JSON (*.bin *.json);;All files (*)",
+        f"DataFlash / Immo JSON (*.bin *.json);;{tr("common.all_files")} (*)",
     )
     if not picked:
         return

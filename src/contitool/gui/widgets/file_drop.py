@@ -35,7 +35,7 @@ class DumpFileSelector(QFrame):
         hint_ru: str = "",
         hint_en: str = "",
         expected_kinds: tuple[str, ...] | None = None,
-        dialog_filter: str = "Binary & Key Files (*.bin *.raw *.fsc *.json *.pem);;All Files (*)",
+        dialog_filter: str | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
@@ -134,7 +134,8 @@ class DumpFileSelector(QFrame):
             self,
             localized(self._title_ru, self._title_en),
             start_dir,
-            self._dialog_filter,
+            self._dialog_filter
+            or f"{tr("ui.file_drop.binary_key_files")} (*.bin *.raw *.fsc *.json *.pem);;{tr("common.all_files")} (*)",
         )
         if chosen:
             self.set_path(chosen)

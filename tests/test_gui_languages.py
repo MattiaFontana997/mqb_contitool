@@ -262,3 +262,55 @@ def test_saved_language_survives_a_missing_pack(window, monkeypatch: pytest.Monk
     _french()
     i18n.reload_languages()
     assert resolve_startup_lang() == "fr"
+
+
+def test_bus_pin_mode_and_filter_labels_follow_all_five_languages(window) -> None:
+    """These texts used to be literals in the GUI code and stayed English everywhere."""
+    from contitool.gui.dialogs.zdc import _slot_short_name
+    from contitool.gui.targets import TARGETS
+    from contitool.gui.widgets.pinout_card import PinoutCard
+
+    app, _win = window
+    directory = i18n.language_directory()
+    directory.mkdir(exist_ok=True, parents=True)
+    draft = Path(__file__).parent.parent / "translations" / "drafts" / "it.json"
+    (directory / "it.json").write_bytes(draft.read_bytes())
+    i18n.reload_languages()
+    assert not i18n.language_problems()
+    targets = {target.code: target for target in TARGETS}
+    card = PinoutCard()
+    expected = {
+        "en": ("Diagnosis CAN", "Extended CAN", "Komfort CAN", "Pin 9", "Individual", "All Files"),
+        "ru": ("Диагностический CAN", "Extended CAN", "Komfort CAN", "Pin 9", "Individual", "Все файлы"),
+        "tr": ("Tanılama CAN", "Extended CAN", "Komfort CAN", "Pin 9", "Individual", "Tüm dosyalar"),
+        "zh": ("诊断 CAN", "Extended CAN", "Komfort CAN", "引脚 9", "个性化", "所有文件"),
+        "it": ("CAN Diagnosi", "CAN Extended", "CAN Comfort", "Pin 9", "Individual", "Tutti i file"),
+    }
+    try:
+        for language, (diagnosis, extended, komfort, pin, individual, all_files) in expected.items():
+            i18n.set_lang(language)
+            app.processEvents()
+            assert targets["all"].protocol.startswith(f"{diagnosis}   ·   ")
+            assert targets["mrr"].protocol.startswith(f"{extended}   ·   ")
+            assert targets["elv"].protocol.startswith(f"{komfort}   ·   ")
+            assert pin in [number.text() for number, _name, _description in card._pin_labels]
+            assert _slot_short_name(7) == individual
+            assert i18n.tr("common.all_files") == all_files
+    finally:
+        card.close()
+
+
+def test_file_dialog_filters_have_no_english_literals() -> None:
+    import ast
+
+    root = Path(__file__).parent.parent / "src" / "contitool" / "gui"
+    found = []
+    for path in sorted(root.rglob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if not isinstance(node, ast.Constant) or not isinstance(node.value, str):
+                continue
+            text = node.value
+            # The VVDI / Autel filter still belongs to a Russian/English pair awaiting separate review.
+            if "(*" in text and "Immo Data 189 B" not in text and ("All" in text or text.startswith(("Binary", "Text"))):
+                found.append(f"{path.name}:{node.lineno}: {text}")
+    assert not found

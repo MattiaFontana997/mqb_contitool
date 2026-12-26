@@ -3603,7 +3603,7 @@ class ElvScreen(UnitScreen):
             self,
             tr("ui.elv.select_17_fpk_e_kombi_instrument_cluster"),
             "",
-            "Binary (*.bin *.raw);;All (*)",
+            f"{tr("common.binary_files")} (*.bin *.raw);;{tr("common.all_files")} (*)",
         )
         if not path:
             return
@@ -3687,7 +3687,7 @@ class ElvScreen(UnitScreen):
             self,
             tr("ui.elv.load_elv_pflash_256_kb_1_kb"),
             "",
-            "Binary (*.bin *.raw);;All (*)",
+            f"{tr("common.binary_files")} (*.bin *.raw);;{tr("common.all_files")} (*)",
         )
         if not path:
             return
@@ -3732,7 +3732,7 @@ class ElvScreen(UnitScreen):
             self,
             tr("ui.elv.open_elv_data_flash_dump_32_kb"),
             "",
-            "Binary (*.bin *.raw);;All (*)",
+            f"{tr("common.binary_files")} (*.bin *.raw);;{tr("common.all_files")} (*)",
         )
         if not path:
             return
@@ -3763,7 +3763,7 @@ class ElvScreen(UnitScreen):
             self,
             tr("ui.elv.save_elv_data_flash"),
             default_name,
-            "Binary (*.bin)",
+            f"{tr("common.binary_files")} (*.bin)",
         )
         if not out:
             return
@@ -4324,7 +4324,7 @@ class ElvScreen(UnitScreen):
             self,
             tr("ui.elv.save_adapted_elv_dflash"),
             f"elv_adapted_{vin}_{suffix}.bin",
-            "Binary (*.bin)",
+            f"{tr("common.binary_files")} (*.bin)",
         )
         if not out:
             return
@@ -4464,7 +4464,7 @@ class ElvScreen(UnitScreen):
             self,
             tr("ui.elv.save_virgin_elv_dflash"),
             f"elv_virgin_{suffix}.bin",
-            "Binary (*.bin)",
+            f"{tr("common.binary_files")} (*.bin)",
         )
         if not out:
             return
@@ -4771,7 +4771,7 @@ class ElvScreen(UnitScreen):
             self,
             tr("ui.elv.save_b2000_repaired_dflash_dialog_title"),
             "elv_b2000_repaired_spc64k.bin",
-            "Binary (*.bin)",
+            f"{tr("common.binary_files")} (*.bin)",
         )
         if not out:
             return

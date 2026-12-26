@@ -92,7 +92,7 @@ def embed_fbl_rsa_key_from_file(screen: FpkeScreen, path: Path | str | None = No
             screen,
             tr("ui.cluster.boot.select_rsa_1024_e_3_key_file"),
             str(default_dir),
-            "RSA-1024 Key (*.json *.pem *.bin);;All files (*)",
+            f"RSA-1024 Key (*.json *.pem *.bin);;{tr("common.all_files")} (*)",
         )
         if not picked:
             return
@@ -193,7 +193,7 @@ def load_cflash_from_file(screen: FpkeScreen, path: Path | None = None) -> None:
             screen,
             tr("ui.cluster.boot.select_codeflash_dump_cflash_bin_2_mb"),
             str(screen.document.folder or Path.home()),
-            "CodeFlash (*.bin);;All files (*)",
+            f"CodeFlash (*.bin);;{tr("common.all_files")} (*)",
         )
         if not picked:
             return
@@ -336,7 +336,7 @@ def save_cflash_as(screen: FpkeScreen) -> Path | None:
         screen,
         tr("ui.cluster.boot.save_codeflash_dump_2_mb"),
         str(default_dir / f"{screen.part_number}_{suffix}"),
-        "CodeFlash / PFlash (*.bin);;All files (*)",
+        f"CodeFlash / PFlash (*.bin);;{tr("common.all_files")} (*)",
     )
     if not dest:
         return None
@@ -365,7 +365,7 @@ def load_cflash_for_speaker(screen: FpkeScreen, path: Path | None = None) -> Non
             screen,
             tr("ui.cluster.repair.select_codeflash_pflash_dump"),
             str(screen.document.folder or Path.home()),
-            "CodeFlash / PFlash (*.bin);;All files (*)",
+            f"CodeFlash / PFlash (*.bin);;{tr("common.all_files")} (*)",
         )
         if not picked:
             return
