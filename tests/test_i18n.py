@@ -249,6 +249,7 @@ def test_catalog_meta_and_duplicate_keys(tmp_path: Path) -> None:
         serialize(pack).replace("zh-Hant-TW", "es"),
         serialize(pack).replace("繁體中文", ""),
         '{"version":1,"language":"zh-Hant-TW","name":"中文","messages":[]}',
+        serialize(pack).replace('"version": 1', '"version": 1, "source": {"common.file": "x"}'),
     ):
         path.write_text(raw, encoding="utf-8")
         with pytest.raises(ValueError):

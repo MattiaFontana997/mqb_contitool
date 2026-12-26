@@ -183,7 +183,9 @@ def test_translation_files_menu_and_non_destructive_cancel(
         output = tmp_path / "en.json"
         monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *_args: (str(output), ""))
         dialog.template.trigger()
-        assert read_catalog(output) == bundled()["en"]
+        template = read_catalog(output)
+        assert template.messages == bundled()["en"].messages
+        assert template.source.keys() == template.messages.keys()
         (i18n.language_directory() / "fr.json").write_text("bad", encoding="utf-8")
         dialog.refresh.trigger()
         app.processEvents()

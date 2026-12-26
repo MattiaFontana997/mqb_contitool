@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
 import sys
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import cache
 from pathlib import Path
 from string import Formatter
@@ -17,6 +18,7 @@ BUNDLED_DIR = Path(__file__).resolve().parents[1] / "locales"
 BASE_LANGUAGES = ("ru", "en")
 PACK_DIRECTORY_ENV = "CONTI_CP_LANG_DIR"
 _CODE = re.compile(r"[a-zA-Z]{2,3}(?:[-_][a-zA-Z]{4})?(?:[-_](?:[a-zA-Z]{2}|[0-9]{3}))?")
+_FINGERPRINT = re.compile(r"[0-9a-f]{8}")
 _FIELD = re.compile(r"[a-z][a-z0-9_]*")
 _TAG = re.compile(r"</?[A-Za-z][A-Za-z0-9]*(?:\s+[^<>]*?)?\s*/?>")
 _FORMATTER = Formatter()
@@ -31,6 +33,8 @@ class Catalog:
     messages: dict[str, str] = field(repr=False)
     # Keys a translator reviewed and deliberately left identical to English.
     unchanged: frozenset[str] = field(default=frozenset(), repr=False)
+    # Fingerprint of the English text each message was translated from.
+    source: dict[str, str] = field(default_factory=dict, repr=False)
 
 
 @dataclass(slots=True)
@@ -101,7 +105,12 @@ def read_catalog(path: Path) -> Catalog:
     unchanged = obj.get("unchanged", [])
     if not isinstance(unchanged, list) or any(not isinstance(key, str) for key in unchanged):
         raise ValueError("expected unchanged to be a list of message keys")
-    return Catalog(code, name.strip(), messages, frozenset(unchanged))
+    source = obj.get("source", {})
+    if not isinstance(source, dict) or any(
+        not isinstance(value, str) or not _FINGERPRINT.fullmatch(value) for value in source.values()
+    ):
+        raise ValueError("expected source to map message keys to 8-digit fingerprints")
+    return Catalog(code, name.strip(), messages, frozenset(unchanged), source)
 
 
 def placeholders(text: str) -> set[str]:
@@ -161,7 +170,7 @@ def validate_catalog(catalog: Catalog, reference: Catalog) -> tuple[Catalog, Val
         else:
             accepted[key] = value
     issues.missing = sorted(reference.messages.keys() - accepted.keys())
-    return Catalog(catalog.language, catalog.name, accepted, catalog.unchanged), issues
+    return replace(catalog, messages=accepted), issues
 
 
 def is_technical(text: str) -> bool:
@@ -201,6 +210,29 @@ def unchanged_messages(catalog: Catalog, reference: Catalog) -> Unchanged:
     # A confirmation is void once the English source or the translation changes.
     result.stale = sorted(catalog.unchanged.difference(result.confirmed))
     return result
+
+
+def fingerprint(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:8]
+
+
+def with_source(catalog: Catalog, english: dict[str, str]) -> Catalog:
+    """Record the English text behind each message. Known fingerprints of translated messages are kept."""
+    source = {
+        key: catalog.source[key] if text and key in catalog.source else fingerprint(english[key])
+        for key, text in catalog.messages.items()
+        if key in english
+    }
+    return replace(catalog, source=source)
+
+
+def outdated_messages(catalog: Catalog, reference: Catalog) -> list[str]:
+    """Translated messages whose English text has changed under the same key."""
+    return sorted(
+        key
+        for key, recorded in catalog.source.items()
+        if catalog.messages.get(key) and key in reference.messages and recorded != fingerprint(reference.messages[key])
+    )
 
 
 def _discover(root: Path, result: Library) -> None:
@@ -273,4 +305,6 @@ def serialize(catalog: Catalog) -> str:
     }
     if catalog.unchanged:
         data["unchanged"] = sorted(catalog.unchanged)
+    if catalog.source:
+        data["source"] = dict(sorted(catalog.source.items()))
     return json.dumps(data, ensure_ascii=False, indent=2) + "\n"

@@ -197,3 +197,71 @@ def test_unicode_names_and_paths_survive_a_legacy_code_page(tmp_path: Path) -> N
     folder = tmp_path / "日本"
     assert "日本" in run("create", "ja", "--name", "日本語", "--scope", "common", "--output", str(folder))
     assert read_catalog(folder / "ja.json").name == "日本語"
+
+
+def test_changed_english_text_is_flagged_until_the_translation_is_confirmed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture
+) -> None:
+    key, other = "common.file", "common.cancel"
+    assert main(["create", "fr", "--name", "Français", "--scope", "common", "--output", str(tmp_path)]) == 0
+    path = tmp_path / "fr.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["messages"].update({key: "Fichier", other: "Annuler"})
+    path.write_text(json.dumps(data), encoding="utf-8")
+    assert main(["check", str(path)]) == 0
+    assert "0 outdated" in capsys.readouterr().out
+
+    english = bundled()["en"]
+    monkeypatch.setitem(english.messages, key, "Document")
+    assert main(["check", str(path)]) == 0
+    assert capsys.readouterr().err.count("English text changed: common.file") == 1
+    # Syncing must not hide the change, neither the first nor the second time.
+    for source, target in ((path, "one"), (tmp_path / "one/fr.json", "two")):
+        assert main(["sync", str(source), "--output", str(tmp_path / target)]) == 0
+        assert "1 with changed English text" in capsys.readouterr().out
+    current = tmp_path / "two/fr.json"
+    assert main(["sync", str(current), "--output", str(tmp_path / "bad"), "--confirm", "common.typo"]) == 1
+    assert main(["sync", str(current), "--output", str(tmp_path / "ok"), "--confirm", key]) == 0
+    assert "0 with changed English text" in capsys.readouterr().out
+    assert read_catalog(tmp_path / "ok/fr.json").messages[key] == "Fichier"
+
+
+def test_packs_without_fingerprints_compare_with_an_earlier_catalog(
+    tmp_path: Path, capsys: pytest.CaptureFixture
+) -> None:
+    english = bundled()["en"].messages
+    old = tmp_path / "old/en.json"
+    old.parent.mkdir()
+    old.write_text(serialize(Catalog("en", "English", {**english, "common.file": "Old label"})), encoding="utf-8")
+    path = tmp_path / "fr.json"
+    path.write_text(serialize(Catalog("fr", "Français", {"common.file": "Fichier"})), encoding="utf-8")
+    assert main(["check", str(path)]) == 0
+    assert "English text changed" not in capsys.readouterr().err
+    assert main(["check", str(path), "--previous", str(old)]) == 0
+    assert "English text changed: common.file" in capsys.readouterr().err
+    assert main(["check", str(path), "--previous", "no-such-revision"]) == 1
+
+
+def test_previous_revision_ignores_translations_updated_together(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture
+) -> None:
+    from contitool.localization import __main__ as tool
+
+    english = {**bundled()["en"].messages, "common.file": "Old", "common.cancel": "Old"}
+    history = {"en": english, "fr": {"common.file": "Fichier", "common.cancel": "Vieux"}}
+    monkeypatch.setattr(tool, "_git_messages", lambda _revision, language: history.get(language))
+    path = tmp_path / "fr.json"
+    pack = Catalog("fr", "Français", {"common.file": "Fichier", "common.cancel": "Annuler"})
+    path.write_text(serialize(pack), encoding="utf-8")
+    main(["check", str(path), "--previous", "v1"])
+    errors = capsys.readouterr().err
+    assert "changed: common.file" in errors and "changed: common.cancel" not in errors
+
+
+def test_italian_draft_is_valid_and_matches_the_current_english() -> None:
+    path = Path(__file__).resolve().parents[1] / "translations/drafts/it.json"
+    if not path.is_file():
+        pytest.skip("the draft has been completed and bundled")
+    assert main(["check", str(path)]) == 0
+    draft = read_catalog(path)
+    assert draft.source.keys() == draft.messages.keys()

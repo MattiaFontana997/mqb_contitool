@@ -48,6 +48,14 @@
         "type": "string"
       },
       "description": "Keys reviewed and deliberately left identical to English."
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{8}$"
+      },
+      "description": "Fingerprint of the English text behind each translation. Maintained by the create and sync commands."
     }
   }
 }

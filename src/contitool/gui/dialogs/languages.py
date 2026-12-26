@@ -29,7 +29,7 @@ from contitool.i18n import (
     reload_languages,
     tr,
 )
-from contitool.localization.catalog import bundled, serialize
+from contitool.localization.catalog import bundled, serialize, with_source
 
 
 class LanguagesDialog(Dialog):
@@ -142,7 +142,8 @@ class LanguagesDialog(Dialog):
         if not filename:
             return
         try:
-            Path(filename).write_text(serialize(bundled()["en"]), encoding="utf-8")
+            english = bundled()["en"]
+            Path(filename).write_text(serialize(with_source(english, english.messages)), encoding="utf-8")
         except OSError as exc:
             self._notify(tr("ui.language.template_error", reason=exc))
         else:
