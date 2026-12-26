@@ -17,8 +17,10 @@ from contitool.localization.catalog import (
     bundled,
     canonical_code,
     check_message,
+    is_technical,
     read_catalog,
     serialize,
+    unchanged_messages,
     validate_catalog,
 )
 
@@ -155,10 +157,10 @@ def test_broken_packs_do_not_mask_good_messages_or_replace_builtins(packs: Path)
     duplicate = install(packs, "en", **{"common.file": "Bad override"})
     malformed = packs / "es.json"
     malformed.write_text("bad JSON", encoding="utf-8")
-    empty = install(packs, "it", **{"common.file": ""})
+    empty = install(packs, "nl", **{"common.file": ""})
     i18n.reload_languages()
     assert {invalid, duplicate, malformed, empty} <= i18n.language_problems().keys()
-    assert "it" not in i18n.available_languages()
+    assert "nl" not in i18n.available_languages()
     i18n.set_lang("fr")
     assert i18n.tr("common.file") == "Fichier"
     assert i18n.tr("common.cancel") == "Cancel"
@@ -281,3 +283,88 @@ def test_markup_preserves_link_and_allows_named_values_to_move() -> None:
     check_message(source, '{count}<br><a href="{url}">{name}</a>')
     with pytest.raises(ValueError):
         check_message(source, '<a href="other">{name}</a><br>{count}{url}')
+
+
+@pytest.mark.parametrize(
+    "text",
+    ("UDS 10 03 + DID 0514", "{odo} km", "SW {sw}", "CodeFlash (3 MB, 0x00000000..0x002FFFFF)", "<b>CRC OK</b>", "Ω"),
+)
+def test_technical_terms_may_stay_in_english(text: str) -> None:
+    assert is_technical(text)
+
+
+@pytest.mark.parametrize("text", ("Write", "Read ECU", "bank", "SW version {sw}", "CP OFF: not available"))
+def test_prose_is_not_mistaken_for_a_technical_term(text: str) -> None:
+    assert not is_technical(text)
+
+
+def test_untranslated_text_is_separate_from_missing_and_confirmed_terms() -> None:
+    reference = Catalog("en", "English", {"a.a": "Write", "a.b": "UDS", "a.c": "Terminal", "a.d": "Read", "a.e": "Open"})
+    pack = Catalog("fr", "Français", {"a.a": "Write", "a.b": "UDS", "a.c": "Terminal", "a.d": "", "a.e": "Ouvrir"},
+                   frozenset({"a.c", "a.e"}))
+    usable, issues = validate_catalog(pack, reference)
+    assert issues.missing == ["a.d"]
+    same = unchanged_messages(usable, reference)
+    assert (same.suspect, same.technical, same.confirmed, same.stale) == (["a.a"], ["a.b"], ["a.c"], ["a.e"])
+
+
+def test_bundled_catalogs_have_no_unreviewed_english_text() -> None:
+    for code, catalog in bundled().items():
+        if code != "en":
+            same = unchanged_messages(catalog, bundled()["en"])
+            assert not same.suspect, (code, same.suspect)
+            assert not same.stale, (code, same.stale)
+
+
+def test_folder_changes_are_noticed_without_an_explicit_reload(packs: Path) -> None:
+    assert not i18n.refresh_languages()
+    path = install(packs, "fr", **{"common.file": "Fichier"})
+    assert i18n.refresh_languages() and "fr" in i18n.available_languages()
+    assert not i18n.refresh_languages()
+    path.unlink()
+    assert i18n.refresh_languages() and "fr" not in i18n.available_languages()
+
+
+@pytest.mark.parametrize(
+    "ui_locale, expected", (("it_IT", "it"), ("it_CH", "it"), ("tr_TR", "tr"), ("zh_CN", "zh"), ("de_DE", "en"))
+)
+def test_windows_display_language_is_detected(
+    ui_locale: str, expected: str, packs: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    install(packs, "it", **{"common.file": "File"})
+    i18n.reload_languages()
+    for name in ("CONTI_CP_LANG", "LC_ALL", "LC_MESSAGES", "LANG"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(i18n, "_windows_ui_locale", lambda: ui_locale)
+    assert i18n.detect_system_lang() == expected
+
+
+def test_uninstalled_system_language_uses_english(packs: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    for name in ("CONTI_CP_LANG", "LC_ALL", "LC_MESSAGES", "LANG"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(i18n, "_windows_ui_locale", lambda: "fr_FR")
+    assert i18n.detect_system_lang() == "en"
+    install(packs, "fr", **{"common.file": "Fichier"})
+    i18n.refresh_languages()
+    assert i18n.detect_system_lang() == "fr"
+
+
+def test_files_that_are_not_utf8_are_reported_without_hiding_other_packs(packs: Path) -> None:
+    text = serialize(Catalog("fr", "Français", {"common.file": "Fichier"}))
+    (packs / "fr.json").write_bytes(text.encode("cp1252"))
+    (packs / "es.json").write_bytes(text.replace('"fr"', '"es"').encode("utf-16"))
+    install(packs, "ja", **{"common.file": "ファイル 📁"})
+    i18n.reload_languages()
+    assert {path.name for path in i18n.language_problems()} == {"fr.json", "es.json"}
+    i18n.set_lang("ja")
+    assert i18n.tr("common.file") == "ファイル 📁"
+
+
+def test_italian_names_and_number_format(packs: Path) -> None:
+    install(packs, "it", **{"common.file": "File"})
+    i18n.reload_languages()
+    for name in ("it", "IT", "ita", "Italiano", "it_IT", "it-CH"):
+        assert i18n.normalize_lang_code(name) == "it"
+    assert i18n.lang_from_locale("Italian_Italy.1252") == "it"
+    i18n.set_lang("it")
+    assert i18n.grouped_number(1234567) == "1.234.567"

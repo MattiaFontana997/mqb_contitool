@@ -19,6 +19,7 @@ from contitool.gui.diagnostics import ScanFaults
 from contitool.gui.dialogs.settings import SettingsDialog
 from contitool.gui.widgets.page import TextResultDialog
 from contitool.i18n import get_lang, set_lang, tr
+from contitool.localization.catalog import bundled
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -344,7 +345,7 @@ def test_scan_faults_retranslate_and_ignore_callbacks_for_a_different_scan(deskt
     bus._read_ecu_dtcs(ecu)
     callbacks.pop()(result)
     app.processEvents()
-    for language in ("ru", "tr", "zh", "en"):
+    for language in (*bundled(), "en"):
         set_lang(language)
         app.processEvents()
         assert shown(dtc.describe_bcm(code)[1])

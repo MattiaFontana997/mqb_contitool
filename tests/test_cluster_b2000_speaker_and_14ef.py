@@ -919,7 +919,9 @@ def test_issue_390_391_nrc7f_all_slots_filled_no_false_eel6a_and_3g0920740c_veri
             fpke_learn_next_key_on_coil(lnk_normal)  # type: ignore[arg-type]
 
         # 3. Verify all 4 locales format every updated/new key cleanly
-        for lang in ("en", "ru", "tr", "zh"):
+        from contitool.localization.catalog import bundled
+
+        for lang in bundled():
             set_lang(lang)
             s_reg = tr("can.fpke.own_locked_0x9911_key_registered_eel67", coil_id="0029CC9D")
             assert "0029CC9D" in s_reg and "0x006A" in s_reg

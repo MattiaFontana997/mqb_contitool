@@ -21,6 +21,7 @@ from contitool.gui.connection import CanConnection
 from contitool.gui.screens import bcm, elv
 from contitool.gui.worker import OperationRunner
 from contitool.i18n import get_lang, set_lang, tr
+from contitool.localization.catalog import bundled
 from contitool.progress import OperationReporter
 
 _SPC = {"part_number": "2Q0905861B", "sw_version": "0040", "serial": "SYNTH-A"}
@@ -200,7 +201,7 @@ def test_elv_missing_dtc_confirmation_cannot_mark_clear_as_verified(screens, mon
     assert str(err.value) == tr("can.elv.dtc_unconfirmed")
 
 
-@pytest.mark.parametrize("language", ["en", "ru", "tr", "zh"])
+@pytest.mark.parametrize("language", list(bundled()))
 @pytest.mark.parametrize("action,operation", [
     ("action_can_adapt", "can_elv_adapt"),
     ("action_can_virginize", "can_elv_virginize"),
@@ -279,7 +280,7 @@ def bcm_session(monkeypatch: pytest.MonkeyPatch) -> Mock:
     return link
 
 
-@pytest.mark.parametrize("language", ["en", "ru", "tr", "zh"])
+@pytest.mark.parametrize("language", list(bundled()))
 def test_bcm_clear_timeout_cannot_confirm_zero_faults(bcm_session: Mock, monkeypatch, language: str) -> None:
     previous = get_lang()
     set_lang(language)

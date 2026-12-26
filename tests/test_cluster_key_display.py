@@ -26,6 +26,7 @@ from contitool.gui.connection import CanConnection
 from contitool.gui.screens.fpke import FpkeScreen
 from contitool.gui.worker import OperationRunner
 from contitool.i18n import set_lang, tr
+from contitool.localization.catalog import bundled
 
 
 @pytest.mark.parametrize(
@@ -51,7 +52,7 @@ def _records(slot_one: str, slot_two: str, count: int):
     return parse_fpke_transponders(b"\x27\x00" + slots.ljust(32, b"\xff") + bytes([2, count, 0, 0, 0]), None)
 
 
-@pytest.mark.parametrize("language", ["ru", "en", "tr", "zh"])
+@pytest.mark.parametrize("language", list(bundled()))
 @pytest.mark.parametrize("kombi", [False, True])
 def test_both_reports_distinguish_missing_invalid_and_unregistered_ids(kombi, language):
     assert set_lang(language) == language
@@ -78,7 +79,7 @@ def test_both_reports_distinguish_missing_invalid_and_unregistered_ids(kombi, la
     assert any("BB654321" in line and tr("core.fpke.outside_learned_count") in line for line in lines)
 
 
-@pytest.mark.parametrize("language", ["ru", "en", "tr", "zh"])
+@pytest.mark.parametrize("language", list(bundled()))
 def test_key_badges_react_to_repeated_ids_and_transfer_preview_excludes_spares(language):
     assert set_lang(language) == language
     app = QApplication.instance() or QApplication([])

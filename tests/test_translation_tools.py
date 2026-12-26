@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import importlib
 import json
+import os
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -146,3 +150,50 @@ def test_cli_supports_language_selection_before_and_after_subcommand(
     finally:
         i18n.reload_languages()
         i18n.set_lang(previous)
+
+
+def test_unreviewed_english_fails_the_strict_check_and_sync_keeps_confirmations(
+    tmp_path: Path, capsys: pytest.CaptureFixture
+) -> None:
+    messages = dict(bundled()["ru"].messages)
+    english = bundled()["en"].messages
+    messages["common.file"] = english["common.file"]
+    path = tmp_path / "fr.json"
+    path.write_text(serialize(Catalog("fr", "Français", messages, bundled()["ru"].unchanged)), encoding="utf-8")
+    assert main(["check", str(path)]) == 0
+    assert main(["check", str(path), "--strict"]) == 1
+    assert "to verify (same as English): common.file" in capsys.readouterr().err
+    confirmed = bundled()["ru"].unchanged | {"common.file"}
+    path.write_text(serialize(Catalog("fr", "Français", messages, confirmed)), encoding="utf-8")
+    assert main(["check", str(path), "--strict"]) == 0
+    assert main(["sync", str(path), "--output", str(tmp_path / "new")]) == 0
+    assert read_catalog(tmp_path / "new/fr.json").unchanged == confirmed
+
+
+def test_cli_follows_the_system_only_when_started_by_the_user(monkeypatch: pytest.MonkeyPatch) -> None:
+    cli = importlib.import_module("contitool.cli.main")  # the package exports a function of the same name
+
+    monkeypatch.setattr(cli, "detect_system_lang", lambda: "tr")
+    monkeypatch.setattr("sys.argv", ["contitool", "--help"])
+    with pytest.raises(SystemExit):
+        cli.main(["--help"])
+    assert i18n.get_lang() == "ru"
+    with pytest.raises(SystemExit):
+        cli.main()
+    assert i18n.get_lang() == "tr"
+
+
+def test_unicode_names_and_paths_survive_a_legacy_code_page(tmp_path: Path) -> None:
+    script = Path(__file__).resolve().parents[1] / "scripts/translations.py"
+    environment = {**os.environ, "PYTHONIOENCODING": "cp1252", PACK_DIRECTORY_ENV: str(tmp_path)}
+    environment.pop("PYTHONUTF8", None)
+
+    def run(*args: str) -> str:
+        result = subprocess.run([sys.executable, str(script), *args], env=environment, capture_output=True, timeout=60)
+        assert result.returncode == 0, result.stderr
+        return result.stdout.decode("utf-8")
+
+    assert "ru\tРусский" in run("list")
+    folder = tmp_path / "日本"
+    assert "日本" in run("create", "ja", "--name", "日本語", "--scope", "common", "--output", str(folder))
+    assert read_catalog(folder / "ja.json").name == "日本語"

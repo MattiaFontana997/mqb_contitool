@@ -26,6 +26,7 @@ from contitool.can.transport import J533CanLink
 from contitool.cli.main import main as cli_main
 from contitool.i18n import set_lang, tr
 from contitool.progress import OperationReporter
+from contitool.localization.catalog import bundled
 from contitool.storage import runs_root
 
 
@@ -547,7 +548,7 @@ def test_cli_success_and_error_logging_and_gui_wires_notes_and_menu(capsys: pyte
         assert sess is not None
         _app, win = create_window()
         try:
-            for lang in ("en", "ru", "tr", "zh"):
+            for lang in bundled():
                 set_lang(lang)
                 assert win.act_open_logs.text() == tr("ui.main_window.open_logs_folder")
                 assert win.act_open_logs.text() != "ui.main_window.open_logs_folder"

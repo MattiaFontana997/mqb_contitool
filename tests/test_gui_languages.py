@@ -76,7 +76,11 @@ def test_all_shipped_languages_are_selectable_without_losing_the_workspace(windo
     app, win = window
     switch = win.header.language
     assert switch.selector.isVisible()
-    for code, name in (("en", "English"), ("tr", "Türkçe"), ("zh", "简体中文"), ("ru", "Русский")):
+    names = i18n.available_languages()
+    assert {"en": "English", "tr": "Türkçe", "zh": "简体中文", "ru": "Русский"}.items() <= names.items()
+    assert switch.language_actions.keys() == names.keys()
+    for code in (*(code for code in names if code != "ru"), "ru"):
+        name = names[code]
         win.start_screen.set_target_kind("fpke")
         action = switch.language_actions[code]
         assert action.text() == name
@@ -89,7 +93,14 @@ def test_all_shipped_languages_are_selectable_without_losing_the_workspace(windo
         assert win.start_screen.btn_read.text() == bundled()[code].messages["ui.start.read_17_cluster"]
         assert win.menu_file.title() == bundled()[code].messages["common.file"]
         assert not win.runner.is_busy
-        assert not win.start_screen.scroll_area.horizontalScrollBar().maximum()
+
+
+def test_start_screen_fits_the_narrow_window_in_every_language(window) -> None:
+    app, win = window
+    for code in bundled():
+        i18n.set_lang(code)
+        app.processEvents()
+        assert not win.start_screen.scroll_area.horizontalScrollBar().maximum(), code
 
 
 def test_main_window_and_disclaimer_switch_together_and_save_the_selection(
@@ -167,7 +178,7 @@ def test_translation_files_menu_and_non_destructive_cancel(
         visited = []
         monkeypatch.setattr(QDesktopServices, "openUrl", lambda url: visited.append(url.toLocalFile()) or True)
         dialog.open_folder.trigger()
-        assert visited == [str(i18n.language_directory())]
+        assert [Path(folder) for folder in visited] == [i18n.language_directory()]
         assert i18n.language_directory().is_dir()
         output = tmp_path / "en.json"
         monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *_args: (str(output), ""))
@@ -210,9 +221,42 @@ def test_narrow_picker_can_wrap_a_long_community_label(window) -> None:
 
 def test_native_qt_button_captions_follow_contitool(window) -> None:
     app, _win = window
+    directory = i18n.language_directory()
+    directory.mkdir(exist_ok=True, parents=True)
+    (directory / "it.json").write_text(serialize(Catalog("it", "Italiano", {"common.file": "File"})), encoding="utf-8")
+    i18n.reload_languages()
     role = QDialogButtonBox.StandardButton.Cancel
     buttons = QDialogButtonBox(role)
-    for code, text in (("ru", "Отмена"), ("en", "Cancel"), ("ru", "Отмена")):
+    for code, text in (("ru", "Отмена"), ("en", "Cancel"), ("it", "Annulla"), ("ru", "Отмена")):
         i18n.set_lang(code)
         app.processEvents()
         assert buttons.button(role).text().replace("&", "") == text
+
+
+def test_opening_the_menu_offers_a_pack_added_while_running(window) -> None:
+    app, win = window
+    picker = win.header.language
+    assert "fr" not in picker.language_actions
+    path = _french()
+    picker.selector.menu().aboutToShow.emit()
+    app.processEvents()
+    assert picker.language_actions["fr"].text() == "Français"
+    path.unlink()
+    picker.selector.menu().aboutToShow.emit()
+    assert "fr" not in picker.language_actions
+
+
+def test_saved_language_survives_a_missing_pack(window, monkeypatch: pytest.MonkeyPatch) -> None:
+    app, win = window
+    monkeypatch.setattr("contitool.gui.app.detect_gui_system_lang", lambda: "en")
+    path = _french()
+    i18n.reload_languages()
+    win.header.language.language_actions["fr"].trigger()
+    path.unlink()
+    i18n.reload_languages()
+    app.processEvents()
+    assert i18n.get_lang() == resolve_startup_lang() == "en"
+    assert QSettings().value(LANGUAGE_SETTING) == "fr"
+    _french()
+    i18n.reload_languages()
+    assert resolve_startup_lang() == "fr"

@@ -14,6 +14,7 @@ from contitool.gui.screens.fpke import FpkeCanDialog, FpkeScreen
 from contitool.gui.screens.kombi import KombiScreen
 from contitool.gui.worker import OperationRunner
 from contitool.i18n import set_lang, tr
+from contitool.localization.catalog import bundled
 from contitool.progress import OperationCancelledError, OperationReporter
 
 
@@ -90,7 +91,7 @@ def test_invalid_required_field_cannot_become_zero_or_no_lockout(procedure, did,
     assert link.requests[-1] == b"\x22" + identifier
 
 
-@pytest.mark.parametrize("language", ["ru", "en", "tr", "zh"])
+@pytest.mark.parametrize("language", list(bundled()))
 @pytest.mark.parametrize("reply", [b"\x62\x02\xee\xbc\x00", TimeoutError("private content")])
 def test_incomplete_optional_state_cannot_invent_partner_status(procedure, reply, language):
     assert set_lang(language) == language

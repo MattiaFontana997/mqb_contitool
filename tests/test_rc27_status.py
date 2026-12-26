@@ -14,6 +14,7 @@ from contitool.can.ecus import (
     get_ecu_spec,
 )
 from contitool.i18n import get_lang, set_lang, tr
+from contitool.localization.catalog import bundled
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -36,7 +37,7 @@ def _scan_unit(
     )
 
 
-@pytest.mark.parametrize("lang", ["ru", "en", "tr", "zh"])
+@pytest.mark.parametrize("lang", list(bundled()))
 def test_failed_readback_reports_a_reason_without_exposing_record_or_path(lang: str) -> None:
     from contitool.can.kombi import _verification_failure_message
 
@@ -65,7 +66,7 @@ def test_verified_cluster_status_uses_the_layout_record_count(gateway: bool) -> 
 
 
 @pytest.mark.parametrize("gateway", [False, True])
-@pytest.mark.parametrize("lang", ["ru", "en", "tr", "zh"])
+@pytest.mark.parametrize("lang", list(bundled()))
 def test_cluster_scan_distinguishes_incompatible_unverified_and_verified(gateway: bool, lang: str) -> None:
     original = get_lang()
     try:
@@ -238,7 +239,7 @@ def test_warning_retranslates_without_modifying_scan(target: str, pn: str, sw: s
         conn = CanConnection()
         bus = BusScreen(conn, OperationRunner())
         bus.set_scan_result(BusScanResult("gateway", [ecu]))
-        for language in ("ru", "tr", "zh", "en"):
+        for language in (*bundled(), "en"):
             set_lang(language)
             app.processEvents()
             expected = _scan_unit(pn, sw, odx, True, target=target).support_warning
