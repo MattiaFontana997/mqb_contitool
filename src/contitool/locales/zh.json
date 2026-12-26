@@ -8735,6 +8735,7 @@
   "unchanged": [
     "cli.main.can_hacker",
     "cli.main.j2534_interface_j2534_port",
+    "common.xcp_upload_0xf5_240_b",
     "labels.can.ports.canable_candlelight_geschwister_schneider_gs_usb",
     "labels.core.zdc_templates.bosch_150_mosfet",
     "labels.core.zdc_templates.bosch_90",
@@ -8742,6 +8743,7 @@
     "labels.core.zdc_templates.valeo_90",
     "ui.ars4b.memory.data_flash_nvm",
     "ui.bcm.ika_virgin_shadow_flash_protected",
+    "ui.bcm.safe_cp_03de_cp_cnt",
     "ui.bcm.vag_virgin_ika_btn",
     "ui.cluster.memory.bflash_96_kb",
     "ui.cluster.memory.uflash_32_kb",

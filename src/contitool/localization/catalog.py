@@ -173,14 +173,22 @@ def validate_catalog(catalog: Catalog, reference: Catalog) -> tuple[Catalog, Val
     return replace(catalog, messages=accepted), issues
 
 
-def is_technical(text: str) -> bool:
+def prose_words(reference: Catalog) -> frozenset[str]:
+    """Words the catalog also writes in lower case, to tell a heading such as KEY SOURCE from an acronym."""
+    tokens = (token.strip(".,;:!?()“”\"'") for text in reference.messages.values() for token in text.split())
+    return frozenset(token for token in tokens if token == "key" or (len(token) > 3 and token.isalpha() and token.islower()))
+
+
+def is_technical(text: str, prose: frozenset[str] = frozenset()) -> bool:
     """Whether a message has no prose: only identifiers, acronyms, numbers, units and placeholders."""
     literal = " ".join(part for part, *_ in _FORMATTER.parse(_TAG.sub(" ", text)))
     for token in re.split(r"[\s/()\[\]]+", literal):
         if any(char.isdigit() or char == "_" for char in token):
             continue
         for word in _WORD.findall(token):
-            if word.lower() not in _UNITS and not any(char.isupper() for char in word[1:]):
+            if word.lower() in _UNITS:
+                continue
+            if not any(char.isupper() for char in word[1:]) or (word.isupper() and word.lower() in prose):
                 return False
     return True
 
@@ -198,12 +206,13 @@ class Unchanged:
 def unchanged_messages(catalog: Catalog, reference: Catalog) -> Unchanged:
     """Tell technical terms from English text that was probably never translated."""
     result = Unchanged()
+    prose = prose_words(reference)
     for key, text in catalog.messages.items():
         if text != reference.messages.get(key):
             continue
         if key in catalog.unchanged:
             result.confirmed.append(key)
-        elif is_technical(text):
+        elif is_technical(text, prose):
             result.technical.append(key)
         else:
             result.suspect.append(key)

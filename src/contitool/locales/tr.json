@@ -8738,6 +8738,7 @@
     "cli.main.can_hacker",
     "cli.main.j2534_interface_j2534_port",
     "common.terminal",
+    "common.xcp_upload_0xf5_240_b",
     "core.patcher.bank",
     "labels.can.hw_applets.extended_can_adas_13_a5_3c",
     "labels.can.ports.canable_candlelight_geschwister_schneider_gs_usb",
@@ -8761,9 +8762,13 @@
     "labels.core.zdc_templates.valeo_150_mosfet",
     "labels.core.zdc_templates.valeo_90",
     "ui.ars4b.memory.data_flash_nvm",
+    "ui.ars4b.navigation.platform",
     "ui.bcm.ika_virgin_shadow_flash_protected",
+    "ui.bcm.safe_cp_03de_cp_cnt",
     "ui.bcm.vag_virgin_ika_btn",
     "ui.cluster.identity.1_normal",
+    "ui.cluster.identity.immo_config_6_b",
+    "ui.cluster.identity.immo_status_5_b",
     "ui.cluster.memory.bflash_96_kb",
     "ui.cluster.memory.extra_area_256_b",
     "ui.cluster.memory.uflash_32_kb",
@@ -8771,6 +8776,7 @@
     "ui.dialog.cp.bank_tooltip",
     "ui.dialog.crypto.mrr_preset_gen1_max",
     "ui.dialog.zdc.individual",
+    "ui.elv.vaddr",
     "ui.terminal.radar_13_757_7c1"
   ]
 }

@@ -18,6 +18,7 @@ from contitool.localization.catalog import (
     canonical_code,
     check_message,
     is_technical,
+    prose_words,
     read_catalog,
     serialize,
     unchanged_messages,
@@ -297,6 +298,14 @@ def test_technical_terms_may_stay_in_english(text: str) -> None:
 @pytest.mark.parametrize("text", ("Write", "Read ECU", "bank", "SW version {sw}", "CP OFF: not available"))
 def test_prose_is_not_mistaken_for_a_technical_term(text: str) -> None:
     assert not is_technical(text)
+
+
+def test_capitalized_headings_are_prose_when_the_catalog_uses_the_words() -> None:
+    prose = prose_words(bundled()["en"])
+    for text in ("KEY SOURCE", "REJECTED", "ODOMETER (KM)"):
+        assert is_technical(text) and not is_technical(text, prose)
+    for text in ("RSA-1024 + CRC OK", "KS VCRN (0x02F9)", "EEPROM + OPBT", "CAN"):
+        assert is_technical(text, prose)
 
 
 def test_untranslated_text_is_separate_from_missing_and_confirmed_terms() -> None:

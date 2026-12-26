@@ -8741,12 +8741,14 @@
     "ui.ars4b.memory.data_flash_nvm",
     "ui.ars4b.memory.flash_bootloader_sa2_xcp_pgm",
     "ui.bcm.ika_virgin_shadow_flash_protected",
+    "ui.bcm.safe_cp_03de_cp_cnt",
     "ui.bcm.vag_virgin_ika_btn",
     "ui.dialog.crypto.mrr_preset_gen1_max",
     "ui.dialog.zdc.individual",
     "ui.mrr.13_acc_radar_cur_txt_part_number",
     "ui.mrr.application",
     "ui.mrr.bootloader",
-    "ui.mrr.bootloader_application"
+    "ui.mrr.bootloader_application",
+    "ui.mrr.xcp_gate_0x0902"
   ]
 }
