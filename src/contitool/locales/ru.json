@@ -687,7 +687,7 @@
     "can.fpke.starting_can_network_keepalive_nm_1b000010_3c0": "Имитация сети CAN (NM 1B000010 + 3C0/663/585/3BE) и пробуждение панели приборов ({wake_seconds} с)…",
     "can.fpke.starting_key_learning_stock_lf_coil_2e": "Запуск обучения ключа на штатной катушке (2E 02E1 00 00 40 01) — держите ключ у катушки (~3–5 с)…",
     "can.fpke.stock_lf_coil_transponder_id_coil_id": "Штатная катушка: обнаружен транспондер ID {coil_id}.",
-    "can.fpke.uds_10_03_securityaccess_27_03_04": "UDS 10 03 + SecurityAccess 27 03/04 (+0xB80B) + DID 0514 arming",
+    "can.fpke.uds_10_03_securityaccess_27_03_04": "UDS 10 03 + SecurityAccess 27 03/04 (+0xB80B) + активация DID 0514",
     "can.fpke.unlocking_idauth_backing_up_live_dataflash_64": "Разблокировка IDAUTH и резервное чтение текущего DataFlash (64 КБ)",
     "can.fpke.unverified_sw_level8_refused": "Приборная панель {unit} пока не добавлена в таблицу проверенных ОЗУ-профилей FPK_E (проверен ближайший профиль {prof_name}; чтение UDS 0x23 закрыто: 7F 23 33).",
     "can.fpke.unverified_sw_trying_sw_profile_cand": "Прошивка {sw} пока не в таблице проверенных профилей — пробуем профиль ОЗУ {cand_name}…",
@@ -8731,5 +8731,21 @@
     "ui.vehicle_map.select_address_choose_ecu_positions_illustrative": "Нажмите на адрес, чтобы выбрать блок. Расположение меток условное.",
     "ui.worker.starting_operation_title": "Запуск операции: {title}",
     "ui.workspace.file_other_dataflash_dump_not_j533_gateway": "Этот файл — дамп DataFlash блока {other}, а не шлюза J533."
-  }
+  },
+  "unchanged": [
+    "cli.main.can_hacker",
+    "labels.radar.variant_10008100",
+    "labels.radar.variant_10009301",
+    "ui.ars4b.memory.bres_boot_manager",
+    "ui.ars4b.memory.data_flash_nvm",
+    "ui.ars4b.memory.flash_bootloader_sa2_xcp_pgm",
+    "ui.bcm.ika_virgin_shadow_flash_protected",
+    "ui.bcm.vag_virgin_ika_btn",
+    "ui.dialog.crypto.mrr_preset_gen1_max",
+    "ui.dialog.zdc.individual",
+    "ui.mrr.13_acc_radar_cur_txt_part_number",
+    "ui.mrr.application",
+    "ui.mrr.bootloader",
+    "ui.mrr.bootloader_application"
+  ]
 }

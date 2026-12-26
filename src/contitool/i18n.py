@@ -5,6 +5,7 @@ from __future__ import annotations
 import locale
 import os
 import re
+import sys
 import types
 import weakref
 from collections.abc import Callable
@@ -17,6 +18,7 @@ from contitool.localization.catalog import (
     canonical_code,
     load_library,
     user_directory,
+    user_signature,
 )
 
 _LANG = "ru"
@@ -26,6 +28,7 @@ _ALIASES = {
     "rus": "ru", "russian": "ru", "р": "ru", "ру": "ru", "рус": "ru", "русский": "ru", "1": "ru",
     "eng": "en", "english": "en", "англ": "en", "2": "en",
     "tur": "tr", "turkish": "tr", "türkçe": "tr",
+    "ita": "it", "italian": "it", "italiano": "it",
     "zho": "zh", "chinese": "zh", "中文": "zh", "简体中文": "zh",
 }
 
@@ -99,6 +102,14 @@ def reload_languages() -> dict[str, str]:
     return available_languages()
 
 
+def refresh_languages() -> bool:
+    """Reload only when the user folder has changed since the last scan."""
+    if user_signature() == _library().signature:
+        return False
+    reload_languages()
+    return True
+
+
 def set_lang(lang: str) -> str:
     global _LANG
     code = normalize_lang_code(lang)
@@ -129,7 +140,7 @@ def _lookup(key: str, language: str) -> str:
 def grouped_number(value: int) -> str:
     """Preserve grouping of decimal sizes in translated prose without touching protocol values."""
     language = get_lang().split("-", 1)[0]
-    separator = {"ru": " ", "tr": "."}.get(language, ",")
+    separator = {"ru": " ", "tr": ".", "it": "."}.get(language, ",")
     return f"{value:,}".replace(",", separator)
 
 
@@ -222,6 +233,15 @@ def lang_from_locale(locale_name: str | None) -> str:
     return normalize_lang_code(re.split(r"[-_]", raw, maxsplit=1)[0]) or "en"
 
 
+def _windows_ui_locale() -> str | None:
+    """Display language of Windows. The C locale only reflects the regional number and date format."""
+    if sys.platform != "win32":
+        return None
+    import ctypes
+
+    return locale.windows_locale.get(ctypes.windll.kernel32.GetUserDefaultUILanguage())
+
+
 def detect_system_lang(locale_name: str | None = None) -> str:
     if locale_name is not None:
         return lang_from_locale(locale_name)
@@ -232,6 +252,8 @@ def detect_system_lang(locale_name: str | None = None) -> str:
         val = (os.environ.get(var) or "").strip()
         if val and val.lower() not in ("c", "posix", "c.utf-8", "c.utf8"):
             return lang_from_locale(val)
+    if ui_locale := _windows_ui_locale():
+        return lang_from_locale(ui_locale)
     try:
         loc_code, _ = locale.getlocale()
     except ValueError:

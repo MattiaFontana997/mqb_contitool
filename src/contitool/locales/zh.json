@@ -1427,7 +1427,7 @@
     "cli.main.interface_dpdu_vas_6154_vnci_fpk_e": "FPK_E 的“dpdu”接口（VAS 6154 / VNCI）仅支持与 --via-gateway 一起使用。",
     "cli.main.invalid_hex_byte_value_val_expected_00": "十六进制字节值无效：{val}（应为 00..FF）",
     "cli.main.invalid_set_item_expected_bank_key": "--set '{item}' 无效，应为 BANK=KEY",
-    "cli.main.j2534_interface_j2534_port": "J2534: --interface j2534 --port \"<name>\"",
+    "cli.main.j2534_interface_j2534_port": "J2534: --interface j2534 --port \"<名称>\"",
     "cli.main.j533_rscan0_sub_bus_channel_default_0": "J533 RSCAN0 子总线通道（默认 0 — Komfort CAN）",
     "cli.main.j533_rscan0_sub_bus_channel_default_2": "J533 RSCAN0 子总线通道（默认 2 — Extended CAN）",
     "cli.main.keep_selected_profile_after_ignition_off": "关闭点火开关后保留所选驾驶模式",
@@ -8731,5 +8731,19 @@
     "ui.vehicle_map.select_address_choose_ecu_positions_illustrative": "选择地址即可选取控制单元。图中位置仅供参考。",
     "ui.worker.starting_operation_title": "开始操作：{title}",
     "ui.workspace.file_other_dataflash_dump_not_j533_gateway": "此文件是 {other} DataFlash 转储，不是 J533 网关转储。"
-  }
+  },
+  "unchanged": [
+    "cli.main.can_hacker",
+    "labels.can.ports.canable_candlelight_geschwister_schneider_gs_usb",
+    "labels.core.zdc_templates.bosch_150_mosfet",
+    "labels.core.zdc_templates.bosch_90",
+    "labels.core.zdc_templates.valeo_150_mosfet",
+    "labels.core.zdc_templates.valeo_90",
+    "ui.ars4b.memory.data_flash_nvm",
+    "ui.bcm.ika_virgin_shadow_flash_protected",
+    "ui.bcm.vag_virgin_ika_btn",
+    "ui.cluster.memory.bflash_96_kb",
+    "ui.cluster.memory.uflash_32_kb",
+    "ui.dialog.crypto.mrr_preset_gen1_max"
+  ]
 }

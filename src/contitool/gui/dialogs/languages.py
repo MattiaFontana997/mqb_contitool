@@ -25,6 +25,7 @@ from contitool.i18n import (
     language_coverage,
     language_directory,
     language_problems,
+    refresh_languages,
     reload_languages,
     tr,
 )
@@ -35,6 +36,7 @@ class LanguagesDialog(Dialog):
     """Refresh files independently of applying the user's pending language choice."""
 
     def __init__(self, parent: QWidget | None = None) -> None:
+        refresh_languages()
         super().__init__(parent, tr("ui.language.title"), width=540)
         self.caption = group_label()
         self.languages = QComboBox()

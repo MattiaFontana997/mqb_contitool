@@ -20,6 +20,8 @@ _CODE = re.compile(r"[a-zA-Z]{2,3}(?:[-_][a-zA-Z]{4})?(?:[-_](?:[a-zA-Z]{2}|[0-9
 _FIELD = re.compile(r"[a-z][a-z0-9_]*")
 _TAG = re.compile(r"</?[A-Za-z][A-Za-z0-9]*(?:\s+[^<>]*?)?\s*/?>")
 _FORMATTER = Formatter()
+_WORD = re.compile(r"[^\W\d_]{2,}")
+_UNITS = frozenset({"bin", "bit", "bps", "json", "kbit", "kbps", "km", "mm", "ms", "pem", "rpm", "sec"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,6 +29,8 @@ class Catalog:
     language: str
     name: str
     messages: dict[str, str] = field(repr=False)
+    # Keys a translator reviewed and deliberately left identical to English.
+    unchanged: frozenset[str] = field(default=frozenset(), repr=False)
 
 
 @dataclass(slots=True)
@@ -40,6 +44,7 @@ class Validation:
 class Library:
     catalogs: dict[str, Catalog]
     problems: dict[Path, list[str]] = field(default_factory=dict)
+    signature: tuple[tuple[str, int, int], ...] = ()
 
 
 def user_directory() -> Path:
@@ -93,7 +98,10 @@ def read_catalog(path: Path) -> Catalog:
     messages = obj.get("messages")
     if not isinstance(messages, dict) or any(not key.isprintable() for key in messages):
         raise ValueError("expected a messages object with printable keys")
-    return Catalog(code, name.strip(), messages)
+    unchanged = obj.get("unchanged", [])
+    if not isinstance(unchanged, list) or any(not isinstance(key, str) for key in unchanged):
+        raise ValueError("expected unchanged to be a list of message keys")
+    return Catalog(code, name.strip(), messages, frozenset(unchanged))
 
 
 def placeholders(text: str) -> set[str]:
@@ -153,7 +161,46 @@ def validate_catalog(catalog: Catalog, reference: Catalog) -> tuple[Catalog, Val
         else:
             accepted[key] = value
     issues.missing = sorted(reference.messages.keys() - accepted.keys())
-    return Catalog(catalog.language, catalog.name, accepted), issues
+    return Catalog(catalog.language, catalog.name, accepted, catalog.unchanged), issues
+
+
+def is_technical(text: str) -> bool:
+    """Whether a message has no prose: only identifiers, acronyms, numbers, units and placeholders."""
+    literal = " ".join(part for part, *_ in _FORMATTER.parse(_TAG.sub(" ", text)))
+    for token in re.split(r"[\s/()\[\]]+", literal):
+        if any(char.isdigit() or char == "_" for char in token):
+            continue
+        for word in _WORD.findall(token):
+            if word.lower() not in _UNITS and not any(char.isupper() for char in word[1:]):
+                return False
+    return True
+
+
+@dataclass(slots=True)
+class Unchanged:
+    """Messages identical to English, separated from messages that are missing altogether."""
+
+    technical: list[str] = field(default_factory=list)
+    confirmed: list[str] = field(default_factory=list)
+    suspect: list[str] = field(default_factory=list)
+    stale: list[str] = field(default_factory=list)
+
+
+def unchanged_messages(catalog: Catalog, reference: Catalog) -> Unchanged:
+    """Tell technical terms from English text that was probably never translated."""
+    result = Unchanged()
+    for key, text in catalog.messages.items():
+        if text != reference.messages.get(key):
+            continue
+        if key in catalog.unchanged:
+            result.confirmed.append(key)
+        elif is_technical(text):
+            result.technical.append(key)
+        else:
+            result.suspect.append(key)
+    # A confirmation is void once the English source or the translation changes.
+    result.stale = sorted(catalog.unchanged.difference(result.confirmed))
+    return result
 
 
 def _discover(root: Path, result: Library) -> None:
@@ -193,10 +240,23 @@ def bundled() -> dict[str, Catalog]:
     return _packaged().catalogs
 
 
+def user_signature() -> tuple[tuple[str, int, int], ...]:
+    """Cheap fingerprint of the user folder, to notice added, edited and removed packs."""
+    entries = []
+    try:
+        for path in sorted(user_directory().glob("*.json")):
+            info = path.stat()
+            entries.append((path.name, info.st_mtime_ns, info.st_size))
+    except OSError:
+        pass  # load_library reports unreadable files
+    return tuple(entries)
+
+
 def load_library() -> Library:
     """Build a complete snapshot before publishing it to GUI and worker threads."""
     packaged = _packaged()
-    result = Library(dict(packaged.catalogs), dict(packaged.problems))
+    # Taken before reading: a file edited meanwhile is picked up by the next check.
+    result = Library(dict(packaged.catalogs), dict(packaged.problems), user_signature())
     root = user_directory()
     if root != BUNDLED_DIR:
         _discover(root, result)
@@ -211,4 +271,6 @@ def serialize(catalog: Catalog) -> str:
         "name": catalog.name,
         "messages": dict(sorted(catalog.messages.items())),
     }
+    if catalog.unchanged:
+        data["unchanged"] = sorted(catalog.unchanged)
     return json.dumps(data, ensure_ascii=False, indent=2) + "\n"

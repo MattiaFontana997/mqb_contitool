@@ -200,6 +200,7 @@ from contitool.core import (
 from contitool.i18n import (
     available_languages,
     detect_early_cli_lang,
+    detect_system_lang,
     localized,
     normalize_lang_code,
     set_lang,
@@ -4366,6 +4367,8 @@ def main(argv: list[str] | None = None) -> int:
                         stream.reconfigure(encoding="utf-8", errors="replace")
 
     early_lang = detect_early_cli_lang(raw_argv)
+    if not early_lang and argv is None:  # started by the user, not called from Python: follow the system
+        early_lang = detect_system_lang()
     if early_lang:
         set_lang(early_lang)
 

@@ -14,6 +14,7 @@ from contitool.localization.catalog import (
     load_library,
     read_catalog,
     serialize,
+    unchanged_messages,
     user_directory,
     validate_catalog,
 )
@@ -41,8 +42,9 @@ def _parser() -> argparse.ArgumentParser:
     create.add_argument("--output", type=Path, default=Path.cwd(), metavar="DIR", help="Destination directory.")
     check = commands.add_parser("check", help="Check JSON, entries, placeholders and markup.")
     check.add_argument("files", nargs="*", type=Path, help="Packs to validate. Defaults to all bundled files.")
-    check.add_argument("--strict", action="store_true", help="Also fail on missing or untranslated messages.")
+    check.add_argument("--strict", action="store_true", help="Also fail on missing messages and unconfirmed English text.")
     check.add_argument("--missing", action="store_true", help="List every untranslated key.")
+    check.add_argument("--unchanged", action="store_true", help="List technical terms identical to English.")
     sync = commands.add_parser("sync", help="Copy a pack to a new directory, adding empty entries for new keys.")
     sync.add_argument("file", type=Path)
     sync.add_argument("--output", type=Path, required=True, metavar="DIR", help="A separate output directory.")
@@ -66,8 +68,10 @@ def _create(args: argparse.Namespace) -> None:
         raise ValueError("expected a short native language name")
     if args.base == "empty":
         messages = dict.fromkeys(bundled()["en"].messages, "")
+        unchanged = frozenset()
     else:
         messages = bundled()[args.base].messages
+        unchanged = bundled()[args.base].unchanged
     if args.scope:
         selected = {}
         for prefix in args.scope:
@@ -76,7 +80,7 @@ def _create(args: argparse.Namespace) -> None:
                 raise ValueError(f"unknown section: {prefix}")
             selected.update(subset)
         messages = selected
-    _write_new(Catalog(code, name, messages), args.output)
+    _write_new(Catalog(code, name, messages, unchanged.intersection(messages)), args.output)
 
 
 def _sync(path: Path, directory: Path) -> None:
@@ -86,7 +90,8 @@ def _sync(path: Path, directory: Path) -> None:
     if issues.errors:
         raise ValueError("\n".join(issues.errors))
     messages = {key: original.messages.get(key, "") for key in reference.messages}
-    _write_new(Catalog(original.language, original.name, messages), directory)
+    confirmed = original.unchanged.difference(unchanged_messages(original, reference).stale)
+    _write_new(Catalog(original.language, original.name, messages, confirmed), directory)
     print(f"{len(issues.missing)} untranslated, {len(issues.unknown)} obsolete. The original is unchanged.")
     for key in issues.unknown:
         print(f"  obsolete: {key}")
@@ -104,9 +109,12 @@ def _check(args: argparse.Namespace) -> int:
             failed = True
             continue
         usable, issues = validate_catalog(pack, reference)
+        # The reference itself is English by definition.
+        same = unchanged_messages(usable if pack.language != "en" else Catalog("en", pack.name, {}), reference)
         print(
             f"{path.name}: {len(usable.messages)}/{len(reference.messages)} translated, "
-            f"{len(issues.missing)} missing, {len(issues.unknown)} unknown, {len(issues.errors)} invalid"
+            f"{len(issues.missing)} missing, {len(issues.unknown)} unknown, {len(issues.errors)} invalid, "
+            f"{len(same.technical) + len(same.confirmed)} technical, {len(same.suspect)} to verify"
         )
         for error in issues.errors:
             print(f"  {error}", file=sys.stderr)
@@ -115,7 +123,15 @@ def _check(args: argparse.Namespace) -> int:
         if args.missing:
             for key in issues.missing:
                 print(f"  missing: {key}")
-        if issues.errors or issues.unknown or (args.strict and issues.missing):
+        for key in same.suspect:
+            print(f"  to verify (same as English): {key}", file=sys.stderr)
+        for key in same.stale:
+            print(f"  outdated 'unchanged' entry: {key}", file=sys.stderr)
+        if args.unchanged:
+            for key in sorted(same.technical + same.confirmed):
+                print(f"  technical: {key}")
+        incomplete = issues.missing or same.suspect or same.stale
+        if issues.errors or issues.unknown or (args.strict and incomplete):
             failed = True
     return int(failed)
 

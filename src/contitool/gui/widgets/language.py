@@ -8,7 +8,7 @@ from PySide6.QtWidgets import QButtonGroup, QHBoxLayout, QPushButton, QWidget
 
 from contitool.gui.widgets.commands import CommandMenu
 from contitool.gui.widgets.page import button
-from contitool.i18n import available_languages, get_lang, tr
+from contitool.i18n import available_languages, get_lang, refresh_languages, tr
 from contitool.localization.catalog import BASE_LANGUAGES
 
 
@@ -39,6 +39,7 @@ class LanguageSwitch(QWidget):
 
         self.selector = CommandMenu()
         self.selector.setAutoDefault(False)
+        self.selector.menu().aboutToShow.connect(self._refresh)
         layout.addWidget(self.selector)
         self.sync()
 
@@ -66,6 +67,11 @@ class LanguageSwitch(QWidget):
             self.selector.setText(current.upper())
             self.selector.setAccessibleName(label)
             self.selector.setToolTip(label)
+
+    def _refresh(self) -> None:
+        """Offer packs that were added to the folder while the application is running."""
+        if refresh_languages():
+            self.sync()
 
     def _rebuild_menu(self, languages: dict[str, str]) -> None:
         menu = self.selector.menu()

@@ -40,6 +40,14 @@
         "type": "string",
         "description": "An empty value uses the fallback translation."
       }
+    },
+    "unchanged": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      },
+      "description": "Keys reviewed and deliberately left identical to English."
     }
   }
 }
