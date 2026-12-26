@@ -219,3 +219,22 @@ A = testo già nella bozza, B = file cumulativo v2. Scelte: A 103, B 16. In 14 c
 ## Da rivedere
 
 - Le traduzioni importate sono state controllate su chiavi, segnaposto e terminologia, non rilette tutte una per una.
+
+## Suite di test
+
+Esecuzione completa del 26 dicembre 2026 sul commit `bf1922e` (Windows 11, Python 3.13), senza elencare i file: `python -m pytest -n 8 --dist worksteal`, con `QT_QPA_PLATFORM=offscreen` e `QT_QPA_FONTDIR=C:/Windows/Fonts`.
+
+| Raccolti | Superati | Falliti | Saltati |
+|---:|---:|---:|---:|
+| 1914 | 1909 | 2 | 3 |
+
+Falliti, anche sul codice precedente alla localizzazione (`4c339bd`):
+
+- `tests/test_dpdu.py::test_a_driver_copied_next_to_contitool_is_offered_first_and_only_64_bit`: trova i driver D-PDU installati sul PC.
+- `tests/test_fpke.py::test_gui_opens_dedicated_kombi_screen_for_fpke_uds_and_dumps`: 6 px di scorrimento verticale.
+
+Saltati: 3 test che richiedono collegamenti simbolici, non disponibili su questo sistema.
+
+Il conteggio precedente di 1846 test superati era parziale: il comando `tests/test_*.py` escludeva i 62 test di `tests/openpdu/`. Per la suite completa non indicare i file.
+
+Una cartella `--basetemp` lunga fa fallire `test_issue_215_bcm_automatic_session_report_logging_with_full_k_ffb_and_key_ids`, perché supera il limite di 260 caratteri dei percorsi di Windows. Usare quella predefinita.
