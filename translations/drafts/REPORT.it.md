@@ -4,7 +4,7 @@ Catalogo: `translations/drafts/it.json`. Chiavi inglesi di riferimento: 8728.
 
 | | Prima | Ora |
 |---|---:|---:|
-| Con testo italiano o invariato | 5889 (67,47%) | 6000 (68.74%) |
+| Con testo italiano o invariato | 5889 (67,47%) | 6000 (68,74%) |
 | Mancanti (mostrate in inglese) | 2839 | 2728 |
 
 Dei 6000 testi presenti, 128 sono uguali all'inglese perché tecnici. Il catalogo non è completo, quindi resta una bozza e non è incluso nel programma.
@@ -115,7 +115,7 @@ Elenco completo: `python scripts/translations.py check translations/drafts/it.js
 | 09 BCM, VCI | il 09 BCM, la VCI |
 | Komfort CAN, Diagnosis CAN | CAN Comfort, CAN Diagnosi |
 
-Messaggi di registro ed errori: infinito («Controllare…»). Pulsanti e menu: imperativo («Apri»).
+Messaggi, errori e istruzioni nelle finestre: infinito («Controllare…», «Scegliere…»). Pulsanti, menu, caselle e titoli delle finestre di selezione file: imperativo («Apri»).
 Le regole hanno modificato 111 testi oltre ai 119 qui sotto.
 
 ## Le 119 traduzioni discordanti
@@ -246,5 +246,4 @@ A = testo già nella bozza, B = file cumulativo v2. Scelte: A 103, B 16. In 14 c
 
 ## Da rivedere
 
-- Le istruzioni delle sezioni `ui.dialog.zdc` e `ui.ecu` usano ancora in parte l'imperativo («Scegli…»), altre l'infinito: serve una scelta unica.
 - Le traduzioni importate sono state controllate su chiavi, segnaposto e terminologia, non rilette tutte una per una.
