@@ -9,7 +9,7 @@ You can install a translation with a text editor and a single JSON file. No buil
 1. Save the example below as `fr.json` in UTF-8.
 2. In ContiTool, choose **View → Languages and translations… → Translation files → Open folder**. The language menu in the top right also opens the language settings.
 3. Copy `fr.json` into that folder. Choose **Translation files → Refresh list**, select **Français** and click **Apply**.
-4. Look for **Analyser le bus CAN** on the start screen. You can check the label without clicking the button. Edit the file and refresh the list again to preview your changes immediately.
+4. Look for **Analyser le bus CAN** on the start screen. You can check the label without clicking the button. Edit the file and refresh the list again to preview your changes immediately. Opening the language menu also picks up packs you added, edited or removed.
 
 ```json
 {
@@ -37,7 +37,7 @@ The filename must match `language`. For Brazilian Portuguese, use `pt-BR.json`, 
 | macOS | `~/Library/Application Support/ContiTool/translations` |
 | Linux | `$XDG_DATA_HOME/ContiTool/translations` or `~/.local/share/ContiTool/translations` |
 
-Set `CONTI_CP_LANG_DIR` to use another directory. To preview a language from the command line, run `contitool --lang fr gui` or `contitool --lang fr --help`. The GUI checks `--lang`, then `CONTI_CP_LANG`, the saved selection and finally the system language. In the desktop app you can simply use the language menu.
+Set `CONTI_CP_LANG_DIR` to use another directory. To preview a language from the command line, run `contitool --lang fr gui` or `contitool --lang fr --help`. The GUI checks `--lang`, then `CONTI_CP_LANG`, the saved selection and finally the system language. Commands started in a terminal use the system language unless you set one of the first two. On Windows this is the display language. If no matching pack is installed, ContiTool uses English. In the desktop app you can simply use the language menu.
 
 ## What to translate
 
@@ -71,12 +71,13 @@ python3 scripts/translations.py check updated/fr.json --strict
 ```
 
 - `create` starts with empty entries. Omit `--scope` to include all sections. To prefill the values, add `--base en` or `--base ru`.
-- `check` validates the file, keys, placeholders and markup. Errors and unknown keys produce a nonzero exit code. Add `--missing` to list untranslated keys. With `--strict`, missing entries also count as errors, so the final example will pass once you fill in every string.
+- `check` validates the file, keys, placeholders and markup. Errors and unknown keys produce a nonzero exit code. Add `--missing` to list untranslated keys. With `--strict`, missing entries and unconfirmed English text also count as errors, so the final example will pass once you fill in every string.
+- Text identical to English is counted separately from missing entries. Identifiers, acronyms, numbers and units count as technical terms (`--unchanged` lists them). Anything else is reported as `to verify`. Translate it, or add its key to `"unchanged": ["common.terminal"]` next to `messages` if the wording is meant to stay the same. Remove a key from this list when you translate it.
 - `sync` writes a new file, keeps existing translations, adds blank entries for new keys and lists obsolete keys. Your original stays intact. If placeholders changed, correct the affected strings or clear them before syncing. Review the English source for wording changes before release.
 - You can associate the [JSON schema](translations.schema.json) with your editor. Use the checker to verify keys and placeholders against the current catalog.
 
 ## Contribute a bundled language
 
-Place the completed file in `src/contitool/locales/` and run `python3 scripts/translations.py check --strict`. The build automatically includes the catalog. Check the narrowest window, ECU selection, language switching, warnings and help. In your pull request, mention the language and the screens you checked.
+Place the completed file in `src/contitool/locales/` as `<code>.json` and run `python3 scripts/translations.py check --strict`. The application, tests and build find the catalog automatically. For language names such as `Italiano` in `--lang`, add an alias in `src/contitool/i18n.py`, and set the thousands separator in `grouped_number` if it is not a comma. Check the narrowest window, ECU selection, language switching, warnings and help. In your pull request, mention the language and the screens you checked.
 
 For developers, use stable identifiers such as `tr("ui.start.open_recent", folder=path.name)`. When revising a sentence, keep its key if the meaning is the same. Add or update the values in every bundled catalog. Format numbers, addresses and filenames in code.
