@@ -7,8 +7,7 @@ from pathlib import Path
 import time
 from typing import Any
 
-from PySide6.QtCore import QObject, QSettings, QSize, Qt, QUrl, Signal
-from PySide6.QtGui import QDesktopServices
+from PySide6.QtCore import QObject, QSettings, QSize, Qt, Signal
 from PySide6.QtWidgets import (
     QComboBox,
     QFrame,
@@ -35,6 +34,7 @@ from contitool.can import (
 )
 from contitool.can import dpdu, canhacker
 from contitool.gui import icons, motion, theme
+from contitool.gui.folders import show_folder
 from contitool.gui.theme import set_tone
 from contitool.gui.widgets.labels import PathLabel, WrapCheckBox
 from contitool.gui.widgets.page import Callout, Dialog, button, divider, hint, row, run_dialog
@@ -59,7 +59,7 @@ class CanConnection(QObject):
         self.interface = str(s.value("can/interface", "slcan"))
         self.port = str(s.value("can/port", ""))
         self.title = str(s.value("can/title", ""))
-        self.out_dir = runs_root()  # always next to the program (storage.py); no longer a setting
+        self.out_dir = runs_root()  # next to the program unless another folder is chosen in Settings (storage.py)
         self.wiring_confirmed = False  # asked again every session on purpose
         self.in_use: Callable[[], str] = lambda: ""  # set by the main window: why the adapter is taken right now
 
@@ -92,6 +92,12 @@ class CanConnection(QObject):
         s.setValue("can/port", port)
         s.setValue("can/title", title)
         self.changed.emit()
+
+    def set_out_dir(self, out_dir: Path) -> None:
+        """Later sessions go to this folder. Those already open keep the one they were created in."""
+        if out_dir != self.out_dir:
+            self.out_dir = out_dir
+            self.changed.emit()
 
     def adapter_name(self) -> str:
         for code, en_name, ru_name in SUPPORTED_CAN_INTERFACES:
@@ -593,8 +599,7 @@ class ConnectionDialog(Dialog):
         self.lbl_outdir.set_path(str(self.out_dir))
 
     def _open_outdir(self) -> None:
-        self.out_dir.mkdir(parents=True, exist_ok=True)
-        QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.out_dir)))
+        show_folder(self, self.out_dir, create=True)
 
     def _save(self) -> None:
         iface, port, title = self.selection()

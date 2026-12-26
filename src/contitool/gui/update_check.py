@@ -14,6 +14,7 @@ from PySide6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequ
 from PySide6.QtWidgets import QMessageBox, QWidget
 
 from contitool import __version__
+from contitool.gui import preferences
 from contitool.i18n import tr
 from contitool.updates import (
     CHANNEL_CANDIDATE,
@@ -61,7 +62,7 @@ class UpdateChecker(QObject):
     def check(self, *, manual: bool) -> None:
         """`manual`: from the menu or Settings — always asks, and reports when up to date or unreachable.
         Otherwise at most once per CHECK_EVERY, silent unless a release the user has not skipped is out."""
-        if self._busy or (not manual and time.time() - float(QSettings().value(_LAST, 0) or 0) < CHECK_EVERY):
+        if self._busy or (not manual and time.time() - preferences.read_number(_LAST, 0) < CHECK_EVERY):
             return
         self._busy = True
         channel = get_update_channel()

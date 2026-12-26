@@ -28,7 +28,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from contitool.gui import icons, theme
+from contitool.gui import icons, preferences, theme
 from contitool.gui.can_session import CanSession, TraceRow, parse_hex, parse_id
 from contitool.gui.connection import CanConnection, ensure_ready
 from contitool.gui.theme import mono_font, set_tone
@@ -225,7 +225,7 @@ class TerminalScreen(QWidget):
         self.lbl_link = PathLabel()
         self.lbl_link.setObjectName("FieldLabel")
         self.cmb_bitrate = QComboBox()
-        saved = int(QSettings().value("terminal/bitrate", 500_000))
+        saved = int(preferences.read_number("terminal/bitrate", 500_000))
         for br in BITRATES:
             self.cmb_bitrate.addItem("", br)
         self.cmb_bitrate.setCurrentIndex(max(0, self.cmb_bitrate.findData(saved)))
@@ -580,8 +580,7 @@ class TerminalScreen(QWidget):
     # ────────────────────────────── history ──────────────────────────────
     @staticmethod
     def _history(mode: str) -> list[str]:
-        raw = QSettings().value(f"terminal/history_{mode}", []) or []
-        return [raw] if isinstance(raw, str) else [str(x) for x in raw]
+        return preferences.read_list(f"terminal/history_{mode}")
 
     def _load_history(self, cmb: QComboBox, mode: str) -> None:
         text = cmb.currentText()

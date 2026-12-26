@@ -166,6 +166,7 @@ def _runs_in_tmp(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.M
     launcher = tmp_path_factory.mktemp("app") / "conti_cp_tool.py"
     launcher.touch()
     monkeypatch.setattr(sys, "argv", [str(launcher)])
+    monkeypatch.setattr("contitool.storage._CUSTOM_ROOT", None)
 
 
 @pytest.fixture(autouse=True)

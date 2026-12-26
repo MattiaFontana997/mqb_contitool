@@ -4,15 +4,17 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
 
-from PySide6.QtCore import QObject, QSettings, Signal
+from PySide6.QtCore import QObject, Signal
 
 from contitool.core import (
     DetectedDumpFile,
     detect_dump_file,
     discover_hw_identity,
 )
+from contitool.gui import preferences
 from contitool.i18n import tr
 
 KINDS = ("cflash", "dflash", "uflash")
@@ -40,7 +42,6 @@ CANDIDATES = {
     "opbt": ("Opbt.bin", "OPBT.bin", "opbt.bin", "ExtraArea.bin"),
 }
 EDIT_DIR = "ContiTool_edited"
-_RECENT_KEY = "workspace/recent"
 
 
 def kind_of(det: DetectedDumpFile) -> str | None:
@@ -318,11 +319,9 @@ def _sha256(path: Path) -> bytes:
 
 
 def recent_folders() -> list[Path]:
-    raw = QSettings().value(_RECENT_KEY, []) or []
-    items = [raw] if isinstance(raw, str) else list(raw)
-    return [Path(p) for p in items if Path(p).is_dir()]
+    return [Path(p) for p in preferences.read_list(preferences.RECENT_FOLDERS) if os.path.isdir(p)]
 
 
 def _remember_recent(folder: Path) -> None:
     items = [str(folder)] + [str(p) for p in recent_folders() if p != folder]
-    QSettings().setValue(_RECENT_KEY, items[:5])
+    preferences.store({preferences.RECENT_FOLDERS: items[:5]})

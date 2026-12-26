@@ -46,19 +46,74 @@ def app_dir() -> Path:
     return main.parent if main is not None and main.name == "conti_cp_tool.py" and main.is_file() else Path.cwd()
 
 
-def runs_root() -> Path:
+# The longest path an operation creates below contitool_runs: unit folder, writes/, session, a report and the
+# temporary name it is written under, with some room to spare.
+LONGEST_RUN_PATH = 170
+_WINDOWS_MAX_PATH = 259  # MAX_PATH without the terminating null character
+_CUSTOM_ROOT: Path | None = None  # chosen in the GUI settings; the CLI has --output-dir
+
+
+def set_custom_root(root: Path | None) -> None:
+    """Use this folder instead of the automatic one, for as long as it can be written."""
+    global _CUSTOM_ROOT
+    _CUSTOM_ROOT = root
+
+
+def custom_root(folder: Path) -> Path:
+    """Sessions always get a contitool_runs of their own: problem reports collect recent files from the whole folder,
+    so it must not be shared with unrelated documents."""
+    return folder if folder.name.lower() == RUNS else folder / RUNS
+
+
+def check_writable(root: Path) -> None:
+    """Create the folder and a probe file. Raises OSError when ContiTool could not save there."""
+    try:
+        root.mkdir(parents=True, exist_ok=True)
+        probe = root / f".write_test_{os.getpid()}_{secrets.token_hex(4)}"
+        probe.write_bytes(b"")
+        probe.unlink()
+    except ValueError as exc:  # an embedded null character
+        raise OSError(str(exc)) from exc
+
+
+def long_paths_enabled() -> bool:
+    """Whether this process may exceed MAX_PATH: needs both the Windows policy and the program's manifest."""
+    if sys.platform != "win32":
+        return True
+    import ctypes
+
+    try:
+        return bool(ctypes.windll.ntdll.RtlAreLongPathsEnabled())
+    except (AttributeError, OSError):  # before Windows 10 1607
+        return False
+
+
+def path_too_long(root: Path) -> bool:
+    """Files in a session below this folder could exceed what Windows accepts, and a report would not be saved."""
+    return len(str(root)) + 1 + LONGEST_RUN_PATH > _WINDOWS_MAX_PATH and not long_paths_enabled()
+
+
+def default_runs_root() -> Path:
     """contitool_runs next to the program. Where that cannot be written (Program Files, a quarantined .app the system
     runs from a random read-only place) it is Documents/ContiTool/contitool_runs instead."""
     for root in (app_dir() / RUNS, Path.home() / "Documents" / "ContiTool" / RUNS):
         try:
-            root.mkdir(parents=True, exist_ok=True)
-            probe = root / f".write_test_{os.getpid()}_{secrets.token_hex(4)}"
-            probe.write_bytes(b"")
-            probe.unlink()
+            check_writable(root)
             return root
         except OSError:
             continue
     return Path.cwd() / RUNS
+
+
+def runs_root() -> Path:
+    """The folder chosen in the settings while it is available, otherwise the automatic one."""
+    if _CUSTOM_ROOT is not None:
+        try:
+            check_writable(_CUSTOM_ROOT)
+            return _CUSTOM_ROOT
+        except OSError:
+            pass  # an unplugged drive or a disconnected share; the GUI says which folder is used instead
+    return default_runs_root()
 
 
 def unit_name(part: str, fazit: str) -> str:

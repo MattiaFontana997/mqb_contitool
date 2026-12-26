@@ -6,7 +6,6 @@ from PySide6.QtCore import (
     QEasingCurve,
     QEvent,
     QPropertyAnimation,
-    QSettings,
     Qt,
     QVariantAnimation,
 )
@@ -21,7 +20,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from contitool.gui import theme
+from contitool.gui import preferences, theme
 
 SETTING = "ui/animations"
 
@@ -37,7 +36,7 @@ def reduced_motion() -> bool:
 
 
 def enabled(widget: QWidget) -> bool:
-    return widget.isVisible() and not reduced_motion() and bool(QSettings().value(SETTING, True, type=bool))
+    return widget.isVisible() and not reduced_motion() and preferences.read_bool(SETTING, True)
 
 
 def transition(parent: QWidget, duration: int) -> QVariantAnimation:
