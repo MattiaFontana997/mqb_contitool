@@ -2,99 +2,72 @@
 
 Catalogo: `translations/drafts/it.json`. Chiavi inglesi di riferimento: 8728.
 
-| | Prima | Ora |
+| Tappa | Voci | Completamento |
 |---|---:|---:|
-| Con testo italiano o invariato | 5889 (67,47%) | 6000 (68,74%) |
-| Mancanti (mostrate in inglese) | 2839 | 2728 |
+| Prima della revisione | 5889 | 67,47% |
+| Dopo la revisione | 6000 | 68,74% |
+| Traduzione delle voci ordinarie | 6835 | 78,31% |
 
-Dei 6000 testi presenti, 128 sono uguali all'inglese perché tecnici. Il catalogo non è completo, quindi resta una bozza e non è incluso nel programma.
+Dei 6835 testi presenti, 160 sono uguali all'inglese perché tecnici. Le 1893 voci mancanti sono in inglese e richiedono una revisione separata: vedere [REVIEW.it.md](REVIEW.it.md). Finché mancano, il catalogo resta una bozza e non è incluso nel programma.
 
-## Le 2839 voci mancanti di partenza
+## Completamento per area
 
-| Categoria | Voci | Esito |
-|---|---:|---|
-| Testo inglese identico già tradotto | 4 | riutilizzate |
-| Testo uguale salvo maiuscole | 10 | riutilizzate adattando maiuscole e concordanza |
-| Tecniche: sigle, unità, segnaposto, nomi propri | 97 | completate; 3 con unità o congiunzione in italiano |
-| Realmente mancanti | 2728 | da tradurre |
-
-Tra le 2728 realmente mancanti:
-
-- 117 sono titoli brevi in maiuscolo (per esempio `KEY SOURCE`, `ODOMETER`). Prima il controllo le considerava tecniche.
-- 5 erano già state lasciate in inglese di proposito in una versione precedente:
-
-  - `can.kombi.bypassed_securityaccess_lockout_7f_27_nrc_unlocked`
-  - `can.kombi.fd11_supplier_level_7_sl_7_unlocked_2`
-  - `can.kombi.fd11_supplier_level_7_sl_7_unlocked_3`
-  - `cli.main.mrr_sign_fsc_zero_sig_help`
-  - `ui.main_window.last_programming_fingerprint_carries_non_zero`
+| Area | Tradotte | Totale | |
+|---|---:|---:|---:|
+| Interfaccia grafica | 1684 | 2685 | 63% |
+| Testi comuni | 184 | 223 | 83% |
+| Etichette | 364 | 396 | 92% |
+| Operazioni e connessione | 783 | 1148 | 68% |
+| CLI | 255 | 454 | 56% |
+| Analisi di file e dump | 256 | 513 | 50% |
+| Codici guasto | 3305 | 3305 | 100% |
+| Rapporto problema | 3 | 3 | 100% |
+| Avanzamento | 1 | 1 | 100% |
 
 ### Mancanti per sezione
 
 | Sezione | Mancanti | Totale |
 |---|---:|---:|
-| `cli.main` | 263 | 372 |
-| `ui.mrr` | 235 | 334 |
-| `ui.elv` | 217 | 331 |
-| `can.workflows` | 211 | 235 |
-| `ui.cluster` | 199 | 359 |
-| `ui.ars4b` | 166 | 282 |
-| `ui.dialog` | 161 | 415 |
-| `ui.bcm` | 141 | 176 |
-| `ui.ecu` | 139 | 250 |
-| `core.fpke` | 99 | 101 |
-| `can.elv` | 98 | 129 |
-| `can.fpke` | 91 | 141 |
-| `can.mrr` | 90 | 93 |
-| `can.kombi` | 86 | 96 |
+| `ui.mrr` | 196 | 334 |
+| `ui.elv` | 175 | 331 |
+| `cli.main` | 167 | 372 |
+| `ui.cluster` | 154 | 359 |
+| `ui.ars4b` | 131 | 282 |
+| `ui.dialog` | 129 | 415 |
+| `ui.bcm` | 106 | 176 |
+| `can.elv` | 90 | 129 |
+| `can.fpke` | 79 | 141 |
+| `ui.ecu` | 78 | 250 |
 | `core.patcher` | 70 | 71 |
-| `labels.core` | 59 | 281 |
-| `core.ars4b` | 57 | 59 |
-| `cli.formatting` | 46 | 76 |
-| `core.mrr` | 43 | 44 |
-| `common` | 42 | 223 |
+| `can.kombi` | 66 | 96 |
+| `core.fpke` | 63 | 101 |
+| `can.mrr` | 61 | 93 |
+| `can.workflows` | 60 | 235 |
+| `common` | 39 | 223 |
+| `cli.formatting` | 32 | 76 |
+| `core.ars4b` | 29 | 59 |
 | `core.crypto` | 27 | 27 |
-| `core.kombi` | 22 | 22 |
-| `core.hw_extra` | 21 | 21 |
-| `ui.fpke_dataset` | 21 | 98 |
-| `core.elv` | 19 | 19 |
-| `ui.status` | 17 | 55 |
-| `labels.can` | 14 | 58 |
-| `core.elv_spc` | 12 | 12 |
-| `ui.fpke` | 11 | 16 |
-| `core.analyzer` | 10 | 25 |
-| `can.ecus` | 9 | 59 |
-| `core.fpke_dataset` | 5 | 48 |
-| `ui.ars4b_overview` | 5 | 21 |
-| `core.zdc` | 4 | 37 |
-| `labels.dialog` | 4 | 28 |
+| `labels.core` | 25 | 281 |
+| `core.mrr` | 20 | 44 |
+| `core.kombi` | 18 | 22 |
+| `ui.status` | 14 | 55 |
+| `core.analyzer` | 9 | 25 |
+| `can.ecus` | 8 | 59 |
+| `core.elv` | 7 | 19 |
+| `ui.fpke` | 7 | 16 |
+| `core.hw_extra` | 4 | 21 |
+| `labels.can` | 4 | 58 |
+| `ui.ars4b_overview` | 4 | 21 |
+| `core.elv_spc` | 3 | 12 |
 | `core.frf` | 3 | 17 |
+| `ui.fpke_dataset` | 3 | 98 |
 | `core.bcm` | 2 | 2 |
-| `core.checksums` | 2 | 2 |
+| `core.fpke_dataset` | 2 | 48 |
+| `labels.dialog` | 2 | 28 |
 | `ui.kombi` | 2 | 4 |
 | `ui.main_window` | 2 | 76 |
-| `can.j2534` | 1 | 9 |
 | `can.payloads` | 1 | 1 |
 | `labels.main_window` | 1 | 1 |
-
-Elenco completo: `python scripts/translations.py check translations/drafts/it.json --missing`
-
-### Riutilizzi
-
-- `can.workflows.gateway_coding_0x0600_must_be_30_bytes` da `core.zdc.gateway_coding_0x0600_must_be_30_bytes`: La codifica gateway 0x0600 deve essere di 30 byte, ricevuti {coding30_count} B
-- `core.mrr.not_odx_file_it_damaged` da `core.frf.not_odx_file_it_damaged`: Non è un file ODX oppure è danneggiato
-- `ui.cluster.navigation.ok` da `common.ok_3`: ok
-- `ui.cluster.transfer.software` da `common.software`: SOFTWARE
-- `cli.formatting.not_learned`: non appreso
-- `cli.main.hardware`: Hardware
-- `core.ars4b.inactive`: Inattivo
-- `ui.ars4b.memory.factory_stock_unpatched`: Originale di fabbrica (senza patch)
-- `ui.ars4b.memory.vfbl_bootloader`: Bootloader VFBL
-- `ui.bcm.not_polled`: non interrogato
-- `ui.ecu.nothing_write`: niente da scrivere
-- `ui.elv.locked`: Bloccato
-- `ui.status.hardware`: Hardware
-- `ui.status.software`: Software
 
 ## Terminologia
 
@@ -116,7 +89,7 @@ Elenco completo: `python scripts/translations.py check translations/drafts/it.js
 | Komfort CAN, Diagnosis CAN | CAN Comfort, CAN Diagnosi |
 
 Messaggi, errori e istruzioni nelle finestre: infinito («Controllare…», «Scegliere…»). Pulsanti, menu, caselle e titoli delle finestre di selezione file: imperativo («Apri»).
-Le regole hanno modificato 111 testi oltre ai 119 qui sotto.
+Nella prima revisione le regole hanno modificato 111 testi oltre ai 119 qui sotto.
 
 ## Le 119 traduzioni discordanti
 
