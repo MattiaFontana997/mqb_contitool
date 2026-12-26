@@ -39,6 +39,14 @@ The filename must match `language`. For Brazilian Portuguese, use `pt-BR.json`, 
 
 Set `CONTI_CP_LANG_DIR` to use another directory. To preview a language from the command line, run `contitool --lang fr gui` or `contitool --lang fr --help`. The GUI checks `--lang`, then `CONTI_CP_LANG`, the saved selection and finally the system language. Commands started in a terminal use the system language unless you set one of the first two. On Windows this is the display language. If no matching pack is installed, ContiTool uses English. In the desktop app you can simply use the language menu.
 
+You can also manage packs without opening the folder. **Translation files** in the language dialog, which **Settings → Languages and translations…** opens too, offers:
+
+- **Import translation…** checks a JSON file and copies it under the right name, so the downloaded file may be called anything. Replacing an installed pack asks first and keeps the old one as `<code>.json.bak`.
+- **Export…** saves the selected language with every key. Untranslated entries are empty. To import a copy of a bundled language, give it a new code and name.
+- **Remove…** moves an installed pack to the recycle bin. Bundled languages cannot be removed.
+
+Choose **System language** in **Settings** to follow the operating system again after picking a language.
+
 ## What to translate
 
 Use **Translation files → Save English template…** to export a full copy. Save it in your work folder, rename it and set `language` and `name`. Keep `version` at `1`. Within `messages`, edit the values on the right. The keys on the left connect each message to its place in the application.

@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import QSignalBlocker, Qt, QUrl
-from PySide6.QtGui import QDesktopServices
-from PySide6.QtWidgets import QComboBox, QFileDialog, QWidget
+from PySide6.QtCore import QFile, QSignalBlocker, Qt
+from PySide6.QtWidgets import QComboBox, QFileDialog, QMessageBox, QWidget
 
+from contitool.gui.folders import open_folder
 from contitool.gui.widgets.commands import CommandMenu
 from contitool.gui.widgets.page import (
     Dialog,
@@ -29,7 +29,19 @@ from contitool.i18n import (
     reload_languages,
     tr,
 )
-from contitool.localization.catalog import bundled, serialize, with_source
+from contitool.localization.catalog import Catalog, bundled, read_catalog
+from contitool.localization.packs import (
+    BundledLanguageError,
+    EmptyPackError,
+    export_pack,
+    inspect_pack,
+    install_pack,
+    installed_pack,
+)
+
+
+def _move_to_trash(path: Path) -> bool:
+    return QFile(str(path)).moveToTrash()
 
 
 class LanguagesDialog(Dialog):
@@ -62,10 +74,14 @@ class LanguagesDialog(Dialog):
             self.body.addWidget(control)
 
         self.files = CommandMenu()
+        self.import_pack = self.files.add("download", self._import_pack)
+        self.export_pack = self.files.add("upload", self._export_pack)
+        self.template = self.files.add("save", self._export_template)
+        self.files.separate()
         self.open_folder = self.files.add("folder", self._open_folder)
         self.refresh = self.files.add("refresh", self._refresh)
         self.files.separate()
-        self.template = self.files.add("save", self._export_template)
+        self.remove_pack = self.files.add("trash", self._remove_pack)
         self.apply_button = button("", "PrimaryBtn", slot=self.accept)
         self.finish(self.files, ok=self.apply_button)
         self._populate(get_lang())
@@ -86,6 +102,7 @@ class LanguagesDialog(Dialog):
         self.open_folder.setToolTip(str(language_directory()))
         self.refresh.setText(tr("ui.language.refresh"))
         self.template.setText(tr("ui.language.template"))
+        self.import_pack.setText(tr("ui.language.import"))
         self.apply_button.setText(tr("ui.language.choose_confirm"))
         assert self._btn_cancel is not None
         self._btn_cancel.setText(tr("common.cancel"))
@@ -104,6 +121,10 @@ class LanguagesDialog(Dialog):
 
     def _selection_changed(self) -> None:
         code = self.language_code
+        name = available_languages()[code]
+        self.export_pack.setText(tr("ui.language.export", name=name))
+        self.remove_pack.setText(tr("ui.language.remove", name=name))
+        self.remove_pack.setEnabled(code not in bundled())
         if code in bundled():
             description = tr("ui.language.bundled")
         else:
@@ -127,27 +148,86 @@ class LanguagesDialog(Dialog):
             self._notify(tr("ui.language.refreshed"))
 
     def _open_folder(self) -> None:
-        path = language_directory()
-        try:
-            path.mkdir(parents=True, exist_ok=True)
-            if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(path))):
-                self._notify(tr("ui.language.folder_error", reason=path))
-        except OSError as exc:
-            self._notify(tr("ui.language.folder_error", reason=exc))
+        if reason := open_folder(language_directory(), create=True):
+            self._notify(tr("ui.language.folder_error", reason=reason))
 
-    def _export_template(self) -> None:
-        filename, _ = QFileDialog.getSaveFileName(
-            self, tr("ui.language.template"), "en.json", tr("ui.language.file_type")
+    def _import_pack(self) -> None:
+        filename, _ = QFileDialog.getOpenFileName(
+            self, tr("ui.language.import"), str(Path.home()), tr("ui.language.file_type")
         )
         if not filename:
             return
         try:
-            english = bundled()["en"]
-            Path(filename).write_text(serialize(with_source(english, english.messages)), encoding="utf-8")
+            candidate = inspect_pack(Path(filename))
+            name = candidate.catalog.name
+            if candidate.installed is not None and not self._confirm(tr("ui.language.replace", name=name)):
+                return
+            install_pack(candidate)
+        except BundledLanguageError as exc:
+            self._notify(tr("ui.language.import_bundled", name=exc.catalog.name, code=exc.catalog.language))
+        except EmptyPackError:
+            self._notify(tr("ui.language.import_empty"))
+        except (OSError, ValueError, RecursionError) as exc:
+            self._notify(tr("ui.language.import_error", reason=exc))
+        else:
+            reload_languages()
+            self._populate(candidate.catalog.language)
+            message = tr("ui.language.imported", name=name)
+            if skipped := len(candidate.issues.errors) + len(candidate.issues.unknown):
+                message += "\n" + tr("ui.language.import_skipped", count=grouped_number(skipped))
+            self._notify(message)
+
+    def _confirm(self, question: str) -> bool:
+        choice = QMessageBox.question(
+            self,
+            tr("ui.language.title"),
+            question,
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        return choice == QMessageBox.StandardButton.Yes
+
+    def _save_catalog(self, catalog: Catalog, title: str, done: str) -> None:
+        filename, _ = QFileDialog.getSaveFileName(
+            self, title, str(Path.home() / f"{catalog.language}.json"), tr("ui.language.file_type")
+        )
+        if not filename:
+            return
+        try:
+            export_pack(catalog, Path(filename))
         except OSError as exc:
             self._notify(tr("ui.language.template_error", reason=exc))
         else:
-            self._notify(tr("ui.language.template_done"))
+            self._notify(done)
+
+    def _export_pack(self) -> None:
+        code = self.language_code
+        try:
+            # The file itself also has the entries that were rejected, which the translator still has to correct.
+            path = None if code in bundled() else installed_pack(code)
+            catalog = bundled()[code] if path is None else read_catalog(path)
+        except (OSError, ValueError, KeyError, RecursionError) as exc:
+            self._notify(tr("ui.language.template_error", reason=exc))
+            return
+        # A copy of a bundled language can only be imported under a new code.
+        done = tr("ui.language.template_done") if path is None else tr("ui.language.exported", name=catalog.name)
+        self._save_catalog(catalog, self.export_pack.text(), done)
+
+    def _remove_pack(self) -> None:
+        code = self.language_code
+        name = available_languages()[code]
+        path = None if code in bundled() else installed_pack(code)
+        if path is None or not self._confirm(tr("ui.language.remove_confirm", name=name)):
+            return
+        if not _move_to_trash(path):
+            self._notify(tr("ui.language.remove_error", reason=path))
+            return
+        reload_languages()
+        self._populate(get_lang())
+        self._notify(tr("ui.language.removed", name=name))
+
+    def _export_template(self) -> None:
+        self._save_catalog(bundled()["en"], tr("ui.language.template"), tr("ui.language.template_done"))
 
     def _show_problems(self) -> None:
         problems = language_problems()

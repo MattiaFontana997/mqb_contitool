@@ -82,7 +82,7 @@ def _unique(items: list[tuple[str, object]]) -> dict[str, object]:
     return result
 
 
-def read_catalog(path: Path) -> Catalog:
+def read_catalog(path: Path, *, check_name: bool = True) -> Catalog:
     """Reject ambiguous files before any of their contents enter the interface."""
     if not path.is_file():
         raise ValueError("expected a regular file")
@@ -94,7 +94,7 @@ def read_catalog(path: Path) -> Catalog:
     language = obj.get("language")
     if not isinstance(language, str) or not (code := canonical_code(language)):
         raise ValueError("invalid language code")
-    if code != canonical_code(path.stem):
+    if check_name and code != canonical_code(path.stem):
         raise ValueError(f"expected filename {code}.json")
     name = obj.get("name")
     if not isinstance(name, str) or not 1 <= len(name.strip()) <= 60 or not name.isprintable():

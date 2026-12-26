@@ -1,20 +1,20 @@
 # Bozza italiana: stato e revisione
 
-Catalogo: `translations/drafts/it.json`. Chiavi inglesi di riferimento: 8752.
+Catalogo: `translations/drafts/it.json`. Chiavi inglesi di riferimento: 8780.
 
 | Tappa | Voci | Completamento |
 |---|---:|---:|
 | Prima della revisione | 5889 | 67,47% |
 | Dopo la revisione | 6000 | 68,74% |
-| Traduzione delle voci ordinarie | 6955 | 79,47% |
+| Traduzione delle voci ordinarie | 6983 | 79,53% |
 
-Dei 6955 testi presenti, 177 sono uguali all'inglese perché tecnici. Le 1797 voci mancanti sono in inglese e richiedono una revisione separata: vedere [REVIEW.it.md](REVIEW.it.md). Finché mancano, il catalogo resta una bozza e non è incluso nel programma.
+Dei 6983 testi presenti, 177 sono uguali all'inglese perché tecnici. Le 1797 voci mancanti sono in inglese e richiedono una revisione separata: vedere [REVIEW.it.md](REVIEW.it.md). Finché mancano, il catalogo resta una bozza e non è incluso nel programma.
 
 ## Completamento per area
 
 | Area | Tradotte | Totale | |
 |---|---:|---:|---:|
-| Interfaccia grafica | 1728 | 2692 | 64% |
+| Interfaccia grafica | 1756 | 2720 | 65% |
 | Testi comuni | 191 | 230 | 83% |
 | Etichette | 378 | 406 | 93% |
 | Operazioni e connessione | 806 | 1148 | 70% |
@@ -33,7 +33,7 @@ Dei 6955 testi presenti, 177 sono uguali all'inglese perché tecnici. Le 1797 vo
 | `cli.main` | 161 | 372 |
 | `ui.cluster` | 152 | 359 |
 | `ui.ars4b` | 130 | 282 |
-| `ui.dialog` | 117 | 415 |
+| `ui.dialog` | 117 | 429 |
 | `ui.bcm` | 105 | 177 |
 | `can.elv` | 90 | 129 |
 | `can.fpke` | 78 | 141 |
