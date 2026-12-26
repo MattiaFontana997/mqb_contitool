@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import sys
 from pathlib import Path
 
@@ -49,6 +50,15 @@ def _parser() -> argparse.ArgumentParser:
     sync.add_argument("file", type=Path)
     sync.add_argument("--output", type=Path, required=True, metavar="DIR", help="A separate output directory.")
     return parser
+
+
+def _use_utf8_output() -> None:
+    """Language names and paths do not fit the legacy code page Windows uses for redirected output."""
+    for stream in (sys.stdout, sys.stderr):
+        encoding = (getattr(stream, "encoding", "") or "").lower().replace("-", "")
+        if encoding != "utf8" and hasattr(stream, "reconfigure"):
+            with contextlib.suppress(OSError, ValueError):
+                stream.reconfigure(encoding="utf-8", errors="replace")
 
 
 def _write_new(pack: Catalog, directory: Path) -> None:
@@ -137,6 +147,7 @@ def _check(args: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    _use_utf8_output()
     args = _parser().parse_args(argv)
     try:
         if args.command == "path":

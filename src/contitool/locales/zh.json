@@ -1427,7 +1427,7 @@
     "cli.main.interface_dpdu_vas_6154_vnci_fpk_e": "FPK_E 的“dpdu”接口（VAS 6154 / VNCI）仅支持与 --via-gateway 一起使用。",
     "cli.main.invalid_hex_byte_value_val_expected_00": "十六进制字节值无效：{val}（应为 00..FF）",
     "cli.main.invalid_set_item_expected_bank_key": "--set '{item}' 无效，应为 BANK=KEY",
-    "cli.main.j2534_interface_j2534_port": "J2534: --interface j2534 --port \"<名称>\"",
+    "cli.main.j2534_interface_j2534_port": "J2534: --interface j2534 --port \"<name>\"",
     "cli.main.j533_rscan0_sub_bus_channel_default_0": "J533 RSCAN0 子总线通道（默认 0 — Komfort CAN）",
     "cli.main.j533_rscan0_sub_bus_channel_default_2": "J533 RSCAN0 子总线通道（默认 2 — Extended CAN）",
     "cli.main.keep_selected_profile_after_ignition_off": "关闭点火开关后保留所选驾驶模式",
@@ -8734,6 +8734,7 @@
   },
   "unchanged": [
     "cli.main.can_hacker",
+    "cli.main.j2534_interface_j2534_port",
     "labels.can.ports.canable_candlelight_geschwister_schneider_gs_usb",
     "labels.core.zdc_templates.bosch_150_mosfet",
     "labels.core.zdc_templates.bosch_90",
