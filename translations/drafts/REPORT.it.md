@@ -6,20 +6,20 @@ Catalogo: `translations/drafts/it.json`. Chiavi inglesi di riferimento: 8728.
 |---|---:|---:|
 | Prima della revisione | 5889 | 67,47% |
 | Dopo la revisione | 6000 | 68,74% |
-| Traduzione delle voci ordinarie | 6835 | 78,31% |
+| Traduzione delle voci ordinarie | 6861 | 78,61% |
 
-Dei 6835 testi presenti, 160 sono uguali all'inglese perché tecnici. Le 1893 voci mancanti sono in inglese e richiedono una revisione separata: vedere [REVIEW.it.md](REVIEW.it.md). Finché mancano, il catalogo resta una bozza e non è incluso nel programma.
+Dei 6861 testi presenti, 161 sono uguali all'inglese perché tecnici. Le 1867 voci mancanti sono in inglese e richiedono una revisione separata: vedere [REVIEW.it.md](REVIEW.it.md). Finché mancano, il catalogo resta una bozza e non è incluso nel programma.
 
 ## Completamento per area
 
 | Area | Tradotte | Totale | |
 |---|---:|---:|---:|
-| Interfaccia grafica | 1684 | 2685 | 63% |
+| Interfaccia grafica | 1698 | 2685 | 63% |
 | Testi comuni | 184 | 223 | 83% |
-| Etichette | 364 | 396 | 92% |
-| Operazioni e connessione | 783 | 1148 | 68% |
+| Etichette | 365 | 396 | 92% |
+| Operazioni e connessione | 790 | 1148 | 69% |
 | CLI | 255 | 454 | 56% |
-| Analisi di file e dump | 256 | 513 | 50% |
+| Analisi di file e dump | 260 | 513 | 51% |
 | Codici guasto | 3305 | 3305 | 100% |
 | Rapporto problema | 3 | 3 | 100% |
 | Avanzamento | 1 | 1 | 100% |
@@ -28,27 +28,27 @@ Dei 6835 testi presenti, 160 sono uguali all'inglese perché tecnici. Le 1893 vo
 
 | Sezione | Mancanti | Totale |
 |---|---:|---:|
-| `ui.mrr` | 196 | 334 |
+| `ui.mrr` | 191 | 334 |
 | `ui.elv` | 175 | 331 |
 | `cli.main` | 167 | 372 |
 | `ui.cluster` | 154 | 359 |
-| `ui.ars4b` | 131 | 282 |
-| `ui.dialog` | 129 | 415 |
-| `ui.bcm` | 106 | 176 |
+| `ui.ars4b` | 130 | 282 |
+| `ui.dialog` | 122 | 415 |
+| `ui.bcm` | 105 | 176 |
 | `can.elv` | 90 | 129 |
-| `can.fpke` | 79 | 141 |
+| `can.fpke` | 78 | 141 |
 | `ui.ecu` | 78 | 250 |
 | `core.patcher` | 70 | 71 |
 | `can.kombi` | 66 | 96 |
 | `core.fpke` | 63 | 101 |
-| `can.mrr` | 61 | 93 |
-| `can.workflows` | 60 | 235 |
+| `can.mrr` | 59 | 93 |
+| `can.workflows` | 56 | 235 |
 | `common` | 39 | 223 |
 | `cli.formatting` | 32 | 76 |
 | `core.ars4b` | 29 | 59 |
-| `core.crypto` | 27 | 27 |
-| `labels.core` | 25 | 281 |
-| `core.mrr` | 20 | 44 |
+| `core.crypto` | 24 | 27 |
+| `labels.core` | 24 | 281 |
+| `core.mrr` | 19 | 44 |
 | `core.kombi` | 18 | 22 |
 | `ui.status` | 14 | 55 |
 | `core.analyzer` | 9 | 25 |

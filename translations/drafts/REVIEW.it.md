@@ -1,6 +1,6 @@
 # Voci italiane da revisionare separatamente
 
-1893 voci non tradotte: l'app le mostra in inglese. Riguardano antifurto, protezione componenti, firme, livelli di accesso, contachilometri o il trasferimento di dati tra unità, oppure ne dipendono. Vanno tradotte e verificate da chi conosce la procedura, perché un errore può cambiare il senso di un'operazione sulla centralina.
+1867 voci non tradotte: l'app le mostra in inglese. Quasi tutte riguardano antifurto, protezione componenti, firme, livelli di accesso, contachilometri o il trasferimento di dati tra unità. La selezione è prudente e per parole chiave, quindi può includere anche qualche testo ordinario. Vanno tradotte e verificate da chi conosce la procedura, perché un errore può cambiare il senso di un'operazione sulla centralina.
 
 I gruppi sono assegnati per parole chiave: una voce può riguardare più di un tema.
 
@@ -12,7 +12,7 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 | Chiavi, immobilizer e bloccasterzo | 548 |
 | Contachilometri | 19 |
 | Trasferimento dati tra unità | 32 |
-| Altre voci tecniche | 114 |
+| Altre voci tecniche | 88 |
 
 ## Sblocchi, livelli di accesso e avvio
 
@@ -1816,7 +1816,6 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 - `can.fpke.bench_komfort_can_kl15_ignition_spoofing_not`
 - `can.fpke.ec_arming_confirmed_0x1bfca2ee_14_02_profile`
 - `can.fpke.ec_arming_readiness_0x1bfca2ee_14_02_was`
-- `can.fpke.hardware_faci_blank_check_0x71_completed_blank`
 - `can.fpke.locked_another_vehicle_used`
 - `can.fpke.unverified_sw_level8_refused`
 - `can.kombi.additive_crc_unconfirmed`
@@ -1826,15 +1825,9 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 - `can.kombi.critical_restore_failure_after_2e_fd_e3_2`
 - `can.kombi.failed_restore_security_block_eel_0x_afeid`
 - `can.kombi.sa1_0x_sa1_delta_rejected_7f_27`
-- `can.mrr.manual_mrr_sw_profile_override_override_does`
-- `can.mrr.reading_fblv_sector_radar_place`
 - `can.workflows.bootloader_keeps_access_closed_until_power_removed`
 - `can.workflows.ecu_did_not_answer_stage_1_happens`
 - `can.workflows.fingerprint_fixed_f15b_f15b_ram_loader_entry`
-- `can.workflows.precondition_codes_31_01_02_03_precondition`
-- `can.workflows.precondition_refused_exc_trying_10_02`
-- `can.workflows.preconditions_report`
-- `can.workflows.preconditions_unmet`
 - `can.workflows.trying_fe_ff_mcu_reset_via_factory`
 - `cli.formatting.global_plain_bench_0x10`
 - `cli.formatting.not_activated_bit_31_1`
@@ -1856,29 +1849,22 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 - `core.crypto.expected_codeflash_cflash_size_b_fd_0data`
 - `core.crypto.found_512_bit_prime_label_attempts_attempts`
 - `core.crypto.invalid_base64_data_pem_file`
-- `core.crypto.invalid_firmware_size_raw_cflash_app_count`
 - `core.crypto.json_n_hex_must_be_256_hex`
 - `core.crypto.no_valid_begin_end_block_found_pem`
 - `core.crypto.pem_public_exponent_e_not_3_bootloader`
 - `core.crypto.searching_512_bit_prime_p_e_3`
 - `core.crypto.searching_512_bit_prime_q_e_3`
-- `core.crypto.timestamp_out_range_0_0xffffffff_ts`
-- `core.crypto.validating_app_crc_16_0x0000c21c`
 - `core.fpke.powerclass_invalid_hex_value_power_class`
 - `core.frf.frf_longer_than_known_keystream_data_count`
 - `core.kombi.wfs5_partners`
-- `core.mrr.lzss_0xa0_stream_damaged_size_exceeded`
-- `labels.core.constants.note_mqb_airbag_module_15_tightly_tied`
 - `labels.main_window.fixing_programming_fingerprint`
 - `ui.ars4b.diagnostics.locked_0x2345`
 - `ui.ars4b.memory.enters_vfbl_bootloader_10_02_240_b`
 - `ui.ars4b.memory.read_directly_via_vfbl_bootloader_fbl_240`
 - `ui.ars4b.memory.stock_series_non_x_sw_application_read`
-- `ui.ars4b.reports.flash_erased_erase_seconds_s_programmed_bytes`
 - `ui.ars4b.settings.protection_radar_features`
 - `ui.bcm.17_fpk_e_bcm`
 - `ui.bcm.clear_slots_80_02_00`
-- `ui.bcm.populated_automatically_09_bcm_open_17_fpk`
 - `ui.bcm.rolling_counter`
 - `ui.bcm.serial_id_be`
 - `ui.bcm.slot_idx_serial_id_must_be_exactly`
@@ -1894,14 +1880,7 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 - `ui.cluster.navigation.mcu_protection`
 - `ui.dialog.ars4b.1_5_min_no_intermediate_x390_flash`
 - `ui.dialog.ars4b.flash_x_odx_read`
-- `ui.dialog.crypto.add_current_parameterization`
-- `ui.dialog.crypto.apply_dataflash`
-- `ui.dialog.crypto.apply_dataflash_sel_cnt`
 - `ui.dialog.crypto.create_new_keypair`
-- `ui.dialog.crypto.current_zdc_dataset_region_0x0000_0x303f_empty`
-- `ui.dialog.crypto.disable_all_dataflash`
-- `ui.dialog.crypto.gateway_feature`
-- `ui.dialog.crypto.keep_selected_profile_after_ignition_switched_off`
 - `ui.dialog.crypto.mrr_preset_gen2_max`
 - `ui.dialog.crypto.no_vin_binding`
 - `ui.ecu.active_codes_unsup_hex_not_supported_current`
@@ -1912,7 +1891,6 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 - `ui.ecu.restoring_factory_diagnostics`
 - `ui.mrr.bootloader_ecu_boot_sum`
 - `ui.mrr.bytes_7_code_flash_sites_do_not`
-- `ui.mrr.check_uds_22_3c_00`
 - `ui.mrr.custom_4_group_combination_g0_g3`
 - `ui.mrr.decrypts_autosar_fee_slots_0x2a_0x2d_0x40`
 - `ui.mrr.exp_pts_sites_exp_bytes_b`
@@ -1922,8 +1900,4 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 - `ui.mrr.inspect_n_code_flash_sites`
 - `ui.mrr.inspect_points_count_code_flash_sites`
 - `ui.mrr.live_mirrors_runtime_state`
-- `ui.mrr.payload_0x10`
-- `ui.mrr.slot_copies`
-- `ui.mrr.target_0x_fsid_hex`
-- `ui.mrr.target_short_list`
 - `ui.mrr.writes_00be_00bd`
