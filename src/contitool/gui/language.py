@@ -7,7 +7,7 @@ from collections.abc import Callable
 from PySide6.QtCore import QLibraryInfo, QLocale, QSettings, QTranslator
 from PySide6.QtWidgets import QApplication
 
-from contitool.i18n import get_lang, set_lang, subscribe_lang_change
+from contitool.i18n import get_lang, lang_from_locale, normalize_lang_code, set_lang, subscribe_lang_change
 
 LANGUAGE_SETTING = "ui/language"
 
@@ -17,6 +17,24 @@ def save_ui_lang(lang: str) -> str:
     chosen = set_lang(lang)
     QSettings().setValue(LANGUAGE_SETTING, chosen)
     return chosen
+
+
+def detect_gui_system_lang() -> str:
+    """Use the first installed language that matches the OS preferences."""
+    loc = QLocale.system()
+    ui_langs = list(loc.uiLanguages() or ())
+    for language in ui_langs:
+        if match := normalize_lang_code(language):
+            return match
+    if loc.language() == QLocale.Language.Russian:
+        return "ru"
+    return lang_from_locale(loc.name())
+
+
+def follow_system_lang() -> str:
+    """Forget the explicit choice, so that later changes of the system language apply too."""
+    QSettings().remove(LANGUAGE_SETTING)
+    return set_lang(detect_gui_system_lang())
 
 
 class QtTranslations:

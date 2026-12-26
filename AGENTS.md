@@ -28,7 +28,8 @@ It is built for legitimate independent automotive diagnostics, ECU bench repair/
     turns dump analysis into the state lines it shows) and the CAN terminal (`terminal.py`, backed by
     `can_session.py`: one thread owns the bus and records every frame, the GUI polls); `dialogs/` has one dialog
     per task; `widgets/execution_panel.py` is the log (short summary / detailed) plus the status-bar progress;
-    plus `app.py`, `main_window.py`, `worker.py`, `theme.py`.
+    plus `app.py`, `main_window.py`, `worker.py`, `theme.py`. `preferences.py` reads saved settings (a damaged value
+    reads as its default) and applies the working folder chosen in `dialogs/settings.py` through `storage.py`.
 - `scripts/build_release.py` — Cross-platform `PyInstaller` release packager (`.exe`, `.app`/`.dmg`, Linux archive).
 - `docs/` — Detailed hardware & ECU protocol reference for human engineers (**DO NOT READ `docs/` UNLESS SPECIFICALLY ASKED TO!**).
 - `tests/` — Deterministic `pytest` suite covering checksums, image roundtrips, ISO-TP transport, headless Qt 6 GUI smoke tests, and repository hygiene.

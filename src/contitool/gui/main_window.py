@@ -9,8 +9,8 @@ import time
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import Qt, QTimer, QUrl
-from PySide6.QtGui import QAction, QCloseEvent, QDesktopServices, QKeySequence
+from PySide6.QtCore import QByteArray, QSettings, Qt, QTimer
+from PySide6.QtGui import QAction, QCloseEvent, QKeySequence, QShowEvent
 from PySide6.QtWidgets import (
     QFileDialog,
     QMainWindow,
@@ -93,7 +93,7 @@ from contitool.core.frf import (
 )
 from contitool.core.kombi import detect_kombi_files, is_kombi_ident
 from contitool.core.mrr import MRR_DFLASH_SIZE, mrr_detect_profile, mrr_parse_dflash_fee
-from contitool.gui import motion
+from contitool.gui import motion, preferences
 from contitool.gui.connection import CanConnection, ConnectionDialog, ensure_ready
 from contitool.gui.dialogs.guide import GuideDialog
 from contitool.gui.dialogs.identified import EcuFoundDialog
@@ -101,6 +101,7 @@ from contitool.gui.dialogs.languages import LanguagesDialog
 from contitool.gui.dialogs.problem_report import ProblemReportDialog
 from contitool.gui.dialogs.restore import RestoreDialog
 from contitool.gui.dialogs.settings import SettingsDialog
+from contitool.gui.folders import show_folder
 from contitool.gui.language import save_ui_lang
 from contitool.gui.screens.ars4b import Ars4bScreen
 from contitool.gui.screens.bcm import BcmScreen
@@ -139,9 +140,10 @@ class MainWindow(QMainWindow):
 
     def __init__(self) -> None:
         super().__init__()
+        self._follows_screen = False
         self.setWindowIcon(build_app_icon())
         self.resize(1180, 840)
-        self.setMinimumSize(940, 640)
+        self._fit_minimum()
 
         self.runner = OperationRunner(self)
         self.ws = Workspace(self)
@@ -286,6 +288,42 @@ class MainWindow(QMainWindow):
         self._unsub = subscribe_lang_change(lambda _l: self.retranslate_ui())
         self.retranslate_ui()
         self._refresh_screen()
+
+    # ────────────────────────────── window size ──────────────────────────────
+    def _fit_minimum(self) -> None:
+        """940x640 where it fits. A small screen, or a large Windows scale factor, leaves fewer logical pixels."""
+        avail = self.screen().availableGeometry()
+        self.setMinimumSize(min(940, max(720, avail.width() - 24)), min(640, max(420, avail.height() - 64)))
+
+    def restore_window(self) -> None:
+        """Size and position of the last run, always inside a connected screen."""
+        saved = QSettings().value(preferences.WINDOW_GEOMETRY)
+        if isinstance(saved, QByteArray) and self.restoreGeometry(saved):
+            self._fit_minimum()
+        else:
+            avail = self.screen().availableGeometry()
+            self._fit_minimum()
+            self.resize(min(1180, avail.width() - 24), min(840, avail.height() - 64))
+            frame = self.frameGeometry()
+            frame.moveCenter(avail.center())
+            self.move(frame.topLeft())
+        if self.isMaximized() or self.isFullScreen():
+            return
+        avail, frame = self.screen().availableGeometry(), self.frameGeometry()
+        if frame.width() > avail.width() or frame.height() > avail.height():
+            self.resize(min(self.width(), avail.width() - 24), min(self.height(), avail.height() - 64))
+            frame = self.frameGeometry()
+        self.move(
+            max(avail.left(), min(frame.x(), avail.right() + 1 - frame.width())),
+            max(avail.top(), min(frame.y(), avail.bottom() + 1 - frame.height())),
+        )
+
+    def showEvent(self, event: QShowEvent) -> None:
+        super().showEvent(event)
+        handle = self.windowHandle()
+        if handle is not None and not self._follows_screen:
+            self._follows_screen = True
+            handle.screenChanged.connect(lambda _screen: self._fit_minimum())
 
     # ────────────────────────────── header & menu ──────────────────────────────
     def _build_header(self) -> AppHeader:
@@ -2083,11 +2121,7 @@ class MainWindow(QMainWindow):
         """Open the current session's log folder (or the `_logs` directory) in the OS file manager."""
         session_log.flush_active_session()
         target = session_log.active_session_dir() or session_log.logs_root(self.conn.out_dir)
-        try:
-            target.mkdir(parents=True, exist_ok=True)
-        except OSError:
-            return
-        QDesktopServices.openUrl(QUrl.fromLocalFile(str(target)))
+        show_folder(self, target, create=True)
 
     def report_problem(self) -> None:
         """Help menu: about the last failed operation, or everything since the last operation started."""
@@ -2157,9 +2191,10 @@ class MainWindow(QMainWindow):
             save_ui_lang(dialog.language_code)
 
     def show_settings(self) -> None:
-        dlg = SettingsDialog(self)
+        dlg = SettingsDialog(self, self.conn, busy=self.runner.is_busy)
         if not run_dialog(dlg):
             return
+        self.start_screen.refresh_recent()
         if dlg.check_now_requested:
             self.updates.check(manual=True)
         elif dlg.selected_channel != dlg.initial_channel and getattr(sys, "frozen", False):
@@ -2305,6 +2340,7 @@ class MainWindow(QMainWindow):
                 self.console.note(tr("ui.main_window.contitool_quits_as_soon_as_operation_stops"))
                 event.ignore()
                 return
+        preferences.store({preferences.WINDOW_GEOMETRY: self.saveGeometry()})
         self._unsub()
         close_active_fpke_link()
         self.terminal.disconnect_bus()

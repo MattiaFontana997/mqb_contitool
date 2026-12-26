@@ -6,34 +6,23 @@ import os
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import QLocale, QSettings, Qt
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QApplication
 
 from contitool import __version__, session_log
 from contitool.can import dpdu
+from contitool.gui import preferences
 from contitool.gui.language import LANGUAGE_SETTING as _LANG_SETTING
-from contitool.gui.language import QtTranslations, save_ui_lang
+from contitool.gui.language import QtTranslations, detect_gui_system_lang, save_ui_lang
 from contitool.gui.main_window import MainWindow
 from contitool.gui.theme import apply_theme, build_app_icon
-from contitool.i18n import lang_from_locale, normalize_lang_code, set_lang
+from contitool.i18n import normalize_lang_code, set_lang, tr
 
 __all__ = ["create_window", "detect_gui_system_lang", "resolve_startup_lang", "run_gui", "save_ui_lang"]
 
 _APP: QApplication | None = None
 _QT_TRANSLATIONS: QtTranslations | None = None
-
-
-def detect_gui_system_lang() -> str:
-    """Use the first installed language that matches the OS preferences."""
-    loc = QLocale.system()
-    ui_langs = list(loc.uiLanguages() or ())
-    for language in ui_langs:
-        if match := normalize_lang_code(language):
-            return match
-    if loc.language() == QLocale.Language.Russian:
-        return "ru"
-    return lang_from_locale(loc.name())
 
 
 def resolve_startup_lang(*, explicit_lang: str | None = None) -> str:
@@ -42,7 +31,7 @@ def resolve_startup_lang(*, explicit_lang: str | None = None) -> str:
         norm = normalize_lang_code(candidate)
         if norm:
             return norm
-    saved = normalize_lang_code(str(QSettings().value(_LANG_SETTING, "") or ""))
+    saved = normalize_lang_code(preferences.read_text(_LANG_SETTING))
     if saved:
         return saved
     return detect_gui_system_lang()
@@ -65,6 +54,7 @@ def _ensure_app() -> QApplication:
     if _QT_TRANSLATIONS is None or _QT_TRANSLATIONS.app is not app:
         _QT_TRANSLATIONS = QtTranslations(app)
     _QT_TRANSLATIONS.bind()
+    preferences.apply_runs_folder()
     apply_theme(app)
     return app
 
@@ -114,10 +104,15 @@ def run_gui(*, explicit_lang: str | None = None) -> int:
     set_lang(resolve_startup_lang(explicit_lang=explicit_lang))
     session_log.start_session(mode="gui", argv=sys.argv[1:])
     app, win = create_window()
+    win.restore_window()
     win.show()
     if not confirm_disclaimer(win):
         session_log.stop_session(exit_reason="disclaimer_declined")
         return 0
+    chosen_folder = preferences.saved_runs_folder()
+    if chosen_folder is not None and win.conn.out_dir != chosen_folder:
+        win.console.note(tr("ui.dialog.settings.folder_unavailable", path=chosen_folder))
+        win.act_log.setChecked(True)
     if getattr(sys, "frozen", False):  # a release build; one run from source is its own newest version
         win.updates.check(manual=False)
     reporting = False
