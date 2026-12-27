@@ -22,17 +22,20 @@ from contitool.i18n import (
     available_languages,
     get_lang,
     grouped_number,
+    language_catalog,
     language_coverage,
     language_directory,
     language_problems,
+    language_updates,
     refresh_languages,
     reload_languages,
     tr,
 )
 from contitool.localization.catalog import Catalog, bundled, read_catalog
 from contitool.localization.packs import (
-    BundledLanguageError,
+    Candidate,
     EmptyPackError,
+    NothingNewError,
     export_pack,
     inspect_pack,
     install_pack,
@@ -123,10 +126,14 @@ class LanguagesDialog(Dialog):
         code = self.language_code
         name = available_languages()[code]
         self.export_pack.setText(tr("ui.language.export", name=name))
-        self.remove_pack.setText(tr("ui.language.remove", name=name))
-        self.remove_pack.setEnabled(code not in bundled())
-        if code in bundled():
+        included = code in bundled()
+        self.remove_pack.setText(tr("ui.language.restore" if included else "ui.language.remove", name=name))
+        # Also available for a damaged update that is not in use.
+        self.remove_pack.setEnabled(not included or installed_pack(code) is not None)
+        if included:
             description = tr("ui.language.bundled")
+            if count := language_updates(code):
+                description += ". " + tr("ui.language.updated_count", count=grouped_number(count))
         else:
             count, total = language_coverage(code)
             description = tr("ui.language.coverage", count=grouped_number(count), total=grouped_number(total))
@@ -160,11 +167,12 @@ class LanguagesDialog(Dialog):
         try:
             candidate = inspect_pack(Path(filename))
             name = candidate.catalog.name
-            if candidate.installed is not None and not self._confirm(tr("ui.language.replace", name=name)):
+            question = self._import_question(candidate)
+            if question and not self._confirm(question):
                 return
             install_pack(candidate)
-        except BundledLanguageError as exc:
-            self._notify(tr("ui.language.import_bundled", name=exc.catalog.name, code=exc.catalog.language))
+        except NothingNewError as exc:
+            self._notify(tr("ui.language.nothing_new", name=exc.original.name))
         except EmptyPackError:
             self._notify(tr("ui.language.import_empty"))
         except (OSError, ValueError, RecursionError) as exc:
@@ -172,10 +180,27 @@ class LanguagesDialog(Dialog):
         else:
             reload_languages()
             self._populate(candidate.catalog.language)
-            message = tr("ui.language.imported", name=name)
-            if skipped := len(candidate.issues.errors) + len(candidate.issues.unknown):
-                message += "\n" + tr("ui.language.import_skipped", count=grouped_number(skipped))
+            message = (
+                tr("ui.language.imported", name=name)
+                if candidate.updates is None
+                else tr("ui.language.updated", name=name, count=grouped_number(candidate.updates))
+            )
+            if candidate.skipped:
+                message += "\n" + tr("ui.language.import_skipped", count=grouped_number(candidate.skipped))
+            if outdated := len(candidate.issues.outdated):
+                message += "\n" + tr("ui.language.import_outdated", count=grouped_number(outdated))
             self._notify(message)
+
+    @staticmethod
+    def _import_question(candidate: Candidate) -> str:
+        """An update always asks: a template saved without changing its code would rewrite English."""
+        name = candidate.catalog.name
+        if candidate.updates is None:
+            return tr("ui.language.replace", name=name) if candidate.installed else ""
+        question = tr("ui.language.update_confirm", name=name, count=grouped_number(candidate.updates))
+        if candidate.installed:
+            question += "\n\n" + tr("ui.language.update_replaces")
+        return question
 
     def _confirm(self, question: str) -> bool:
         choice = QMessageBox.question(
@@ -205,26 +230,26 @@ class LanguagesDialog(Dialog):
         try:
             # The file itself also has the entries that were rejected, which the translator still has to correct.
             path = None if code in bundled() else installed_pack(code)
-            catalog = bundled()[code] if path is None else read_catalog(path)
+            catalog = language_catalog(code) if path is None else read_catalog(path)
         except (OSError, ValueError, KeyError, RecursionError) as exc:
             self._notify(tr("ui.language.template_error", reason=exc))
             return
-        # A copy of a bundled language can only be imported under a new code.
-        done = tr("ui.language.template_done") if path is None else tr("ui.language.exported", name=catalog.name)
-        self._save_catalog(catalog, self.export_pack.text(), done)
+        self._save_catalog(catalog, self.export_pack.text(), tr("ui.language.exported", name=catalog.name))
 
     def _remove_pack(self) -> None:
         code = self.language_code
         name = available_languages()[code]
-        path = None if code in bundled() else installed_pack(code)
-        if path is None or not self._confirm(tr("ui.language.remove_confirm", name=name)):
+        included = code in bundled()
+        path = installed_pack(code)
+        question = "ui.language.restore_confirm" if included else "ui.language.remove_confirm"
+        if path is None or not self._confirm(tr(question, name=name)):
             return
         if not _move_to_trash(path):
             self._notify(tr("ui.language.remove_error", reason=path))
             return
         reload_languages()
-        self._populate(get_lang())
-        self._notify(tr("ui.language.removed", name=name))
+        self._populate(code if included else get_lang())
+        self._notify(tr("ui.language.restored" if included else "ui.language.removed", name=name))
 
     def _export_template(self) -> None:
         self._save_catalog(bundled()["en"], tr("ui.language.template"), tr("ui.language.template_done"))

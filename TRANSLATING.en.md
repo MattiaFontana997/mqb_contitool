@@ -27,7 +27,7 @@ You can install a translation with a text editor and a single JSON file. No buil
 }
 ```
 
-The filename must match `language`. For Brazilian Portuguese, use `pt-BR.json`, `"language": "pt-BR"` and `"name": "Português (Brasil)"`. You may include a script subtag, as in `zh-Hant`. Use the language's own name for the menu. Choose an unused code. User files cannot replace bundled languages.
+The filename must match `language`. For Brazilian Portuguese, use `pt-BR.json`, `"language": "pt-BR"` and `"name": "Português (Brasil)"`. You may include a script subtag, as in `zh-Hant`. Use the language's own name for the menu. Choose an unused code for a new language. A file with the code of a bundled language [updates its texts](#update-a-bundled-language).
 
 ## Where to install a pack
 
@@ -42,10 +42,23 @@ Set `CONTI_CP_LANG_DIR` to use another directory. To preview a language from the
 You can also manage packs without opening the folder. **Translation files** in the language dialog, which **Settings → Languages and translations…** opens too, offers:
 
 - **Import translation…** checks a JSON file and copies it under the right name, so the downloaded file may be called anything. Replacing an installed pack asks first and keeps the old one as `<code>.json.bak`.
-- **Export…** saves the selected language with every key. Untranslated entries are empty. To import a copy of a bundled language, give it a new code and name.
-- **Remove…** moves an installed pack to the recycle bin. Bundled languages cannot be removed.
+- **Export…** saves the selected language with every key. Untranslated entries are empty. A bundled language is exported with your update applied. To import a copy as a separate variant, give it a new code and name.
+- **Remove…** moves an installed pack to the recycle bin. Bundled languages cannot be removed: for them the menu offers **Restore original…**, available while an update file is installed.
 
 Choose **System language** in **Settings** to follow the operating system again after picking a language.
+
+## Update a bundled language
+
+You can correct English, Russian, Turkish or Chinese without waiting for a release. Export the language, edit the texts, keep `language` as it is and import the file. A short file with only the texts you want to change works too.
+
+- The catalogs that ship with ContiTool are never written to. The update is a separate file in the translations folder, and ContiTool combines the two when it loads them.
+- Import asks first, showing how many texts will change, and saves only the differing entries. The untouched texts keep receiving the improvements of later releases.
+- Any entry that is missing or has incorrect placeholders or markup keeps its original text. If the whole file is damaged, the bundled language is used unchanged. The language dialog lists the errors.
+- If a later release changes the English wording of an entry, ContiTool returns to its own translation for that entry and lists it. This relies on the `source` fingerprints, which import adds for you. Files copied into the folder by hand should include them.
+- A new import replaces the previous update, which is kept as `<code>.json.bak`. To go back to it, copy it elsewhere, remove `.bak` from its name and import it.
+- **Restore original…** moves the update to the recycle bin and brings the original texts back at once.
+
+Exported reports with separate Russian and English fields keep the original wording in those fields. The update also applies to command-line output.
 
 ## What to translate
 

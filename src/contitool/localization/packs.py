@@ -1,4 +1,8 @@
-"""Install, export and remove user language packs. Shares the checks of catalog.py and does not import Qt."""
+"""Install and export user language packs and updates of the bundled languages.
+
+Shares the checks of catalog.py and does not import Qt. The bundled catalogs are never written to:
+an update is a file in the user folder, so removing it brings the original translation back.
+"""
 
 from __future__ import annotations
 
@@ -14,22 +18,23 @@ from contitool.localization.catalog import (
     canonical_code,
     read_catalog,
     serialize,
+    updated_catalog,
     user_directory,
     validate_catalog,
     with_source,
 )
 
 
-class BundledLanguageError(ValueError):
-    """The file carries the code of a language that ships with ContiTool."""
-
-    def __init__(self, catalog: Catalog) -> None:
-        super().__init__(f"language {catalog.language!r} is included with ContiTool")
-        self.catalog = catalog
-
-
 class EmptyPackError(ValueError):
     """Valid JSON without a single usable translation."""
+
+
+class NothingNewError(ValueError):
+    """An update that would leave every text of the bundled language as it is."""
+
+    def __init__(self, original: Catalog) -> None:
+        super().__init__(f"no new texts for {original.language!r}")
+        self.original = original
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,6 +45,12 @@ class Candidate:
     catalog: Catalog
     issues: Validation
     installed: Path | None  # the pack of the same language it would replace
+    data: bytes  # what is written to the user folder
+    updates: int | None = None  # texts changed in a bundled language, None for a language of its own
+
+    @property
+    def skipped(self) -> int:
+        return len(self.issues.errors) + len(self.issues.unknown)
 
 
 def installed_pack(code: str) -> Path | None:
@@ -53,12 +64,36 @@ def installed_pack(code: str) -> Path | None:
 def inspect_pack(path: Path) -> Candidate:
     """Check a file before it is copied. Its name does not matter: browsers save "fr (1).json"."""
     catalog = read_catalog(path, check_name=False)
-    if catalog.language in bundled():
-        raise BundledLanguageError(catalog)
-    usable, issues = validate_catalog(catalog, bundled()["en"])
+    data = path.read_bytes()
+    english = bundled()["en"]
+    usable, issues = validate_catalog(catalog, english)
     if not usable.messages:
         raise EmptyPackError("no usable translations")
-    return Candidate(path, usable, issues, installed_pack(catalog.language))
+    previous = installed_pack(catalog.language)
+    original = bundled().get(catalog.language)
+    if original is None:
+        return Candidate(path, usable, issues, previous, data)
+    merged, changed, issues = updated_catalog(catalog, original, english)
+    if not changed:
+        raise NothingNewError(original)
+    return Candidate(path, merged, issues, previous, _update_data(catalog, original, english), len(changed))
+
+
+def _update_data(catalog: Catalog, original: Catalog, english: Catalog) -> bytes:
+    """Keep only what differs from the original, with the English text each entry was made from.
+
+    A full copy would hide improvements to the untouched texts in later releases. Rejected
+    entries stay in the file, so the application can go on listing what has to be corrected.
+    """
+    messages = {k: v for k, v in catalog.messages.items() if v != "" and v != original.messages.get(k)}
+    update = Catalog(
+        original.language,
+        original.name,
+        messages,
+        catalog.unchanged.intersection(messages),
+        catalog.source,
+    )
+    return serialize(with_source(update, english.messages)).encode("utf-8")
 
 
 def _write(path: Path, data: bytes) -> None:
@@ -73,7 +108,6 @@ def _write(path: Path, data: bytes) -> None:
 
 def install_pack(candidate: Candidate) -> Path:
     """Copy the file under the name the application expects. A replaced pack is kept as <name>.json.bak."""
-    data = candidate.source.read_bytes()
     directory = user_directory()
     directory.mkdir(parents=True, exist_ok=True)
     target = directory / f"{candidate.catalog.language}.json"
@@ -82,7 +116,7 @@ def install_pack(candidate: Candidate) -> Path:
         if previous.samefile(candidate.source):
             return previous
         _write(previous.with_name(previous.name + ".bak"), previous.read_bytes())
-    _write(target, data)
+    _write(target, candidate.data)
     if previous is not None and previous.is_file() and not previous.samefile(target):
         previous.unlink()  # the same language under another spelling would hide the new file
     return target

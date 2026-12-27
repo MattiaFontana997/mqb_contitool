@@ -22,6 +22,7 @@ from contitool.gui.language import LANGUAGE_SETTING
 from contitool.gui.workspace import recent_folders
 from contitool.localization import packs
 from contitool.localization.catalog import (
+    BUNDLED_DIR,
     PACK_DIRECTORY_ENV,
     Catalog,
     bundled,
@@ -301,7 +302,7 @@ def test_import_explains_unusable_files(window, tmp_path: Path, monkeypatch: pyt
     dialog = LanguagesDialog(win)
     broken = tmp_path / "broken.json"
     cases = {
-        "included with ContiTool": _pack(tmp_path / "tr.json", "tr", "Türkçe"),
+        "no new texts for Türkçe": _pack(tmp_path / "tr.json", "tr", "X", {"common.file": "Dosya"}),
         "usable translations": _pack(tmp_path / "empty.json", messages={"common.file": ""}),
         "Could not import": broken,
     }
@@ -350,6 +351,67 @@ def test_every_bundled_language_can_be_exported_and_imported_as_a_variant(
     (tmp_path / "zh.json").write_text(json.dumps(data), encoding="utf-8")
     candidate = packs.inspect_pack(tmp_path / "zh.json")
     assert not candidate.issues.errors and not candidate.issues.missing
+    dialog.reject()
+
+
+def test_bundled_language_can_be_updated_replaced_and_restored(
+    window, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app, win = window
+    monkeypatch.setattr(languages_module, "_move_to_trash", lambda target: target.unlink() or True)
+    i18n.set_lang("tr")
+    original = (BUNDLED_DIR / "tr.json").read_bytes()
+    dialog = LanguagesDialog(win)
+    exported = tmp_path / "tr.json"
+    _pick(monkeypatch, "getSaveFileName", exported)
+    dialog.export_pack.trigger()
+    data = json.loads(exported.read_text(encoding="utf-8"))
+    data["messages"].update({"common.file": "Belge", "ui.start.open_recent": "Aç {wrong}"})
+    exported.write_text(json.dumps(data), encoding="utf-8")
+    _pick(monkeypatch, "getOpenFileName", exported)
+
+    asked = _answer(monkeypatch, QMessageBox.StandardButton.No)
+    dialog.import_pack.trigger()
+    installed = i18n.language_directory() / "tr.json"
+    assert "Türkçe" in asked[0] and not installed.exists()
+    _answer(monkeypatch, QMessageBox.StandardButton.Yes)
+    dialog.import_pack.trigger()
+    app.processEvents()
+    assert win.menu_file.title() == "Belge"
+    # Only the differences are stored, the rejected one included.
+    first = read_catalog(installed)
+    assert first.messages.keys() == {"common.file", "ui.start.open_recent"} == first.source.keys()
+    assert i18n.language_updates("tr") == 1 and not dialog.details.isHidden()
+
+    _pack(exported, "tr", "Türkçe", {"common.file": "Evrak"})
+    dialog.import_pack.trigger()
+    app.processEvents()
+    assert win.menu_file.title() == "Evrak"
+    assert read_catalog(installed.with_name("tr.json.bak"), check_name=False) == first
+    dialog.export_pack.trigger()
+    assert read_catalog(exported).messages == {**bundled()["tr"].messages, "common.file": "Evrak"}
+
+    assert dialog.remove_pack.isEnabled()
+    dialog.remove_pack.trigger()
+    app.processEvents()
+    assert not installed.exists() and win.menu_file.title() == "Dosya"
+    assert i18n.get_lang() == dialog.language_code == "tr"
+    assert not dialog.remove_pack.isEnabled()
+    assert (BUNDLED_DIR / "tr.json").read_bytes() == original
+    dialog.reject()
+
+
+def test_damaged_update_can_be_removed_from_the_dialog(window, monkeypatch: pytest.MonkeyPatch) -> None:
+    _app, win = window
+    i18n.language_directory().mkdir(parents=True)
+    path = i18n.language_directory() / "en.json"
+    path.write_text("{", encoding="utf-8")
+    dialog = LanguagesDialog(win)
+    assert not dialog.details.isHidden() and dialog.remove_pack.isEnabled()
+    monkeypatch.setattr(languages_module, "_move_to_trash", lambda target: target.unlink() or True)
+    _answer(monkeypatch, QMessageBox.StandardButton.Yes)
+    dialog.remove_pack.trigger()
+    assert dialog.details.isHidden() and not i18n.language_problems()
     dialog.reject()
 
 
