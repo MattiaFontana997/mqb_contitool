@@ -149,7 +149,7 @@ def test_builtin_terminator_hides_the_checkbox(monkeypatch) -> None:
 
     dlg.list.setCurrentRow(1)  # CANable: back to what the user confirmed themselves (nothing yet)
     assert dlg.chk_120ohm.isVisibleTo(dlg) and not dlg.chk_120ohm.isChecked() and not dlg.btn_ok.isEnabled()
-    assert "120 Ω resistor between Pin 19 CAN-H" in dlg.chk_120ohm.text()
+    assert "120 Ω resistor between CAN-H and CAN-L" in dlg.chk_120ohm.text()
     assert "only a reminder" in dlg.lbl_term_help.text()
 
     dlg.list.setCurrentRow(0)
@@ -189,7 +189,10 @@ def test_unverified_dpdu_driver_needs_an_explicit_go_ahead(monkeypatch) -> None:
 
 
 def test_dialog_keeps_its_size_and_never_scrolls_sideways(monkeypatch) -> None:
-    """Long texts wrap and the folder path is shortened: opening the wiring diagram scrolls down, nothing widens."""
+    """Long texts wrap and the folder path is shortened; Help button opens GuideDialog with both T20 and T18 diagrams."""
+    from contitool.gui.dialogs.guide import GuideDialog
+    from contitool.gui.widgets.pinout_card import KombiPinoutCard, PinoutCard
+
     set_lang("ru")
     app, win = create_window()
     monkeypatch.setattr(connection, "discover_adapters", lambda: FOUND)
@@ -198,11 +201,29 @@ def test_dialog_keeps_its_size_and_never_scrolls_sideways(monkeypatch) -> None:
     dlg.show()
     app.processEvents()
     size = dlg.size()
-    dlg._toggle_pinout(True)
+    dlg._toggle_manual(True)
     app.processEvents()
     assert dlg.size() == size
     assert dlg._scroll.widget().minimumSizeHint().width() <= dlg._scroll.viewport().width()
     assert dlg._scroll.widget().width() <= dlg._scroll.viewport().width()
+    assert dlg.btn_help.text() == "Справка"
+
+    opened_guides: list[GuideDialog] = []
+    monkeypatch.setattr(connection, "run_dialog", lambda gd: opened_guides.append(gd) or 0)
+    dlg.btn_help.click()
+    assert len(opened_guides) == 1
+    gd = opened_guides[0]
+    gd.show()
+    app.processEvents()
+    assert len(gd.findChildren(PinoutCard)) == 1
+    assert len(gd.findChildren(KombiPinoutCard)) == 1
+    assert gd._scroll.widget().minimumSizeHint().width() <= gd._scroll.viewport().width()
+    assert gd._scroll.widget().width() <= gd._scroll.viewport().width()
+    gd.btn_tab_kombi.click()
+    app.processEvents()
+    assert gd.pinout_stack.currentIndex() == 1
+    assert gd._scroll.widget().width() <= gd._scroll.viewport().width()
+    gd.close()
     dlg.close()
     win.close()
 
@@ -217,4 +238,131 @@ def test_a_link_check_through_a_wrapped_j2534_driver_shows_the_warning(monkeypat
     dlg._check_ok({"responding": True, "ident": [{"did": "F187", "value": "3Q0907530AG"}],
                    "adapter_warning": "Adapter “OpenVCX32” (OpenVCX) is not a VAS 6154"})
     assert dlg.lbl_check.text() == "⚠ ECU answers: 3Q0907530AG\nAdapter “OpenVCX32” (OpenVCX) is not a VAS 6154"
+    win.close()
+
+
+def test_connection_update_closes_active_fpke_link(monkeypatch) -> None:
+    from contitool.can import fpke as can_fpke
+
+    set_lang("en")
+    app, win = create_window()
+    closed_fpke: list[bool] = []
+    closed_dpdu: list[bool] = []
+    monkeypatch.setattr(can_fpke, "close_active_fpke_link", lambda: closed_fpke.append(True))
+    monkeypatch.setattr(connection.dpdu, "close_session", lambda: closed_dpdu.append(True))
+
+    win.conn.interface, win.conn.port = "slcan", "/dev/cu.usbmodem1"
+    # Same (interface, port) must NOT tear down active links
+    win.conn.update("slcan", "/dev/cu.usbmodem1", win.conn.out_dir, True)
+    assert closed_fpke == [] and closed_dpdu == []
+
+    # Changing (interface, port) must close both active FPK_E link and D-PDU session
+    win.conn.update("dpdu", "VW_PDUAPI", win.conn.out_dir, True)
+    assert closed_fpke == [True] and closed_dpdu == [True]
+    win.close()
+
+
+def test_let_finish_disconnects_idle_worker_and_closed_dialog_ignores_late_slots(monkeypatch) -> None:
+    from PySide6.QtCore import QObject, Signal
+
+    set_lang("en")
+    app, win = create_window()
+
+    class FakeWorker(QObject):
+        succeeded = Signal(object)
+        failed = Signal(str)
+        finished = Signal()
+
+        def __init__(self) -> None:
+            super().__init__()
+            self.deleted = False
+
+        def isRunning(self) -> bool:  # noqa: N802
+            return False
+
+        def deleteLater(self) -> None:  # noqa: N802
+            self.deleted = True
+
+    w = FakeWorker()
+    seen: list[str] = []
+    w.succeeded.connect(lambda v: seen.append(f"ok:{v}"))
+    w.failed.connect(lambda e: seen.append(f"err:{e}"))
+    connection._let_finish(w)
+    assert w.deleted is True
+    # Signals must be disconnected even when worker was not running
+    w.succeeded.emit("late")
+    w.failed.emit("late-err")
+    assert seen == []
+
+    # Closed ConnectionDialog ignores late _show_found / _check_ok / _check_done calls
+    monkeypatch.setattr(connection, "discover_adapters", lambda: FOUND)
+    dlg = connection.ConnectionDialog(win.conn, win)
+    _scanned(app, dlg)
+    before_text = dlg.lbl_check.text()
+    dlg.done(0)
+    assert dlg._closed is True
+    dlg._show_found([])
+    dlg._check_ok({"responding": True, "ident": [{"did": "F187", "value": "LATE"}]})
+    dlg._check_done("late error", "err")
+    assert dlg.lbl_check.text() == before_text
+    win.close()
+
+
+def test_link_check_recognizes_all_supported_ecu_kinds_including_ars4b_kombi_and_elv(monkeypatch) -> None:
+    """ConnectionDialog._check_ok must never pass ars4b / kombi / elv through the J533 gateway filter."""
+    set_lang("en")
+    app, win = create_window()
+    monkeypatch.setattr(connection, "discover_adapters", lambda: FOUND)
+    dlg = connection.ConnectionDialog(win.conn, win)
+    _scanned(app, dlg)
+
+    cases = [
+        (
+            "ars4b",
+            [{"did": "F187", "value": "2Q0907572AA"}, {"did": "F197", "value": "ACCCONTIMQB"}, {"did": "F189", "value": "0396"}],
+            "✓ ECU answers [13 ACC ARS4-B]: 2Q0907572AA, ACCCONTIMQB, SW 0396",
+        ),
+        (
+            "kombi",
+            [{"did": "F187", "value": "3G0920740C"}, {"did": "F197", "value": "KOMBI"}, {"did": "F189", "value": "0310"}],
+            "✓ ECU answers [17 Kombi]: 3G0920740C, KOMBI, SW 0310",
+        ),
+        (
+            "elv",
+            [{"did": "F187", "value": "3Q0905861B"}, {"did": "F197", "value": "ELV-MQBB"}, {"did": "F189", "value": "0020"}],
+            "✓ ECU answers [2B ELV]: 3Q0905861B, ELV-MQBB, SW 0020",
+        ),
+        (
+            "mrr",
+            [{"did": "F187", "value": "3Q0907572C"}, {"did": "F197", "value": "ACC BOSCH MQB"}, {"did": "F189", "value": "0195"}],
+            "✓ ECU answers [13 ACC]: 3Q0907572C, ACC BOSCH MQB, SW 0195",
+        ),
+        (
+            "bcm",
+            [{"did": "F187", "value": "5Q0937084DD"}, {"did": "F197", "value": "BCM MQBAB H"}, {"did": "F189", "value": "0253"}],
+            "✓ ECU answers [09 BCM]: 5Q0937084DD, BCM MQBAB H, SW 0253",
+        ),
+        (
+            "fpke",
+            [{"did": "F187", "value": "5NA920790B"}, {"did": "F197", "value": "KOMBI"}, {"did": "F189", "value": "1703"}],
+            "✓ ECU answers [17 FPK_E]: 5NA920790B, KOMBI, SW 1703",
+        ),
+    ]
+    for kind, ident, expected in cases:
+        dlg._check_ok({"responding": True, "ecu_kind": kind, "ident": ident})
+        assert dlg.lbl_check.text() == expected
+        assert dlg.lbl_check.property("tone") == "ok"
+
+    # Unsupported 5Q0 gateway still shows the J533 unsupported warning
+    dlg._check_ok(
+        {
+            "responding": True,
+            "ecu_kind": "j533",
+            "ident": [{"did": "F187", "value": "5Q0907530AM"}, {"did": "F189", "value": "2265"}],
+        }
+    )
+    assert dlg.lbl_check.text().startswith("⚠ ")
+    assert "3Q0 907 530" in dlg.lbl_check.text()
+    assert dlg.lbl_check.property("tone") == "warn"
+    dlg.done(0)
     win.close()

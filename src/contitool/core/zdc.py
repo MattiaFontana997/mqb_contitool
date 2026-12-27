@@ -44,7 +44,7 @@ from contitool.core.zdc_templates import (
     get_rom_bem_records,
     get_zdc_template_bytes,
 )
-from contitool.i18n import get_lang, tr
+from contitool.i18n import localized, source_pair, tr
 from contitool.progress import NULL_REPORTER, OperationReporter
 
 ZDC_REGION_END = 0x3040
@@ -144,7 +144,7 @@ def _encode_equip_12b(val: bytes | str | None, fallback: bytes) -> bytes:
         return fallback if len(fallback) == 12 else (b"\xff" * 12)
     if isinstance(val, bytes):
         if len(val) != 12:
-            raise ValueError(tr("DID 0xF1A4 должен быть ровно 12 байт", "DID 0xF1A4 must be exactly 12 bytes"))
+            raise ValueError(tr("core.zdc.did_0xf1a4_must_be_exactly_12_bytes"))
         return val
     s = val.strip()
     if not s:
@@ -155,10 +155,7 @@ def _encode_equip_12b(val: bytes | str | None, fallback: bytes) -> bytes:
     raw = s.encode("ascii", errors="strict")
     if len(raw) > 12:
         raise ValueError(
-            tr(
-                "Код комплектации F1A4 должен быть до 12 ASCII-символов или 24 hex-символа",
-                "Equipment code F1A4 must be at most 12 ASCII chars or 24 hex digits",
-            )
+            tr("core.zdc.equipment_code_f1a4_must_be_most_12")
         )
     return raw.ljust(12, b" ")
 
@@ -189,18 +186,12 @@ def apply_zdc_passport(
     pn_str = (cur.dataset_pn or "V03935256AA") if dataset_pn is None else dataset_pn.strip().upper()
     if not pn_str or len(pn_str) > 11 or not all(32 <= ord(c) <= 126 for c in pn_str):
         raise ValueError(
-            tr(
-                "Номер датасета F1A0 должен содержать от 1 до 11 печатных ASCII-символов",
-                "Dataset number F1A0 must be 1..11 printable ASCII characters",
-            )
+            tr("core.zdc.dataset_number_f1a0_must_be_1_11")
         )
     ver_str = (cur.dataset_ver if zdc_ver_ok(cur.dataset_ver) else "0001") if dataset_ver is None else dataset_ver.strip().upper()
     if not zdc_ver_ok(ver_str):
         raise ValueError(
-            tr(
-                "Версия датасета F1A1 должна состоять ровно из 4 цифр (или '----') и не быть '0000' (например '0001')",
-                "Dataset version F1A1 must be 4 ASCII digits (or '----') and not '0000' (e.g. '0001')",
-            )
+            tr("core.zdc.dataset_version_f1a1_must_be_4_ascii")
         )
     eq_12 = _encode_equip_12b(equip, cur.equip_bytes)
 
@@ -212,10 +203,7 @@ def apply_zdc_passport(
 
     out[0x0000:0x0080] = buf
     reporter.info(
-        tr(
-            f"Паспорт ZDC обновлён: F1A0={pn_str}, F1A1={ver_str}, CRC-32=0x{crc:08X}",
-            f"Updated ZDC Passport: F1A0={pn_str}, F1A1={ver_str}, CRC-32=0x{crc:08X}",
-        )
+        tr("core.zdc.updated_zdc_passport_f1a0_pn_str_f1a1", pn_str=pn_str, ver_str=ver_str, crc=f'{crc:08X}')
     )
     return bytes(out)
 
@@ -285,10 +273,21 @@ def parse_cflash_zdc_upload_map(
                 for uaddr, ulen, flg, dfoff, dfalloc in rows
             )
         ):
-            return {
-                i: (uaddr, ulen, bool(flg), dfoff, dfalloc)
-                for i, (uaddr, ulen, flg, dfoff, dfalloc) in enumerate(rows)
-            }
+            dfoff_to_idx = {spec[2]: spec[0] for spec in ZDC_DATASET_SPECS}
+            mapped: dict[int, tuple[int, int, bool, int, int]] = {}
+            unmatched: list[tuple[int, tuple[int, int, bool, int, int]]] = []
+            for i, (uaddr, ulen, flg, dfoff, dfalloc) in enumerate(rows):
+                entry = (uaddr, ulen, bool(flg), dfoff, dfalloc)
+                spec_idx = dfoff_to_idx.get(dfoff)
+                if spec_idx is not None and spec_idx not in mapped:
+                    mapped[spec_idx] = entry
+                else:
+                    unmatched.append((i, entry))
+            free_idxs = [k for k in range(7) if k not in mapped]
+            for (orig_i, entry), fallback_k in zip(unmatched, free_idxs):
+                target_k = orig_i if orig_i not in mapped else fallback_k
+                mapped[target_k] = entry
+            return mapped
         pos += 2
     return {}
 
@@ -327,8 +326,7 @@ def build_odis_zdc_file(df: bytes, idx: int) -> bytes:
     its CRC-32, its ODX address, diagnostic address 0x19, and the dataset number and version from the passport (the
     placeholder number and 0001 when the passport is blank)."""
     if idx not in populated_zdc_blocks(df):
-        raise ValueError(tr(f"Блок ZDC #{idx} пуст или с неверной CRC-32 — экспортировать нечего",
-                            f"ZDC #{idx} is empty or has a bad CRC-32 — nothing to export"))
+        raise ValueError(tr("core.zdc.zdc_idx_empty_has_bad_crc_32", idx=idx))
     pp = parse_zdc_passport(df)
     pn = (pp.dataset_pn or "").strip() or ZDC_PLACEHOLDER_PN
     ver = pp.dataset_ver if zdc_ver_ok(pp.dataset_ver) else "0001"
@@ -352,28 +350,26 @@ def parse_odis_zdc_file(data: bytes | str) -> OdisZdcFile:
     if len(raw) > ODIS_ZDC_FILE_MAX_BYTES:
         raise ValueError(
             tr(
-                f"Файл параметризации слишком велик: {len(raw):,} Б (ожидается не больше {ODIS_ZDC_FILE_MAX_BYTES:,} Б)",
-                f"Parameterization file is too large: {len(raw):,} B (expected at most {ODIS_ZDC_FILE_MAX_BYTES:,} B)",
+                "core.zdc.parameterization_file_too_large_raw_count_b",
+                raw_count=f'{len(raw):,}',
+                odis_zdc_file_max_bytes=f'{ODIS_ZDC_FILE_MAX_BYTES:,}',
             )
         )
     try:
-        root = ET.fromstring(raw)  # noqa: S314 - a local file the user picked; no entities are resolved
+        root = ET.fromstring(raw.lstrip(b"\xef\xbb\xbf \t\r\n"))  # noqa: S314 - a local file the user picked; no entities are resolved
     except ET.ParseError as exc:
-        raise ValueError(tr(f"Это не XML-файл параметризации ODIS: {exc}", f"Not an ODIS parameterization XML file: {exc}")) from exc
+        raise ValueError(tr("core.zdc.not_odis_parameterization_xml_file_exc", exc=exc)) from exc
 
     node = next((el for el in root.iter() if el.tag.rpartition("}")[2] == "PARAMETER_DATA"), None)
     if node is None or not (node.text or "").strip():
         raise ValueError(
-            tr(
-                "В файле нет элемента PARAMETER_DATA с данными датасета.",
-                "The file has no PARAMETER_DATA element carrying a dataset.",
-            )
+            tr("core.zdc.file_has_no_parameter_data_element_carrying")
         )
     hex_text = "".join((node.text or "").split())
     try:
         payload = bytes.fromhex(hex_text)
     except ValueError as exc:
-        raise ValueError(tr(f"Данные датасета не шестнадцатеричные: {exc}", f"The dataset payload is not hexadecimal: {exc}")) from exc
+        raise ValueError(tr("core.zdc.dataset_payload_not_hexadecimal_exc", exc=exc)) from exc
 
     def _addr(name: str) -> int:
         txt = (node.get(name) or "").strip()
@@ -382,44 +378,44 @@ def parse_odis_zdc_file(data: bytes | str) -> OdisZdcFile:
         except ValueError:
             return -1
 
+    start_txt = (node.get("START_ADDRESS") or "").strip()
     start = _addr("START_ADDRESS")
     diag_txt = (node.get("DIAGNOSTIC_ADDRESS") or "").strip()
     diag = _addr("DIAGNOSTIC_ADDRESS") if diag_txt else 0x19  # no address given: the file is the gateway's
     known = _ODIS_ADDR_TO_IDX.get(start)
     if known is None or known[1] != len(payload):
-        expect = ", ".join(f"0x{a:04X}/{s} Б" for a, (_i, s) in sorted(_ODIS_ADDR_TO_IDX.items()))
+        addr_lbl = f"0x{start:04X}" if start >= 0 else (start_txt or "?")
+        expected = ", ".join(
+            tr("common.address_and_size", address=f"{address:04X}", size=size)
+            for address, (_index, size) in sorted(_ODIS_ADDR_TO_IDX.items())
+        )
         raise ValueError(
             tr(
-                f"Файл не для шлюза J533: адрес 0x{start:04X} и длина {len(payload)} Б не совпадают ни с одним "
-                f"блоком ZDC ({expect}).",
-                f"Not a J533 gateway file: address 0x{start:04X} with {len(payload)} B matches no ZDC block "
-                f"({expect}).",
+                "core.zdc.not_j533_gateway_file_address_addr_lbl",
+                addr_lbl=addr_lbl,
+                payload_count=len(payload),
+                expect=expected,
             )
         )
     idx = known[0]
     if diag != 0x19:
         raise ValueError(
-            tr(
-                f"Файл параметризации адресован блоку {diag_txt}, а не шлюзу 0x19.",
-                f"This parameterization file addresses ECU {diag_txt}, not the gateway 0x19.",
-            )
+            tr("core.zdc.parameterization_file_addresses_ecu_diag_txt_not", diag_txt=diag_txt)
         )
     stored = int.from_bytes(payload[-4:], "little")
     if zdc_crc32_le(payload[:-4]) != stored:
         raise ValueError(
             tr(
-                f"Не сходится CRC-32 датасета в файле (в файле 0x{stored:08X}, расчёт 0x{zdc_crc32_le(payload[:-4]):08X}).",
-                f"The dataset CRC-32 in the file does not match (file 0x{stored:08X}, calculated 0x{zdc_crc32_le(payload[:-4]):08X}).",
+                "core.zdc.dataset_crc_32_file_does_not_match",
+                stored=f'{stored:08X}',
+                zdc_crc32_le=f'{zdc_crc32_le(payload[:-4]):08X}',
             )
         )
     pn = (node.get("ZDC_NAME") or "").strip().upper()
     ver = (node.get("ZDC_VERSION") or "").strip().upper()
     if not pn or len(pn) > 11 or not all(32 <= ord(c) <= 126 for c in pn):
         raise ValueError(
-            tr(
-                f"В файле нет пригодного номера датасета ZDC_NAME (получено {pn!r}).",
-                f"The file carries no usable ZDC_NAME dataset number (got {pn!r}).",
-            )
+            tr("core.zdc.file_carries_no_usable_zdc_name_dataset", pn=f'{pn!r}')
         )
     return OdisZdcFile(
         zdc_idx=idx,
@@ -452,10 +448,11 @@ def apply_odis_zdc_file(
     )
     reporter.success(
         tr(
-            f"Датасет из файла ODIS записан в ZDC #{parsed.zdc_idx} "
-            f"(схема {parsed.header_tag or '—'}, {parsed.dataset_pn}/{parsed.dataset_ver}) вместе со своим паспортом",
-            f"Wrote the ODIS dataset into ZDC #{parsed.zdc_idx} "
-            f"(schema {parsed.header_tag or '—'}, {parsed.dataset_pn}/{parsed.dataset_ver}) together with its own passport",
+            "core.zdc.wrote_odis_dataset_into_zdc_zdc_idx",
+            zdc_idx=parsed.zdc_idx,
+            header_tag=parsed.header_tag or '—',
+            dataset_pn=parsed.dataset_pn,
+            dataset_ver=parsed.dataset_ver,
         )
     )
     return out
@@ -486,8 +483,11 @@ def erase_zdc_block(df: bytes, idx: int, *, reporter: OperationReporter = NULL_R
     out[off : off + alloc] = b"\xff" * alloc
     reporter.info(
         tr(
-            f"Блок ZDC #{idx} ({code}) стёрт в FF..FF (0x{off:04X}..0x{off + alloc - 1:04X})",
-            f"Erased ZDC #{idx} ({code}) to FF..FF (0x{off:04X}..0x{off + alloc - 1:04X})",
+            "core.zdc.erased_zdc_idx_code_ff_ff_0x",
+            idx=idx,
+            code=code,
+            off=f'{off:04X}',
+            off_2=f'{off + alloc - 1:04X}',
         )
     )
     return bytes(out)
@@ -510,16 +510,6 @@ def import_zdc_block(
     donor_is_full_df = len(blob_or_donor_df) == len(df) and uds_len != len(df)
     if donor_is_full_df:
         raw_blk = bytearray(blob_or_donor_df[off : off + alloc])
-        if copy_donor_passport:
-            dp = parse_zdc_passport(blob_or_donor_df)
-            if not dp.empty:
-                out[:] = apply_zdc_passport(
-                    bytes(out),
-                    dataset_pn=dp.dataset_pn or "V03935256AA",
-                    dataset_ver=dp.dataset_ver if zdc_ver_ok(dp.dataset_ver) else "0001",
-                    equip=dp.equip_bytes,
-                    clean_pads=True,
-                )
     elif len(blob_or_donor_df) == alloc:
         raw_blk = bytearray(blob_or_donor_df)
     elif len(blob_or_donor_df) == uds_len:
@@ -532,15 +522,29 @@ def import_zdc_block(
     else:
         raise ValueError(
             tr(
-                f"Неверный размер файла для ZDC #{idx} ({code}): ожидается {uds_len} Б (или 65 536 Б DataFlash), получено {len(blob_or_donor_df)} Б",
-                f"Invalid size for ZDC #{idx} ({code}): expected {uds_len} B (or 65,536 B DataFlash), got {len(blob_or_donor_df)} B",
+                "core.zdc.invalid_size_zdc_idx_code_expected_uds",
+                idx=idx,
+                code=code,
+                uds_len=uds_len,
+                blob_or_donor_df_count=len(blob_or_donor_df),
             )
         )
 
     if all(b == 0xFF for b in raw_blk[:uds_len]):
         out[off : off + alloc] = b"\xff" * alloc
-        reporter.info(tr(f"Блок ZDC #{idx} ({code}) пуст в источнике -> очищен в FF..FF", f"Source ZDC #{idx} ({code}) is empty -> erased to FF..FF"))
+        reporter.info(tr("core.zdc.source_zdc_idx_code_empty_erased_ff", idx=idx, code=code))
         return bytes(out)
+
+    if donor_is_full_df and copy_donor_passport:
+        dp = parse_zdc_passport(blob_or_donor_df)
+        if not dp.empty:
+            out[:] = apply_zdc_passport(
+                bytes(out),
+                dataset_pn=dp.dataset_pn or "V03935256AA",
+                dataset_ver=dp.dataset_ver if zdc_ver_ok(dp.dataset_ver) else "0001",
+                equip=dp.equip_bytes,
+                clean_pads=True,
+            )
 
     if fix_crc:
         sealed = seal_zdc_block_crc(raw_blk, uds_len=uds_len)
@@ -550,8 +554,11 @@ def import_zdc_block(
     crc_val, = struct.unpack_from("<I", sealed, uds_len - 4)
     reporter.info(
         tr(
-            f"Импортирован блок ZDC #{idx} ({code}) @ 0x{off:04X} (CRC-32=0x{crc_val:08X})",
-            f"Imported ZDC #{idx} ({code}) @ 0x{off:04X} (CRC-32=0x{crc_val:08X})",
+            "core.zdc.imported_zdc_idx_code_0x_off_crc",
+            idx=idx,
+            code=code,
+            off=f'{off:04X}',
+            crc_val=f'{crc_val:08X}',
         )
     )
     return bytes(out)
@@ -628,7 +635,7 @@ def inject_mke_preset(
     tpl = get_zdc_template_bytes(key)
     out = bytearray(df)
     out[0x0100:0x0200] = tpl
-    reporter.info(tr(f"Записан заводской пресет MKE '{variant}' (ZDC #1 @ 0x0100)", f"Injected stock MKE '{variant}' preset (ZDC #1 @ 0x0100)"))
+    reporter.info(tr("core.zdc.injected_stock_mke_variant_preset_zdc_1", variant=variant))
     return bytes(out)
 
 
@@ -672,10 +679,7 @@ def apply_mke_config(
     out = bytearray(df)
     out[0x0100:0x0200] = sealed
     reporter.info(
-        tr(
-            f"Параметры MKE (ZDC #1) обновлены: порог {buf[0xC4]}..{buf[0xC5]} км/ч, окно {buf[0x04]} мин",
-            f"Updated MKE (ZDC #1): speed window {buf[0xC4]}..{buf[0xC5]} km/h, min drive {buf[0x04]} min",
-        )
+        tr("core.zdc.updated_mke_zdc_1_speed_window_buf", buf=buf[196], buf_2=buf[197], buf_3=buf[4])
     )
     return bytes(out)
 
@@ -686,10 +690,10 @@ def apply_mke_config(
 
 
 SSA_OUTPUT_MODES: tuple[tuple[int, str, str], ...] = (
-    (1, "Стандартно: краткий статус Старт-Стоп (заводская настройка)", "Standard: summary Start-Stop status (factory default)"),
-    (2, "Подробно: показывать полный список причин на экране магнитолы", "Detailed: show full list of Start-Stop reasons on screen"),
-    (0, "Только текстовые причины без сводного индикатора", "Reason messages only (without summary icon)"),
-    (3, "Скрыть уведомления и причины Старт-Стоп в меню магнитолы", "Hide Start-Stop reason messages on head unit"),
+    (1, *source_pair("labels.core.zdc.standard_summary_start_stop_status_factory_default")),
+    (2, *source_pair("labels.core.zdc.detailed_show_full_list_start_stop_reasons")),
+    (0, *source_pair("labels.core.zdc.reason_messages_only_without_summary_icon")),
+    (3, *source_pair("labels.core.zdc.hide_start_stop_reason_messages_head_unit")),
 )
 
 
@@ -741,7 +745,7 @@ def inject_ssa_preset(df: bytes, *, reporter: OperationReporter = NULL_REPORTER)
     validate_dflash_bytes(df)
     out = bytearray(df)
     out[0x0200:0x0A00] = get_zdc_template_bytes("SSA_4C")
-    reporter.info(tr("Записан заводской пресет индикации Старт-Стоп '4C' (ZDC #2 @ 0x0200)", "Injected stock Start-Stop reasons preset '4C' (ZDC #2 @ 0x0200)"))
+    reporter.info(tr("core.zdc.injected_stock_start_stop_reasons_preset_4c"))
     return bytes(out)
 
 
@@ -768,10 +772,7 @@ def apply_ssa_config(
     out = bytearray(df)
     out[0x0200:0x0A00] = sealed
     reporter.info(
-        tr(
-            f"Параметры индикации Старт-Стоп (ZDC #2) обновлены: режим BAP 0x27 = {mode_bits}",
-            f"Updated Start-Stop HMI reasons (ZDC #2): BAP 0x27 mode = {mode_bits}",
-        )
+        tr("core.zdc.updated_start_stop_hmi_reasons_zdc_2", mode_bits=mode_bits)
     )
     return bytes(out)
 
@@ -802,7 +803,7 @@ class FpaSlotState:
 
     @property
     def name(self) -> str:
-        return self.name_en if get_lang() == "en" else self.name_ru
+        return localized(self.name_ru, self.name_en)
 
     @property
     def kl15_persists(self) -> bool:
@@ -812,10 +813,9 @@ class FpaSlotState:
 @dataclasses.dataclass
 class FpaButtonConfig:
     mode: str                    # "none" | "console" | "mfl" | "both"
-    mfl_keycode: int             # S057[0], e.g. 0x19 Voice, 0x23 VIEW
-    mfl_long_press: bool         # True if S039[mfl_inp] == 0x04, False if 0x03
-    console_ring: list[int]      # Active slots in Switch 0 column of S041
-    mfl_ring: list[int]          # Active slots in MFL switch column of S041
+    mfl_keycode: int             # Primary MFL LIN keycode (S057[0] via 0xFD, e.g. 0x19 Voice, 0x23 VIEW, 0x0C Assistants)
+    console_ring: list[int]      # Active slots in Switch 0 / on-road menu column of S041
+    mfl_ring: list[int]          # Active slots in primary MFL switch column of S041
     normal_led_off: bool         # S037[0] == 0x01 (off in Normal) vs 0x02 (always lit)
     led_pwm: int                 # S011 (0..15)
     mib_popup: bool              # S056 != 0
@@ -824,10 +824,17 @@ class FpaButtonConfig:
     personalization_pso: bool    # (S013 & 0x04) != 0
     has_4motion_rotary: bool     # a 4Motion input of the car's own (source 4 or 5), kept as it is
     vehicle_mode_button: bool = False  # S036 0x05: the car's own MODE button (4Motion: on-road and off-road rings)
+    mfl_second_keycode: int = 0        # Optional 2nd MFL keycode (S057[1] via 0xFE, e.g. 0x71 on Touch R wheel / LIN filter)
+    mfl_second_ring: list[int] = dataclasses.field(default_factory=list)
+    needs_mfl_repair: bool = False     # True if dump carries broken S038 & 0x02, S039 > 3, S058 != 0, or lone 0xFE
 
 
 # Input types (S036) ContiTool writes itself; every other input is the car's own and is never touched.
-_OWN_CONSOLE, _OWN_MFL = 0x01, (0xFD, 0xFE, 0xFC)
+# Firmware 5366..5504 (FUN_bb6f2 -> FUN_c0864 -> FUN_c046a):
+# - 0xFD / 0xFE / 0xFB are MFL keycode slots 0 / 1 / 2 (S057[0..2]); 0xFC kept for legacy dumps.
+# - Every MFL input MUST use S038 = 0x01 (immediate rising edge): FUN_c0864 (@ 0x000c088e) wipes held state when
+#   the 20 ms MFL_01 RTE queue is empty (r9 == 0) and aborts on Eventcode_1 > 1, so S038 & 0x02 never fires on MFL.
+_OWN_CONSOLE, _OWN_MFL = 0x01, (0xFD, 0xFE, 0xFB, 0xFC)
 _VEHICLE_MODE_BUTTON = 0x05  # e.g. T-Roc 4Motion: switch 0 = off-road ring, switch 1 = on-road ring (S042 01 / 02)
 
 
@@ -955,15 +962,15 @@ class FpaDataset:
     def chassis_summary(self) -> tuple[str, str]:
         """Human-readable `(ru, en)` summary of the chassis configuration stored in this `ZDC #4` dataset."""
         if self.empty:
-            return ("не настроена (раздел пуст)", "not configured (empty)")
+            return source_pair("labels.core.zdc.not_configured_empty")
         s028 = self.sec_bytes(28)
         s030 = self.menu_mask
         if s028[2] == 0x14 or sum(1 for s in range(1, 10) if s030 & (1 << s)) <= 1:
-            return ("базовый датасет без профилей движения", "base dataset without driving profiles")
+            return source_pair("labels.core.zdc.base_dataset_without_driving_profiles")
         ru, en = {
-            "fwd": ("передний привод, обычная подвеска", "front-wheel drive, standard suspension"),
-            "fwd_dcc": ("передний привод, DCC", "front-wheel drive, DCC"),
-            "awd": ("4Motion, обычная подвеска", "4Motion, standard suspension"),
+            "fwd": source_pair("labels.core.zdc.front_wheel_drive_standard_suspension"),
+            "fwd_dcc": source_pair("labels.core.zdc.front_wheel_drive_dcc"),
+            "awd": source_pair("labels.core.zdc.4motion_standard_suspension"),
             "awd_dcc": ("4Motion, DCC", "4Motion, DCC"),
         }[self.detected_preset()]
         # a guess from the profiles the dataset holds: it describes the dataset, not the car
@@ -981,7 +988,9 @@ class FpaDataset:
         for slot in range(1, 13):
             pid = s028[slot]
             def_pid, fec_code, _def_icon, _def_flg, _sru, _sen = FPA_SLOT_DEFAULTS[slot]
-            name_ru, name_en = FPA_PROFILE_NAMES.get(pid if pid != 0 else def_pid, (f"Профиль 0x{pid:02X}", f"Profile 0x{pid:02X}"))
+            name_ru, name_en = FPA_PROFILE_NAMES.get(
+                pid if pid != 0 else def_pid, source_pair("common.profile_code", code=f"{pid:02X}")
+            )
             out.append(
                 FpaSlotState(
                     slot=slot,
@@ -1225,10 +1234,7 @@ class FpaDataset:
             self._populate_default_slot_targets(slot, pid)
         else:
             if slot in self._vehicle_ring_slots():
-                raise ValueError(tr(
-                    f"Слот {slot} — положение шайбы или кнопки самой машины; без него это положение перестанет работать",
-                    f"Slot {slot} is a position of the car's own knob or button; without it that position stops working",
-                ))
+                raise ValueError(tr("core.zdc.slot_slot_position_cars_own_knob_button", slot=slot))
             if s028[slot]:
                 self._parked_ids[slot] = s028[slot]
             s028[slot] = 0
@@ -1303,8 +1309,9 @@ class FpaDataset:
         out: list[tuple[int, int, str]] = []
         for idx, fg in enumerate(s032):
             if fg != 0:
-                ru, en = FPA_SG_CATALOG.get(fg, (f"Подсистема 0x{fg:02X}", f"Subsystem 0x{fg:02X}"))
-                out.append((idx, fg, en if get_lang() == "en" else ru))
+                names = FPA_SG_CATALOG.get(fg)
+                title = localized(*names) if names else tr("common.subsystem_code", code=f"{fg:02X}")
+                out.append((idx, fg, title))
         return out
 
     def get_target_mode(self, slot: int, log_idx: int) -> int:
@@ -1332,7 +1339,8 @@ class FpaDataset:
             return [2]
         s028 = self.sec_bytes(28)
         order = (5, 1, 2, 3, 6, 7, 4, 8, 9)
-        theirs = {slot for sw in self._vehicle_switches() for slot in self._read_switch_ring(sw)}
+        offroad_sw = self._vehicle_switches() - self._onroad_menu_switches()
+        theirs = {slot for sw in offroad_sw for slot in self._read_switch_ring(sw) if 1 <= slot <= 12}
         ring = [s for s in order if 1 <= s028[s] <= 0x13 and s not in theirs]
         return ring[:8] if ring else [2]
 
@@ -1361,8 +1369,7 @@ class FpaDataset:
         if self.has_knob:
             return
         if self.empty or not self.menu_mask & 0x3FE:  # no profile in slots 1..9 (the CRC is stale while editing)
-            raise ValueError(tr("Сначала настройте профили движения — в датасете их нет",
-                                "Set up the driving profiles first — the dataset has none"))
+            raise ValueError(tr("core.zdc.set_up_driving_profiles_first_dataset_has"))
         snapshot = bytes(self.buf)
         try:
             self._add_4motion_knob()
@@ -1374,17 +1381,18 @@ class FpaDataset:
         oz = FpaDataset(get_zdc_template_bytes("FPA_OZ00_4MOTION_AC"))
         s028 = self.sec_bytes(28)
         if s028[8] not in (0, 0x0A) or s028[9] not in (0, 0x0B):
-            raise ValueError(tr("Слоты 8 и 9 заняты другими профилями — шайбе нужны Snow и Offroad Individual",
-                                "Slots 8 and 9 hold other profiles — the knob needs Snow and Offroad Individual"))
+            raise ValueError(tr("core.zdc.slots_8_9_hold_other_profiles_knob"))
         # 1. the knob's profiles: slots 4, 8, 9 as OZ00 has them, per group of this car
         g_self, g_oz = self.sec_bytes(32), oz.sec_bytes(32)
         s029, s031, s071, s074, s033 = (self.sec_bytes(29), self.sec_bytes(31), self.sec_bytes(71),
                                         self.sec_u16_be(74), self.sec_u16_be(33))
         o029, o031, o071, o074, o033 = oz.sec_bytes(29), oz.sec_bytes(31), oz.sec_bytes(71), oz.sec_u16_be(74), oz.sec_u16_be(33)
+        s030 = self.selectable_mask | 0x0001
         for slot in (4, 8, 9):
             if s028[slot]:
                 continue
             s028[slot], s029[slot - 1], s071[slot], s074[slot] = oz.sec_bytes(28)[slot], o029[slot - 1], o071[slot], o074[slot]
+            s030 |= 1 << slot
             for j, gid in enumerate(g_self):
                 if not gid:
                     continue
@@ -1393,6 +1401,7 @@ class FpaDataset:
                 s033[(slot - 1) * 30 + j] = o033[(slot - 1) * 30 + i] if i is not None else 1 << 2
         self.set_sec_bytes(28, s028)
         self.set_sec_bytes(29, s029)
+        self.selectable_mask = s030
         self.set_sec_bytes(31, s031)
         self.set_sec_u16_be(33, s033)
         self.set_sec_bytes(71, s071)
@@ -1413,8 +1422,7 @@ class FpaDataset:
         free_in = [i for i in range(5) if s036[i] == 0]
         free_sw = [sw for sw in range(4) if sw not in taken]
         if not free_in or len(free_sw) < 2:
-            raise ValueError(tr("Нет свободного входа или двух свободных переключателей для шайбы",
-                                "No free input or two free switches for the knob"))
+            raise ValueError(tr("core.zdc.no_free_input_two_free_switches_knob"))
         k, sw_knob, sw_menu = free_in[0], free_sw[0], free_sw[1]
         o036, o037, o038, o039, o040 = (oz.sec_bytes(i) for i in (36, 37, 38, 39, 40))
         o042, o043, o045, o044 = oz.sec_bytes(42), oz.sec_bytes(43), oz.sec_bytes(45), oz.sec_u16_be(44)
@@ -1438,17 +1446,40 @@ class FpaDataset:
         """Slots reached through the car's own inputs (knob, a 0x05 MODE button, the Offroad button)."""
         return {v for sw in self._vehicle_switches() for v in self._read_switch_ring(sw) if 1 <= v <= 12}
 
+    def _onroad_menu_switches(self) -> set[int]:
+        """Switches referenced via 0xE7..0xEA (e.g. 0xE8 -> switch 1 on 4Motion knob / 0x05 cars) hold on-road profiles."""
+        return {
+            v - 0xE7
+            for sw in range(4)
+            for v in self._read_switch_ring(sw)
+            if 0xE7 <= v <= 0xEA
+        }
+
     def _own_inputs(self) -> list[int]:
         s036 = self.sec_bytes(36)
         return [i for i in range(5) if s036[i] == _OWN_CONSOLE or s036[i] in _OWN_MFL]
 
     def _vehicle_switches(self) -> set[int]:
-        """Switches ContiTool did not set up: every configured switch not bound to one of its own inputs."""
-        s040, s042, s043, s045 = self.sec_bytes(40), self.sec_bytes(42), self.sec_bytes(43), self.sec_bytes(45)
-        own = {s040[i] for i in self._own_inputs() if s040[i] < 4}
+        """Switches ContiTool did not set up: every configured switch not exclusively bound to its own inputs."""
+        s036, s040, s042, s043, s045 = (
+            self.sec_bytes(36),
+            self.sec_bytes(40),
+            self.sec_bytes(42),
+            self.sec_bytes(43),
+            self.sec_bytes(45),
+        )
+        own_idx = set(self._own_inputs())
+        own_sw = {s040[i] for i in own_idx if s040[i] < 4}
+        veh_bound = {s040[i] for i in range(5) if s036[i] and i not in own_idx and s040[i] < 4}
         used = {sw for sw in range(4) if s042[sw] or s043[sw] != 0xFF or s045[sw] or self._read_switch_ring(sw)}
-        bound = {s040[i] for i in range(5) if s040[i] < 4}
-        return (used | bound) - own
+        base_veh = (used - own_sw) | veh_bound
+        sub_veh = {
+            v - 0xE7
+            for sw in base_veh
+            for v in self._read_switch_ring(sw)
+            if 0xE7 <= v <= 0xEA
+        }
+        return base_veh | sub_veh
 
     def _read_switch_ring(self, sw_idx: int) -> list[int]:
         s041 = self.sec_bytes(41)
@@ -1473,7 +1504,6 @@ class FpaDataset:
             return FpaButtonConfig(
                 mode="none",
                 mfl_keycode=0x19,
-                mfl_long_press=False,
                 console_ring=[],
                 mfl_ring=[],
                 normal_led_off=True,
@@ -1486,12 +1516,15 @@ class FpaDataset:
             )
         s036 = self.sec_bytes(36)
         s037 = self.sec_bytes(37)
+        s038 = self.sec_bytes(38)
         s039 = self.sec_bytes(39)
         s040 = self.sec_bytes(40)
         s057 = self.sec_bytes(57)
+        s058 = self.sec_bytes(58)
 
         console_inps = [i for i in range(5) if s036[i] in (_OWN_CONSOLE, _VEHICLE_MODE_BUTTON) and s040[i] < 4]
-        mfl_inps = [i for i in range(5) if s036[i] in (0xFD, 0xFE, 0xFC) and 1 <= s037[i] <= 5 and s040[i] < 4]
+        raw_mfl_inps = [i for i in range(5) if s036[i] in _OWN_MFL and 1 <= s037[i] <= 5 and s040[i] < 4]
+        mfl_inps = sorted(raw_mfl_inps, key=lambda i: {0xFD: 0, 0xFE: 1, 0xFB: 2, 0xFC: 3}.get(s036[i], 9))
 
         if console_inps and mfl_inps:
             mode = "both"
@@ -1503,18 +1536,39 @@ class FpaDataset:
             mode = "none"
 
         con_sw = s040[console_inps[0]] if console_inps else 0
+        raw_con_ring = self._read_switch_ring(con_sw) if console_inps else []
+        sub_sw = next((v - 0xE7 for v in raw_con_ring if 0xE7 <= v <= 0xEA), None)
+        con_ring = self._read_switch_ring(sub_sw) if sub_sw is not None else raw_con_ring
+
         mfl_inp = mfl_inps[0] if mfl_inps else -1
         mfl_sw = s040[mfl_inp] if mfl_inp >= 0 else (1 if mode == "both" else 0)
-        mfl_slot = {0xFD: 0, 0xFE: 1, 0xFC: 2}.get(s036[mfl_inp], 0) if mfl_inp >= 0 else 0
-        keycode = s057[mfl_slot] if s057[mfl_slot] != 0 else 0x19
-        long_press = (s039[mfl_inp] == 0x04) if mfl_inp >= 0 else False
+        mfl_slot = {0xFD: 0, 0xFE: 1, 0xFB: 2, 0xFC: 2}.get(s036[mfl_inp], 0) if mfl_inp >= 0 else 0
+        keycode = (s057[mfl_slot] or s057[0] or 0x19) if mfl_inp >= 0 else (s057[0] or s057[1] or 0x19)
+
+        mfl2_inp = mfl_inps[1] if len(mfl_inps) >= 2 else -1
+        mfl2_slot = {0xFD: 0, 0xFE: 1, 0xFB: 2, 0xFC: 2}.get(s036[mfl2_inp], 1) if mfl2_inp >= 0 else 1
+        sec_keycode = s057[mfl2_slot] if mfl2_inp >= 0 else 0
+        sec_ring = self._read_switch_ring(s040[mfl2_inp]) if (mfl2_inp >= 0 and sec_keycode) else []
+
+        needs_repair = False
+        if mfl_inps:
+            for i in mfl_inps:
+                slot_i = {0xFD: 0, 0xFE: 1, 0xFB: 2, 0xFC: 2}.get(s036[i], 0)
+                if (s038[i] & 0x02) or s039[i] > 0x03 or s058[slot_i] != 0x00:
+                    needs_repair = True
+            if len(mfl_inps) == 1 and s036[mfl_inps[0]] != 0xFD:
+                needs_repair = True
+        if not any(s036[i] and (s038[i] & 0x02) for i in range(5) if i not in mfl_inps) and (
+            self.sec_bytes(18)[0] > 2 or self.sec_bytes(19)[0] > 20
+        ):
+            needs_repair = True
+
         normal_led_off = (s037[console_inps[0]] != 0x02) if console_inps else True
 
         return FpaButtonConfig(
             mode=mode,
             mfl_keycode=keycode,
-            mfl_long_press=long_press,
-            console_ring=self._read_switch_ring(con_sw),
+            console_ring=con_ring,
             mfl_ring=self._read_switch_ring(mfl_sw) if mfl_inp >= 0 else [],
             normal_led_off=normal_led_off,
             led_pwm=self.buf[FPA_SEC_OFFS[11]],
@@ -1524,6 +1578,9 @@ class FpaDataset:
             personalization_pso=bool(self.buf[FPA_SEC_OFFS[13]] & 0x04),
             has_4motion_rotary=(0x04 in s036 or _VEHICLE_MODE_BUTTON in s036),
             vehicle_mode_button=_VEHICLE_MODE_BUTTON in s036,
+            mfl_second_keycode=sec_keycode,
+            mfl_second_ring=sec_ring,
+            needs_mfl_repair=needs_repair,
         )
 
     def configure_buttons(
@@ -1531,9 +1588,10 @@ class FpaDataset:
         *,
         mode: str,
         mfl_keycode: int = 0x19,
-        mfl_long_press: bool = False,
         console_ring: list[int] | None = None,
         mfl_ring: list[int] | None = None,
+        mfl_second_keycode: int = 0,
+        mfl_second_ring: list[int] | None = None,
         normal_led_off: bool = True,
         led_pwm: int | None = None,
         mib_popup: bool | None = None,
@@ -1541,7 +1599,7 @@ class FpaDataset:
         decouple_dsg_lever: bool | None = None,
         personalization_pso: bool | None = None,
     ) -> None:
-        """Configure Console `MODE`, Steering-Wheel `MFL` (`0xFD`), or BOTH simultaneously while preserving `4Motion`."""
+        """Configure Console `MODE`, Steering-Wheel `MFL` (`0xFD` + optional `0xFE`), or BOTH while preserving `4Motion`."""
         if mode not in ("none", "console", "mfl", "both"):
             raise ValueError(f"Unsupported button mode: {mode}")
         if self.empty:
@@ -1559,7 +1617,7 @@ class FpaDataset:
         s057 = self.sec_bytes(57)
         s058 = self.sec_bytes(58)
 
-        # Only ContiTool's own inputs (console 0x01, wheel 0xFD/FE/FC) and their switches are rebuilt. The car's
+        # Only ContiTool's own inputs (console 0x01, wheel 0xFD/FE/FB/FC) and their switches are rebuilt. The car's
         # own — the 4Motion rotary (0x04), a MODE button with on-road and off-road rings (0x05), anything else —
         # stay exactly as they are, rings included: wiping a 0x05 button killed MODE and the 4Motion modes.
         own_inputs = set(self._own_inputs())
@@ -1568,19 +1626,45 @@ class FpaDataset:
         vehicle_mode_button = _VEHICLE_MODE_BUTTON in s036
         free_inputs = [i for i in range(5) if i not in rotary_inputs]
         free_switches = [sw for sw in range(4) if sw not in rotary_switches]
-        need = (mode in ("console", "both") and not vehicle_mode_button) + (mode in ("mfl", "both"))
-        if need > min(len(free_inputs), len(free_switches)):  # checked before anything is written
+
+        s028 = self.sec_bytes(28)
+        offroad_sw = rotary_switches - self._onroad_menu_switches()
+        theirs = {slot for sw in offroad_sw for slot in self._read_switch_ring(sw) if 1 <= slot <= 12}
+        def_ring = [s for s in (5, 1, 2, 3, 6, 7, 4, 8, 9) if 1 <= s028[s] <= 0x13 and s not in theirs][:8] or [2]
+        c_ring = [int(x) & 0xFF for x in console_ring if int(x) > 0][:8] if console_ring else def_ring
+        m_ring = [int(x) & 0xFF for x in mfl_ring if int(x) > 0][:8] if mfl_ring else c_ring
+        sec_kc = (mfl_second_keycode & 0xFF) if (mode in ("mfl", "both") and mfl_second_keycode) else 0
+        sec_ring = [int(x) & 0xFF for x in (mfl_second_ring or []) if int(x) > 0][:8] if sec_kc else []
+
+        want_con = (mode in ("console", "both")) and not vehicle_mode_button
+        want_mfl1 = mode in ("mfl", "both")
+        want_mfl2 = bool(sec_kc and sec_ring)
+
+        # When a 2nd MFL keycode (0xFE, e.g. 0x71 on Touch R wheel) is requested and switches are tight,
+        # 0xFD shares the console / 0xE8 on-road switch when their rings match — exact PO00 / PF00 factory layout.
+        share_mfl1_with_con = want_mfl2 and want_con and m_ring == c_ring and (int(want_con) + 2 > len(free_switches))
+        shared_onroad_sw = (
+            next((sw for sw in sorted(self._onroad_menu_switches()) if self._read_switch_ring(sw) == m_ring), None)
+            if (want_mfl2 and not want_con and 2 > len(free_switches))
+            else None
+        )
+        need_in = int(want_con) + int(want_mfl1) + int(want_mfl2)
+        need_sw = (
+            int(want_con)
+            + (0 if ( not want_mfl1 or share_mfl1_with_con or shared_onroad_sw is not None ) else 1)
+            + int(want_mfl2)
+        )
+        if need_in > len(free_inputs) or need_sw > len(free_switches):  # checked before anything is written
             raise ValueError(
-                tr(
-                    "Для кнопки нет свободного входа или переключателя: все заняты органами управления автомобиля. "
-                    "Выберите другой режим кнопок.",
-                    "No free input or switch left for the button: the car's own controls use them all. "
-                    "Choose another button mode.",
-                )
+                tr("core.zdc.no_free_input_switch_left_button_cars")
             )
 
         for i in range(5):
             if i in own_inputs:
+                old_slot = {0xFD: 0, 0xFE: 1, 0xFB: 2, 0xFC: 2}.get(s036[i])
+                if old_slot is not None:
+                    s057[old_slot] = 0x00
+                    s058[old_slot] = 0x00
                 s036[i] = 0x00
                 s037[i] = 0x00
                 s038[i] = 0x00
@@ -1593,17 +1677,20 @@ class FpaDataset:
                 s044[sw] = 0x0000
                 s045[sw] = 0x00
                 self._write_switch_ring(sw, [])
-        s057[0], s058[0] = 0x00, 0x00
         self.set_sec_bytes(36, s036)
-        self.set_sec_bytes(40, s040)  # the default ring below must see the freed switches as free
-
-        def_ring = self.default_cycle_ring()
-        c_ring = console_ring if console_ring else def_ring
-        m_ring = mfl_ring if mfl_ring else c_ring
+        self.set_sec_bytes(40, s040)
 
         rotary_inputs = {i for i in rotary_inputs if s036[i] == 0x04}  # what the console switch type below means
 
-        if mode in ("console", "both") and not vehicle_mode_button:  # the car's own MODE button already is one
+        def _default_s043(ring: list[int]) -> int:
+            if 2 in ring:
+                return 0x02
+            if ring and 1 <= ring[0] <= 12 and s028[ring[0]]:
+                return s028[ring[0]]
+            return 0x02
+
+        con_sw = -1
+        if want_con:  # the car's own MODE button already is one
             con_inp = free_inputs.pop(0)
             con_sw = free_switches.pop(0)
             s036[con_inp] = 0x01
@@ -1612,27 +1699,64 @@ class FpaDataset:
             s039[con_inp] = 0x03
             s040[con_inp] = con_sw
             s042[con_sw] = 0x02 if rotary_inputs else 0x00
-            s043[con_sw] = 0x02
-            s044[con_sw] = 0x0002
+            s043[con_sw] = _default_s043(c_ring)
+            s044[con_sw] = 0x0042 if len(c_ring) == 1 else 0x0002
             s045[con_sw] = 0xFA
             self._write_switch_ring(con_sw, c_ring)
 
-        if mode in ("mfl", "both"):
+        if want_mfl1:
             mfl_inp = free_inputs.pop(0)
-            mfl_sw = free_switches.pop(0)
+            # Firmware 5366..5504 (FUN_bb6f2 -> FUN_c0864 -> FUN_c046a, FUN_b04f2 -> FUN_b4d52):
+            # - 0xFD selects MFL keycode slot 0 (S057[0]); 0xFE selects slot 1 (S057[1]).
+            # - S038 MUST be 0x01 (immediate rising edge): S038 & 0x02 fails on MFL because FUN_c0864 resets held state
+            #   on empty 20 ms MFL_01 queue ticks (r9 == 0) and aborts on Eventcode_1 > 1.
+            # - S039 is Loop mode (0..3; >3 rejected by cmp 3; bh), always 0x03.
+            # - S044 = 0x0042 for 1-profile direct jump (FUN_b4d52 @ 0x000b4dd8, as in PF00/PO00), 0x0002 for >=2 ring.
+            # - S058 is MMI programmable-button gate (0x00 = unconditionally enabled).
+            if share_mfl1_with_con and con_sw >= 0:
+                mfl_sw = con_sw
+            elif shared_onroad_sw is not None:
+                mfl_sw = shared_onroad_sw
+            else:
+                mfl_sw = free_switches.pop(0)
+                s042[mfl_sw] = 0x00
+                s043[mfl_sw] = _default_s043(m_ring)
+                s044[mfl_sw] = 0x0042 if len(m_ring) == 1 else 0x0002
+                has_fa_switch = (mode == "both") or vehicle_mode_button or any(s045[sw] == 0xFA for sw in rotary_switches)
+                s045[mfl_sw] = 0x00 if has_fa_switch else 0xFA
+                self._write_switch_ring(mfl_sw, m_ring)
             s036[mfl_inp] = 0xFD
             s037[mfl_inp] = 0x01
             s038[mfl_inp] = 0x01
-            s039[mfl_inp] = 0x04 if mfl_long_press else 0x03
+            s039[mfl_inp] = 0x03
             s040[mfl_inp] = mfl_sw
-            s042[mfl_sw] = 0x00
-            s043[mfl_sw] = 0x02
-            s044[mfl_sw] = 0x0002
-            # Advertise 0xFA cyclic switch on sw=0 if MFL is the sole switch; keep 0x00 when Console already has 0xFA
-            s045[mfl_sw] = 0xFA if mode == "mfl" and not vehicle_mode_button else 0x00
             s057[0] = mfl_keycode & 0xFF
-            s058[0] = 0x02
-            self._write_switch_ring(mfl_sw, m_ring)
+            s058[0] = 0x00
+
+        if want_mfl2:
+            mfl2_inp = free_inputs.pop(0)
+            mfl2_sw = free_switches.pop(0)
+            s036[mfl2_inp] = 0xFE
+            s037[mfl2_inp] = 0x01
+            s038[mfl2_inp] = 0x01
+            s039[mfl2_inp] = 0x03
+            s040[mfl2_inp] = mfl2_sw
+            s042[mfl2_sw] = 0x00
+            s043[mfl2_sw] = _default_s043(sec_ring)
+            s044[mfl2_sw] = 0x0042 if len(sec_ring) == 1 else 0x0002
+            s045[mfl2_sw] = 0x00
+            s057[1] = sec_kc
+            s058[1] = 0x00
+            self._write_switch_ring(mfl2_sw, sec_ring)
+
+        # Heal S018 / S019 back to stock (0x01 / 0x14) if previously altered by broken timed-hold experiments
+        s018 = self.sec_bytes(18)
+        s019 = self.sec_bytes(19)
+        if not any(s036[i] and (s038[i] & 0x02) for i in range(5)) and (s018[0] > 2 or s019[0] > 20):
+            s018[0] = 0x01
+            s019[0] = 0x14
+            self.set_sec_bytes(18, s018)
+            self.set_sec_bytes(19, s019)
 
         self.set_sec_bytes(36, s036)
         self.set_sec_bytes(37, s037)
@@ -1669,10 +1793,10 @@ class FpaDataset:
 
 
 FPA_PRESET_CATALOG: tuple[tuple[str, str, str], ...] = (
-    ("fwd", "Передний привод — обычная подвеска (Normal, Sport, Eco, Individual)", "Front-wheel drive — standard suspension (Normal, Sport, Eco, Individual)"),
-    ("fwd_dcc", "Передний привод + адаптивная подвеска DCC (с режимом Comfort)", "Front-wheel drive + adaptive DCC (includes Comfort)"),
-    ("awd", "Полный привод 4Motion — обычная подвеска (+ Offroad и Snow)", "4Motion AWD — standard suspension (+ Offroad & Snow)"),
-    ("awd_dcc", "Полный привод 4Motion + адаптивная подвеска DCC (максимальный набор)", "4Motion AWD + adaptive DCC (full profile set)"),
+    ("fwd", *source_pair("labels.core.zdc.front_wheel_drive_standard_suspension_normal_sport")),
+    ("fwd_dcc", *source_pair("labels.core.zdc.front_wheel_drive_adaptive_dcc_includes_comfort")),
+    ("awd", *source_pair("labels.core.zdc.4motion_awd_standard_suspension_offroad_snow")),
+    ("awd_dcc", *source_pair("labels.core.zdc.4motion_awd_adaptive_dcc_full_profile_set")),
 )
 
 
@@ -1727,8 +1851,10 @@ def apply_fpa_dataset(
     active_names = [s.name for s in fpa.slots() if s.selectable]
     reporter.info(
         tr(
-            f"Записан датасет FPA [{fpa.schema_tag}] (CRC-32=0x{crc_val:08X}, профилей: {len(active_names)})",
-            f"Updated FPA dataset [{fpa.schema_tag}] (CRC-32=0x{crc_val:08X}, profiles: {len(active_names)})",
+            "core.zdc.updated_fpa_dataset_schema_tag_crc_32",
+            schema_tag=fpa.schema_tag,
+            crc_val=f'{crc_val:08X}',
+            active_names_count=len(active_names),
         )
     )
     return bytes(out)
@@ -1769,7 +1895,7 @@ class PacoParticipantInfo:
 
     @property
     def sg_name(self) -> str:
-        return self.sg_name_en if get_lang() == "en" else self.sg_name_ru
+        return localized(self.sg_name_ru, self.sg_name_en)
 
 
 @dataclasses.dataclass
@@ -1823,30 +1949,36 @@ def analyze_gateway_coding_consistency(
                 if c_en and not blk.crc_ok:
                     warnings.append(
                         tr(
-                            f"Byte {b_idx} Bit {bit_idx} ({label}) включён в 0x0600, но блок ZDC #{zidx} пуст -> ошибка B200500!",
-                            f"Byte {b_idx} Bit {bit_idx} ({label}) is set in 0x0600 while ZDC #{zidx} is empty -> DTC B200500!",
+                            "core.zdc.byte_b_idx_bit_bit_idx_label",
+                            b_idx=b_idx,
+                            bit_idx=bit_idx,
+                            label=label,
+                            zidx=zidx,
                         )
                     )
                 elif present and not c_en:
                     warnings.append(
-                        tr(
-                            f"Датасет FPA активен в ZDC #4, но Byte {b_idx} Bit {bit_idx} выключен в кодировке 0x0600 -> профили FPA не запустятся!",
-                            f"Active FPA dataset in ZDC #4, but Byte {b_idx} Bit {bit_idx} is off in 0x0600 coding -> FPA will stay inactive!",
-                        )
+                        tr("core.zdc.active_fpa_dataset_zdc_4_but_byte", b_idx=b_idx, bit_idx=bit_idx)
                     )
             else:
                 if c_en and not blk.crc_ok:
                     warnings.append(
                         tr(
-                            f"Byte {b_idx} Bit {bit_idx} ({label}) включён в 0x0600, но блок ZDC #{zidx} пуст -> ошибка B200500!",
-                            f"Byte {b_idx} Bit {bit_idx} ({label}) is set in 0x0600 while ZDC #{zidx} is empty -> DTC B200500!",
+                            "core.zdc.byte_b_idx_bit_bit_idx_label",
+                            b_idx=b_idx,
+                            bit_idx=bit_idx,
+                            label=label,
+                            zidx=zidx,
                         )
                     )
                 elif blk.crc_ok and not c_en and zidx in (1, 2, 6):
                     warnings.append(
                         tr(
-                            f"Блок ZDC #{zidx} ({label}) записан, но Byte {b_idx} Bit {bit_idx} выключен в кодировке 0x0600.",
-                            f"ZDC #{zidx} ({label}) is present, but Byte {b_idx} Bit {bit_idx} is disabled in 0x0600 coding.",
+                            "core.zdc.zdc_zidx_label_present_but_byte_b",
+                            zidx=zidx,
+                            label=label,
+                            b_idx=b_idx,
+                            bit_idx=bit_idx,
                         )
                     )
 
@@ -1859,7 +1991,7 @@ def analyze_gateway_coding_consistency(
             sg = s076[i]
             if sg == 0:
                 continue
-            ru, en = FPA_SG_CATALOG.get(sg, (f"Блок 0x{sg:02X}", f"ECU 0x{sg:02X}"))
+            ru, en = FPA_SG_CATALOG.get(sg, source_pair("common.ecu_code", code=f"{sg:02X}"))
             pbit = s079[i]
             if 1 <= pbit <= 32:
                 # 1-based PaCo bit mapped across DID 0x0600 Bytes 9..12 (big-endian u32: firmware bswap32 @ 0x65E30)
@@ -1928,7 +2060,7 @@ def sync_gateway_coding_for_zdc(df: bytes, coding30: bytes, blocks: Iterable[int
     byte 8 bit 0); a dataset written with its bit clear is never used — confirmed on the bench 2026-11-09: an
     active FPA dataset with byte 8 bit 0 clear stayed unused, setting the bit made the gateway accept it."""
     if len(coding30) != 30:
-        raise ValueError(tr(f"Кодировка 0x0600 должна быть ровно 30 байт, получено {len(coding30)} Б", f"Gateway coding 0x0600 must be 30 bytes, got {len(coding30)} B"))
+        raise ValueError(tr("core.zdc.gateway_coding_0x0600_must_be_30_bytes", coding30_count=len(coding30)))
     ds = analyze_dflash_datasets(df)
     by_idx = {b.idx: b for b in ds.blocks}
     fpa = FpaDataset.from_dflash(df)
@@ -1999,7 +2131,7 @@ class BemSlotInfo:
 
     @property
     def matched_label(self) -> str:
-        return self.matched_label_en if get_lang() == "en" else self.matched_label_ru
+        return localized(self.matched_label_ru, self.matched_label_en)
 
 
 @dataclasses.dataclass
@@ -2027,8 +2159,8 @@ def parse_bem_block(df: bytes) -> BemDataset:
     slots: list[BemSlotInfo] = []
     for sidx in range(9):
         cls_id, sup_id = struct.unpack_from("BB", buf, 0x0004 + sidx * 2)
-        sup_ru, sup_en = BEM_SUPPLIER_NAMES.get(sup_id, (f"Поставщик 0x{sup_id:02X}", f"Supplier 0x{sup_id:02X}"))
-        sup_name = sup_en if get_lang() == "en" else sup_ru
+        supplier = BEM_SUPPLIER_NAMES.get(sup_id)
+        sup_name = localized(*supplier) if supplier else tr("common.supplier_code", code=f"{sup_id:02X}")
         rec = buf[0x0018 + sidx * 332 : 0x0018 + (sidx + 1) * 332]
         if all(b == 0xFF for b in rec):
             slots.append(BemSlotInfo(slot_idx=sidx, empty=True, class_id=cls_id, supplier_id=sup_id, supplier_name=sup_name))
@@ -2090,7 +2222,7 @@ def inject_bem_preset(
     key = "BEM_0101" if variant == "0101" else "BEM_2222"
     out = bytearray(df)
     out[0x2440:0x3040] = get_zdc_template_bytes(key)
-    reporter.info(tr(f"Записан заводской пресет генераторов BEM '{variant}' (ZDC #6 @ 0x2440)", f"Injected stock BEM alternator preset '{variant}' (ZDC #6 @ 0x2440)"))
+    reporter.info(tr("core.zdc.injected_stock_bem_alternator_preset_variant_zdc", variant=variant))
     return bytes(out)
 
 
@@ -2123,8 +2255,7 @@ def replace_bem_slot_from_rom(
         empty_cls = 0x1F if schema == "0101" else 0x31
         buf[desc_off : desc_off + 2] = bytes([empty_cls, 0x07])
         buf[rec_off : rec_off + 332] = b"\xff" * 332
-        msg_ru = f"Слот генератора #{slot_idx} в ZDC #6 очищен"
-        msg_en = f"Cleared BEM alternator slot #{slot_idx} in ZDC #6"
+        message = tr("core.zdc.cleared_bem_alternator_slot_slot_idx_zdc", slot_idx=slot_idx)
     else:
         if not (0 <= rom_idx < 21):
             raise ValueError(f"ROM BEM index must be 0..20, got {rom_idx}")
@@ -2134,13 +2265,18 @@ def replace_bem_slot_from_rom(
         rec_be = rom_le_to_zdc6_record_be(get_rom_bem_records()[rom_idx], schema_ver=schema)
         buf[desc_off : desc_off + 2] = bytes([cls, sup])
         buf[rec_off : rec_off + 332] = rec_be
-        msg_ru = f"Слот BEM #{slot_idx} обновлён -> {cat[7]} (кл. 0x{cls:02X}, пост. 0x{sup:02X})"
-        msg_en = f"Updated BEM slot #{slot_idx} -> {cat[8]} (class 0x{cls:02X}, sup 0x{sup:02X})"
+        message = tr(
+            "core.zdc.updated_bem_slot_slot_idx_cat_class",
+            slot_idx=slot_idx,
+            cat=localized(cat[7], cat[8]),
+            value=f'{cls:02X}',
+            sup=f'{sup:02X}',
+        )
 
     sealed = seal_zdc_block_crc(buf, uds_len=3072)
     out = bytearray(df)
     out[0x2440:0x3040] = sealed
-    reporter.info(tr(msg_ru, msg_en))
+    reporter.info(message)
     return bytes(out)
 
 
@@ -2157,7 +2293,6 @@ class ZdcAutoParamConfig:
     fpa_preset: str = "surgical"         # "surgical" | "fwd" | "fwd_dcc" | "awd" | "awd_dcc"
     button_mode: str = "keep"            # "keep" | "console" | "both" | "mfl"
     mfl_keycode: int = 0x19
-    mfl_long_press: bool = False
     kl15_persist_profiles: bool = False
     kl15_persist_powertrain: bool = False
 
@@ -2232,9 +2367,10 @@ def parameterize_dflash_for_fecs(
                     fpa.configure_buttons(
                         mode=btn_cur.mode,
                         mfl_keycode=btn_cur.mfl_keycode,
-                        mfl_long_press=btn_cur.mfl_long_press,
                         console_ring=new_ring,
                         mfl_ring=new_ring,
+                        mfl_second_keycode=btn_cur.mfl_second_keycode,
+                        mfl_second_ring=btn_cur.mfl_second_ring,
                         normal_led_off=btn_cur.normal_led_off,
                     )
             if eff_btn_mode != "keep":
@@ -2242,7 +2378,6 @@ def parameterize_dflash_for_fecs(
                 fpa.configure_buttons(
                     mode=eff_btn_mode,
                     mfl_keycode=cfg.mfl_keycode,
-                    mfl_long_press=cfg.mfl_long_press,
                     console_ring=ring,
                     mfl_ring=ring,
                 )
@@ -2255,12 +2390,12 @@ def parameterize_dflash_for_fecs(
 
             out = apply_fpa_dataset(out, fpa, reporter=reporter)
             actions_done.append(f"ZDC #4 (FPA {fpa.schema_tag})")
-        elif need_gra and cur_fpa.empty:
-            # GRA only on a completely empty ZDC #4 -> inject passive JC00 base
+        elif need_gra and (cur_fpa.empty or not cur_fpa.crc_ok):
+            # GRA only on an empty or corrupt ZDC #4 -> inject passive JC00 base
             out_arr = bytearray(out)
             out_arr[0x1340:0x2440] = get_zdc_template_bytes("FPA_JC00_BASE")
             out = bytes(out_arr)
-            reporter.info(tr("Записан базовый датасет шлюза JC00 (ZDC #4) для поддержки GRA", "Injected base JC00 gateway dataset (ZDC #4) for GRA support"))
+            reporter.info(tr("core.zdc.injected_base_jc00_gateway_dataset_zdc_4"))
             actions_done.append("ZDC #4 (JC00 Base)")
 
     # 3. Ensure ZDC Passport (`0x0000..0x007F`) is valid if we wrote any ZDC block
@@ -2321,6 +2456,7 @@ __all__ = [
     "inject_ssa_preset",
     "parameterize_dflash_for_fecs",
     "parse_bem_block",
+    "parse_cflash_zdc_upload_map",
     "parse_mke_block",
     "parse_ssa_block",
     "parse_odis_zdc_file",
@@ -2334,4 +2470,5 @@ __all__ = [
     "sync_gateway_coding_for_zdc",
     "zdc6_record_be_to_rom_le",
     "zdc_crc32_le",
+    "zdc_ver_ok",
 ]

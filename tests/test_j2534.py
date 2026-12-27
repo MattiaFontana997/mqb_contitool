@@ -8,7 +8,9 @@ import can
 import pytest
 
 from contitool.can import can_identify
-from contitool.can.j2534 import CAN_29BIT_ID, CAN_ID_BOTH, TX_INDICATION, J2534Bus, PassThruMsg, dll_bits
+from contitool.can.j2534 import (
+    CAN_29BIT_ID, CAN_ID_BOTH, ERR_BUFFER_EMPTY, ERR_TIMEOUT, TX_INDICATION, J2534Bus, PassThruMsg, dll_bits,
+)
 from contitool.i18n import set_lang
 from test_identify import FakeGateway
 
@@ -96,6 +98,264 @@ def test_failed_open_reports_the_driver_error() -> None:
     dll.PassThruOpen = lambda *_a: 0x08  # ERR_DEVICE_NOT_CONNECTED
     with pytest.raises(can.CanOperationError, match="PassThruOpen: J2534 error 0x08"):
         J2534Bus("fake.dll", dll=dll)
+
+
+@pytest.mark.parametrize("rc", [ERR_TIMEOUT, ERR_BUFFER_EMPTY])
+@pytest.mark.parametrize("fn", ["PassThruOpen", "PassThruConnect", "PassThruStartMsgFilter"])
+def test_read_status_during_adapter_setup_is_a_driver_error(fn: str, rc: int) -> None:
+    dll = FakePassThru(FakeGateway())
+    setattr(dll, fn, lambda *_a: rc)
+    with pytest.raises(can.CanOperationError, match=fn) as err:
+        J2534Bus("fake.dll", dll=dll)
+    assert err.value.error_code == rc
+    assert dll.closed == (fn != "PassThruOpen")
+
+
+@pytest.mark.parametrize("empty_rc", [ERR_BUFFER_EMPTY, ERR_TIMEOUT])
+def test_partial_read_and_empty_read_with_unchanged_count(empty_rc: int) -> None:
+    class PartialRead(FakePassThru):
+        def PassThruReadMsgs(self, chan, buf, n, timeout) -> int:
+            if not self.rx:
+                # Some DLLs leave both the old messages and the requested count untouched.
+                return empty_rc
+            assert n._obj.value > len(self.rx)
+            super().PassThruReadMsgs(chan, buf, n, timeout)
+            return ERR_TIMEOUT
+
+    dll = PartialRead(FakeGateway())
+    for data in (b"\x01", b"\x02"):
+        frame = PassThruMsg(5, 0, 0, 0, 5)
+        frame.Data[:5] = list((0x77A).to_bytes(4, "big") + data)
+        dll.rx.append(frame)
+    with J2534Bus("fake.dll", dll=dll) as bus:
+        assert [bytes(bus.recv(timeout=0).data) for _ in range(2)] == [b"\x01", b"\x02"]
+        assert bus.recv(timeout=0) is None
+
+
+@pytest.mark.parametrize("empty_rc", [ERR_BUFFER_EMPTY, ERR_TIMEOUT])
+def test_iso15765_empty_read_cannot_replay_last_reply(empty_rc: int) -> None:
+    class EmptyRead(FakePassThru):
+        polls = 0
+
+        def PassThruReadMsgs(self, chan, buf, n, timeout) -> int:
+            self.polls += 1
+            if self.polls == 1:  # Stale reply consumed during the pre-request drain.
+                frame = buf._obj[0]
+                frame.DataSize = 8
+                frame.Data[:8] = [0, 0, 7, 0x7A, 0x62, 0xF1, 0x87, 0]
+                n._obj.value = 1
+                return 0
+            if timeout and self.polls >= 4:
+                buf._obj[0].Data[7] = 1
+                n._obj.value = 1
+                return 0
+            return empty_rc  # pNumMsgs unchanged, no new data.
+
+        def PassThruWriteMsgs(self, *args) -> int:
+            return 0
+
+    dll = EmptyRead(FakeGateway())
+    with J2534Bus("fake.dll", dll=dll) as bus:
+        bus._uds_chan = 9
+        assert bus.request_uds(b"\x22\xf1\x87") == b"\x62\xf1\x87\x01"
+        assert dll.polls == 4
+
+
+@pytest.mark.parametrize("rc", [ERR_TIMEOUT, ERR_BUFFER_EMPTY])
+@pytest.mark.parametrize("size", [1, 4])
+def test_write_failure_neither_counts_as_success_nor_replays_a_partial_batch(rc: int, size: int) -> None:
+    writes = []
+
+    class FailedWrite(FakePassThru):
+        def PassThruWriteMsgs(self, chan, msg, n, timeout) -> int:
+            writes.append(n._obj.value)
+            n._obj.value = 1  # Unchanged on a single write, ambiguous partial delivery on a batch.
+            return rc
+
+    frame = can.Message(arbitration_id=0x710, data=b"\x03\x22\xf1\x87", is_extended_id=False)
+    with J2534Bus("fake.dll", dll=FailedWrite(FakeGateway())) as bus:
+        with pytest.raises(can.CanOperationError, match="PassThruWriteMsgs") as err:
+            bus.send_batch([frame] * size)
+        assert err.value.error_code == rc
+        assert writes == [size]
+
+
+def test_driver_cannot_claim_more_than_requested() -> None:
+    class InvalidCount(FakePassThru):
+        def PassThruReadMsgs(self, chan, buf, n, timeout) -> int:
+            n._obj.value += 1
+            return 0
+
+        PassThruWriteMsgs = PassThruReadMsgs
+
+    with J2534Bus("fake.dll", dll=InvalidCount(FakeGateway())) as bus:
+        with pytest.raises(can.CanOperationError, match="PassThruReadMsgs"):
+            bus.recv(timeout=0)
+        with pytest.raises(can.CanOperationError, match="PassThruWriteMsgs"):
+            bus.send_batch([can.Message()] * 2)
+
+
+@pytest.mark.parametrize("rc", [0x07, 0x08, ERR_TIMEOUT, ERR_BUFFER_EMPTY, 0x11, 0x12, 0xFE])
+def test_uncertain_iso15765_write_survives_cleanup_errors_without_raw_replay(rc: int) -> None:
+    from contitool.can import J533CanLink
+    from contitool.can.j2534 import PROTOCOL_ISO15765
+
+    writes = []
+
+    class FailedIsoWrite(FakePassThru):
+        def PassThruConnect(self, dev, proto, flags, baud, chan) -> int:
+            if proto == PROTOCOL_ISO15765:
+                chan._obj.value = 9
+                return 0
+            if writes:
+                return 0x08  # Adapter lost when restoring raw CAN.
+            return super().PassThruConnect(dev, proto, flags, baud, chan)
+
+        def PassThruStartMsgFilter(self, chan, *args) -> int:
+            return 0 if chan == 9 else super().PassThruStartMsgFilter(chan, *args)
+
+        def PassThruWriteMsgs(self, chan, msg, n, timeout) -> int:
+            writes.append(chan)
+            if len(writes) == 1:  # Answer the initial TesterPresent probe.
+                frame = PassThruMsg(PROTOCOL_ISO15765, 0, 0, 0, 6)
+                frame.Data[:6] = [0, 0, 7, 0x7A, 0x7E, 0]
+                self.rx.append(frame)
+                return 0
+            return rc
+
+        def PassThruDisconnect(self, chan) -> int:
+            if chan == 9:
+                raise OSError("adapter disconnected")
+            return 0
+
+    with J2534Bus("fake.dll", dll=FailedIsoWrite(FakeGateway())) as bus, J533CanLink("x", bus=bus) as link:
+        with pytest.raises(can.CanOperationError, match="PassThruWriteMsgs") as err, link.uds_session() as active:
+            assert active
+            link.request_uds(b"\x22\xf1\x87", 0x62, timeout=0.05)
+        assert err.value.error_code == rc
+        assert writes == [9, 9]
+        assert bus._uds_chan == bus._chan.value == 0
+
+
+@pytest.mark.parametrize("rc", [0x01, 0x06, 0x0A, 0x15, 0x17])
+def test_explicit_driver_rejection_does_not_disable_fallback(rc: int) -> None:
+    dll = FakePassThru(FakeGateway())
+    dll.PassThruWriteMsgs = lambda *_a: rc
+    with J2534Bus("fake.dll", dll=dll) as bus:
+        bus._uds_chan = 9
+        with pytest.raises(can.CanOperationError, match="PassThruWriteMsgs") as err:
+            bus.request_uds(b"\x22\xf1\x87")
+        assert err.value.error_code == rc
+        assert not getattr(err.value, "delivery_uncertain", False)
+
+
+def test_iso15765_oversized_request_fails_before_driver_io() -> None:
+    dll = FakePassThru(FakeGateway())
+    dll.PassThruReadMsgs = dll.PassThruWriteMsgs = lambda *_a: pytest.fail("unexpected I/O")
+    with J2534Bus("fake.dll", dll=dll) as bus:
+        bus._uds_chan = 9
+        with pytest.raises(ValueError, match="4095"):
+            bus.request_uds(bytes(4096))
+
+
+@pytest.mark.parametrize("data_size", [4100, 4129])
+def test_iso15765_invalid_response_length_cannot_be_truncated_to_success(data_size: int) -> None:
+    from contitool.can.j2534 import PROTOCOL_ISO15765
+
+    class OversizedReply(FakePassThru):
+        def PassThruWriteMsgs(self, chan, msg, n, timeout) -> int:
+            frame = PassThruMsg(PROTOCOL_ISO15765, 0, 0, 0, data_size)
+            frame.Data[:7] = b"\x00\x00\x07\x7a\x62\xf1\x87"
+            self.rx.append(frame)
+            return 0
+
+    with J2534Bus("fake.dll", dll=OversizedReply(FakeGateway())) as bus:
+        bus._uds_chan = 9
+        with pytest.raises(RuntimeError, match="4095"):
+            bus.request_uds(b"\x22\xf1\x87")
+
+
+@pytest.mark.parametrize(
+    ("start_id", "response_at", "expected_end", "pending"),
+    [(0x77A, 3.0, 3.0, False), (0x77E, 3.0, 2.5, False), (0x77A, 7.0, 6.0, False), (0x77A, 7.0, 6.0, True)],
+)
+def test_iso15765_response_start_observes_rx_id_and_request_deadline(
+    monkeypatch, start_id: int, response_at: float, expected_end: float, pending: bool,
+) -> None:
+    from types import SimpleNamespace
+
+    from contitool.can import J533CanLink, j2534
+
+    payload = b"\x62\xf1\x87" + bytes(4092)
+    first = (0, b"\x7f\x22\x78") if pending else (j2534.START_OF_MESSAGE, b"")
+    events = [(0.05, start_id, *first), (response_at, 0x77A, 0, payload)]
+    clock = 0.0
+    writes = []
+    monkeypatch.setattr(j2534, "time", SimpleNamespace(monotonic=lambda: clock, time=lambda: clock))
+
+    class DelayedResponse(FakePassThru):
+        def PassThruWriteMsgs(self, chan, msg, n, timeout) -> int:
+            writes.append(chan)
+            assert writes == [9], "replayed a request while the driver was assembling its response"
+            return 0
+
+        def PassThruReadMsgs(self, chan, buf, n, timeout) -> int:
+            nonlocal clock
+            end = clock + timeout / 1000
+            if not events or events[0][0] > end:
+                clock = end
+                return ERR_BUFFER_EMPTY
+            clock, rx_id, status, data = events.pop(0)
+            raw = rx_id.to_bytes(4, "big") + data
+            msg = buf._obj[0]
+            msg.ProtocolID, msg.RxStatus, msg.DataSize = j2534.PROTOCOL_ISO15765, status, len(raw)
+            msg.Data[: len(raw)] = raw
+            n._obj.value = 1
+            return 0
+
+    with J2534Bus("fake.dll", dll=DelayedResponse(FakeGateway())) as bus, J533CanLink("x", bus=bus) as link:
+        bus._uds_chan = 9
+        with link.uds_session():
+            if start_id != 0x77A:
+                with pytest.raises(TimeoutError):
+                    bus.request_uds(b"\x22\xf1\x87", timeout=6.0)
+            elif response_at > 6.0:
+                with pytest.raises(TimeoutError):
+                    link.request_uds(b"\x22\xf1\x87", timeout=6.0)
+            else:
+                assert link.request_uds(b"\x22\xf1\x87", timeout=6.0) == payload
+        assert clock == pytest.approx(expected_end, abs=0.001)
+        assert writes == [9]
+
+
+@pytest.mark.parametrize("rc", [0x07, 0x08, 0x12])
+@pytest.mark.parametrize("pending", [True, False])
+def test_receive_error_after_response_start_preserves_driver_error_without_replay(rc: int, pending: bool) -> None:
+    from contitool.can import J533CanLink, j2534
+
+    writes = []
+
+    class InterruptedResponse(FakePassThru):
+        def PassThruWriteMsgs(self, chan, msg, n, timeout) -> int:
+            writes.append(chan)
+            assert writes == [9]
+            flags = 0 if pending else j2534.START_OF_MESSAGE
+            raw = b"\x00\x00\x07\x7a" + (b"\x7f\x22\x78" if pending else b"")
+            frame = PassThruMsg(j2534.PROTOCOL_ISO15765, flags, 0, 0, len(raw))
+            frame.Data[: len(raw)] = raw
+            self.rx.append(frame)
+            return 0
+
+        def PassThruReadMsgs(self, chan, buf, n, timeout) -> int:
+            if chan == 9 and writes and not self.rx:
+                return rc
+            return super().PassThruReadMsgs(chan, buf, n, timeout)
+
+    with J2534Bus("fake.dll", dll=InterruptedResponse(FakeGateway())) as bus, J533CanLink("x", bus=bus) as link:
+        bus._uds_chan = 9
+        with link.uds_session(), pytest.raises(can.CanOperationError, match="PassThruReadMsgs") as err:
+            link.request_uds(b"\x22\xf1\x87", timeout=1.0)
+        assert err.value.error_code == rc and writes == [9]
 
 
 def test_dll_bitness_comes_from_the_pe_header(tmp_path) -> None:
@@ -371,3 +631,78 @@ def test_j2534_buffer_overflow_clears_rx_and_steps_down_read_burst(monkeypatch, 
     assert seen_sizes[1:] == [4096] * 16  # stepped down to 4 KB after 0x12
     assert (7, IOCTL_CLEAR_RX_BUFFER) in dll.ioctls
     bus.shutdown()
+
+
+def test_j2534_request_uds_reads_one_pdu_and_nested_uds_session_checks_ids() -> None:
+    from contitool.can import J533CanLink
+    from contitool.can.j2534 import PROTOCOL_ISO15765
+
+    class CheckingIsoTpPassThru(FakePassThru):
+        def __init__(self) -> None:
+            super().__init__(FakeGateway())
+            self.iso_rx: list[PassThruMsg] = []
+            self.iso_read_counts: list[int] = []
+            self.disconnected: list[int] = []
+            self.fail_raw_filter = False
+
+        def PassThruConnect(self, _dev, proto, flags, baud, chan) -> int:  # noqa: N802
+            if proto == PROTOCOL_ISO15765:
+                chan._obj.value = 9
+                return 0
+            return super().PassThruConnect(_dev, proto, flags, baud, chan)
+
+        def PassThruDisconnect(self, chan) -> int:  # noqa: N802
+            self.disconnected.append(chan)
+            return super().PassThruDisconnect(chan)
+
+        def PassThruStartMsgFilter(self, chan, ftype, mask, pattern, flow, fid) -> int:  # noqa: N802
+            if chan == 9:
+                return 0
+            if self.fail_raw_filter:
+                return 0x08
+            return super().PassThruStartMsgFilter(chan, ftype, mask, pattern, flow, fid)
+
+        def PassThruWriteMsgs(self, chan, msg, n, _timeout) -> int:  # noqa: N802
+            if chan != 9:
+                return super().PassThruWriteMsgs(chan, msg, n, _timeout)
+            m = msg._obj
+            req = bytes(m.Data[: m.DataSize])[4:]
+            resp = b"\x7e\x00" if req == b"\x3e\x00" else b"\x50\x03\x00\x32\x01\xf4"
+            raw = (0x77A).to_bytes(4, "big") + resp
+            out = PassThruMsg(PROTOCOL_ISO15765, 0, 0, 0, len(raw))
+            out.Data[: len(raw)] = list(raw)
+            self.iso_rx.append(out)
+            return 0
+
+        def PassThruReadMsgs(self, chan, buf, n, timeout) -> int:  # noqa: N802
+            if chan != 9:
+                return super().PassThruReadMsgs(chan, buf, n, timeout)
+            if timeout > 0:
+                self.iso_read_counts.append(n._obj.value)
+            count = min(n._obj.value, len(self.iso_rx))
+            for i in range(count):
+                ctypes.memmove(ctypes.byref(buf._obj[i]), ctypes.byref(self.iso_rx.pop(0)), ctypes.sizeof(PassThruMsg))
+            n._obj.value = count
+            return 0 if count else 0x10
+
+    dll = CheckingIsoTpPassThru()
+    bus = J2534Bus("fake.dll", dll=dll)
+    with J533CanLink("fake.dll", bus=bus) as link, link.uds_session() as active:
+        assert active is True
+        assert link.request_uds(b"\x10\x03", 0x50, timeout=1.0).startswith(b"\x50\x03")
+        # Same IDs re-entry succeeds; mismatched IDs must yield False and report refusal rather than talking to wrong ECU
+        with bus.uds_session(tx_id=0x710, rx_id=0x77A) as same_ok:
+            assert same_ok is True
+        with bus.uds_session(tx_id=0x714, rx_id=0x77E) as diff_ok:
+            assert diff_ok is False
+        assert "0x710/0x77A" in bus.uds_refusal
+    assert dll.iso_read_counts and all(c == 1 for c in dll.iso_read_counts)
+    bus.shutdown()
+
+    # Partial raw CAN connect must disconnect its channel if PassThruStartMsgFilter fails
+    dll2 = CheckingIsoTpPassThru()
+    dll2.fail_raw_filter = True
+    with pytest.raises(can.CanOperationError, match="PassThruStartMsgFilter"):
+        J2534Bus("fake.dll", dll=dll2)
+    assert 7 in dll2.disconnected
+

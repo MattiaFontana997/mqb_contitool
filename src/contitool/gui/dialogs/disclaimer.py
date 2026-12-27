@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import QSettings
+from PySide6.QtCore import QSettings, Qt
 from PySide6.QtWidgets import QCheckBox, QLabel, QWidget
 
 from contitool import __version__
-from contitool.gui.widgets.page import Callout, Dialog, button, run_dialog
-from contitool.i18n import tr
+from contitool.gui.language import save_ui_lang
+from contitool.gui.widgets.language import LanguageSwitch
+from contitool.gui.widgets.page import Callout, Dialog, button, divider, run_dialog
+from contitool.i18n import subscribe_lang_change, tr
 from contitool.report import ISSUES_PAGE
 
 _SETTING = "disclaimer/accepted_version"
@@ -15,66 +17,68 @@ _SETTING = "disclaimer/accepted_version"
 
 class DisclaimerDialog(Dialog):
     def __init__(self, parent: QWidget | None = None) -> None:
-        super().__init__(parent, tr("Прочитайте перед началом работы", "Read this before you start"), width=720)
+        super().__init__(parent, tr("ui.dialog.disclaimer.read_before_you_start"), width=720)
 
-        risk = Callout("err")
-        risk.label.setText(tr(
-            "<b>ContiTool читает и перезаписывает память шлюза J533 напрямую.</b> Ошибка, обрыв связи или просадка "
-            "питания во время записи могут необратимо вывести блок из строя («кирпич»).",
-            "<b>ContiTool reads and rewrites the memory of the J533 gateway directly.</b> A mistake, a dropped link or a "
-            "power dip during a write can damage the ECU for good (a “brick”).",
-        ))
-        self.body.addWidget(risk)
+        switch = LanguageSwitch()
+        switch.picked.connect(save_ui_lang)
+        self.language = switch
+        self._lang_buttons = switch.buttons
+        self._title_row.addWidget(switch, 0, Qt.AlignmentFlag.AlignVCenter)
 
-        self.body.addWidget(self._text(tr(
-            "<b>Этой программой пользоваться НЕ НУЖНО, если:</b><br>"
-            "• вы не понимаете, зачем она вам «нужна»;<br>"
-            "• вы не умеете работать с ODIS или VCTool;<br>"
-            "• есть ХОТЬ КАКИЕ-ТО, даже малейшие подозрения на неисправность адаптера, проводки или питания;<br>"
-            "• у вас дешёвый китайский адаптер — даже если программа с ним «дружит», безопасным он не считается.",
-            "<b>Do NOT use this program if:</b><br>"
-            "• you do not know why you “need” it;<br>"
-            "• you cannot work with ODIS or VCTool;<br>"
-            "• you have ANY, even the slightest doubt that the adapter, the wiring or the power supply is sound;<br>"
-            "• you have a cheap Chinese adapter — even if the program “gets along” with it, it is not considered safe.",
-        )))
+        self._risk = Callout("err")
+        self.body.addWidget(self._risk)
 
-        self.body.addWidget(self._text(tr(
-            "<b>Почему не в рабочей машине.</b> Работайте со снятым шлюзом на столе и со стабилизированным блоком питания. "
-            "В машине шлюз связывает все блоки между собой: пока он в загрузчике или если запись сорвётся, блоки "
-            "перестают видеть друг друга — машина может не завестись и не поехать, и вы останетесь с ней там, где "
-            "стоите. Кроме того, за время записи напряжение бортсети проседает, а любая просадка или обрыв во время "
-            "записи — прямой путь к кирпичу.",
-            "<b>Why not in a working car.</b> Work with the gateway removed, on a bench, with a regulated power supply. "
-            "In a car the gateway connects all the modules: while it sits in its bootloader, or if a write fails, the "
-            "modules stop seeing each other — the car may not start or drive, and you are stuck wherever it stands. "
-            "Besides, the car's voltage sags during a long write, and any dip or dropout during a write is a straight "
-            "road to a brick.",
-        )))
+        self._testing: Callout | None = None
+        if "-" in __version__:
+            self._testing = Callout("warn")
+            self.body.addWidget(self._testing)
 
-        self.body.addWidget(self._text(tr(
-            "<b>Ответственность.</b> Если вы подключаете программу к автомобилю, вы делаете это на свой страх и риск: "
-            "автор не несёт <b>никакой</b> ответственности за испорченный блок или автомобиль. Писать об этом автору "
-            f'в личные сообщения не нужно — <a href="{ISSUES_PAGE}">создайте Issue на GitHub</a> и ждите ответа.<br>'
-            "Программа бесплатная, не для продажи и предоставляется «как есть», без каких-либо гарантий.",
-            "<b>Liability.</b> If you connect the program to a car, you do it at your own risk: the author takes "
-            "<b>no</b> responsibility whatsoever for a damaged ECU or car. Do not message the author about it — "
-            f'<a href="{ISSUES_PAGE}">open an issue on GitHub</a> and wait for an answer.<br>'
-            "The program is free, not for sale, and provided “as is”, without warranty of any kind.",
-        )))
+        self._lbl_dont = self._text("")
+        self._lbl_bench = self._text("")
+        self._lbl_liability = self._text("")
+        self.body.addWidget(self._lbl_dont)
+        self.body.addWidget(self._lbl_bench)
+        self.body.addWidget(self._lbl_liability)
 
-        self.chk_agree = QCheckBox(tr(
-            "Я прочитал(а) всё выше, понимаю риски и беру ответственность на себя",
-            "I have read all of the above, understand the risks and take responsibility",
-        ))
-        self.chk_quiet = QCheckBox(tr("Не показывать до следующей версии", "Do not show again until the next version"))
+        self.chk_agree = QCheckBox()
+        self.chk_quiet = QCheckBox()
+        self.body.addWidget(divider())
         self.body.addWidget(self.chk_agree)
         self.body.addWidget(self.chk_quiet)
 
-        self.btn_ok = button(tr("Продолжить", "Continue"), "PrimaryBtn", slot=self.accept)
+        self.btn_ok = button("", "PrimaryBtn", slot=self.accept)
         self.btn_ok.setEnabled(False)
         self.chk_agree.toggled.connect(self.btn_ok.setEnabled)
-        self.finish(ok=self.btn_ok, cancel_text=tr("Выйти", "Quit"))
+
+        self._retranslate(resize=False)
+        self.finish(ok=self.btn_ok, cancel_text=tr("ui.dialog.disclaimer.quit"))
+        self._unsub = subscribe_lang_change(lambda _l: self._retranslate(resize=True))
+
+    def _retranslate(self, *, resize: bool) -> None:
+        title = tr("ui.dialog.disclaimer.read_before_you_start")
+        self.setWindowTitle(title)
+        self._lbl_title.setText(title)
+        self.language.sync()
+
+        self._risk.label.setText(tr("ui.dialog.disclaimer.contitool_accesses_mqb_ecu_memory_directly_write"))
+        if self._testing is not None:
+            self._testing.label.setText(tr(
+                "ui.dialog.disclaimer.preview_version_version_new_ecus_unverified",
+                version=__version__,
+            ))
+        self._lbl_dont.setText(tr("ui.dialog.disclaimer.do_not_use_program_if_you_unsure"))
+        self._lbl_bench.setText(tr("ui.dialog.disclaimer.bench_use_only_work_ecu_removed_regulated"))
+        self._lbl_liability.setText(tr(
+            "ui.dialog.disclaimer.liability_use_own_risk_author_assumes_no",
+            issues_page=ISSUES_PAGE,
+        ))
+        self.chk_agree.setText(tr("ui.dialog.disclaimer.i_have_read_all_above_understand_risks"))
+        self.chk_quiet.setText(tr("ui.dialog.disclaimer.do_not_show_again_until_next_version"))
+        self.btn_ok.setText(tr("ui.dialog.disclaimer.continue"))
+        if self._btn_cancel is not None:
+            self._btn_cancel.setText(tr("ui.dialog.disclaimer.quit"))
+        if resize:
+            self.fit_height()
 
     @staticmethod
     def _text(html: str) -> QLabel:
@@ -89,6 +93,10 @@ class DisclaimerDialog(Dialog):
         if self.chk_quiet.isChecked():
             QSettings().setValue(_SETTING, __version__)
         super().accept()
+
+    def done(self, result: int) -> None:
+        self._unsub()
+        super().done(result)
 
 
 def confirm_disclaimer(parent: QWidget | None = None) -> bool:

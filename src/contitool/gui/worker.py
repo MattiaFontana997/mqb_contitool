@@ -11,6 +11,8 @@ from typing import Any
 
 from PySide6.QtCore import QObject, QThread, Qt, Signal, Slot
 
+from contitool import session_log
+from contitool.can.diagnostics import can_failure_summary
 from contitool.i18n import tr
 from contitool.progress import (
     LogEntry,
@@ -42,12 +44,34 @@ class OperationWorker(QThread):
         self.title = title
         self._task_fn = task_fn
         self._cancel_event = threading.Event()
+        self._last_progress: ProgressSnapshot | None = None
+        self._progress_sent_at = 0.0
         self.reporter = OperationReporter(
-            on_step=lambda s: self.step_emitted.emit(s),
-            on_progress=lambda p: self.progress_emitted.emit(p),
+            on_step=self._on_step,
+            on_progress=self._on_progress,
             on_log=lambda e: self.log_emitted.emit(e),
             cancel_event=self._cancel_event,
         )
+
+    def _on_step(self, step: StepSnapshot) -> None:
+        self._last_progress = None
+        self.step_emitted.emit(step)
+
+    def _on_progress(self, progress: ProgressSnapshot) -> None:
+        # A long read may report every few bytes. Keep exact progress for a failure,
+        # but avoid queuing hundreds of thousands of paint updates on the GUI thread.
+        previous = self._last_progress
+        self._last_progress = progress
+        if (
+            previous is None
+            or progress.current in (0, progress.total)
+            or progress.current < previous.current
+            or progress.total != previous.total
+            or progress.unit != previous.unit
+            or progress.elapsed_sec - self._progress_sent_at >= 0.05
+        ):
+            self._progress_sent_at = progress.elapsed_sec
+            self.progress_emitted.emit(progress)
 
     def request_cancel(self) -> None:
         self._cancel_event.set()
@@ -55,7 +79,7 @@ class OperationWorker(QThread):
     def run(self) -> None:
         try:
             self.reporter.info(
-                tr(f"Запуск операции: {self.title}", f"Starting operation: {self.title}")
+                tr("ui.worker.starting_operation_title", title=self.title)
             )
             result = self._task_fn(self.reporter)
             self.succeeded.emit(result)
@@ -63,6 +87,15 @@ class OperationWorker(QThread):
             self.reporter.warning(str(exc))
             self.cancelled.emit(str(exc))
         except BaseException as exc:  # SystemExit from a library too: escaping run() it would end the program
+            # Keep compact diagnostics in the last log lines used by the GitHub form even without a ZIP.
+            summary = can_failure_summary(exc)
+            p = self._last_progress
+            if p is not None:
+                unit = " B" if p.unit in ("B", "bytes", "Б") else ""
+                progress = f"{p.current}/{p.total}{unit} ({p.percent:.2f}%, t={p.elapsed_sec:.2f} s)"
+                summary = f"{summary} | {progress}" if summary else progress
+            if summary:
+                self.reporter.warning(summary)
             tb = traceback.format_exc()
             self.reporter.error(str(exc))
             self.failed.emit(str(exc), tb)
@@ -113,6 +146,7 @@ class OperationRunner(QObject):
         self._on_success = on_success
         self._resolve_path = resolve_path
         self.started_at = time.time()
+        session_log.record_operation_start(title)
         self.busy_changed.emit(True)
         self.operation_started.emit(title)
 
@@ -141,25 +175,44 @@ class OperationRunner(QObject):
         elif isinstance(res, Path):
             target_path = res
 
-        try:
-            if on_success is not None:
-                on_success(res)
-        finally:  # a failing UI callback must never leave the runner stuck "busy"
-            self._cleanup_worker()
-            self.was_cancelled = False
-            self.operation_finished.emit(True, title, target_path)
+        self._cleanup_worker()
+        self.was_cancelled = False
+        session_log.record_operation_end(
+            title,
+            status="ok",
+            summary=title,
+            elapsed_sec=max(0.0, time.time() - self.started_at),
+        )
+        self.operation_finished.emit(True, title, target_path)
+        if on_success is not None:
+            on_success(res)
 
     @Slot(str)
     def _on_worker_cancel(self, msg: str) -> None:
+        title = self._active_title
         self._cleanup_worker()
         self.was_cancelled = True
+        session_log.record_operation_end(
+            title,
+            status="cancelled",
+            summary=msg,
+            elapsed_sec=max(0.0, time.time() - self.started_at),
+        )
         self.operation_finished.emit(False, msg, None)
 
     @Slot(str, str)
     def _on_worker_fail(self, msg: str, tb: str) -> None:
-        self.last_failure = Failure(self._active_title, msg, tb, self.started_at)
+        title = self._active_title
+        self.last_failure = Failure(title, msg, tb, self.started_at)
         self._cleanup_worker()
         self.was_cancelled = False
+        session_log.record_operation_end(
+            title,
+            status="error",
+            summary=msg,
+            elapsed_sec=max(0.0, time.time() - self.started_at),
+            traceback_text=tb,
+        )
         self.operation_finished.emit(False, msg, None)
 
     def _cleanup_worker(self) -> None:

@@ -11,6 +11,8 @@ from __future__ import annotations
 import hashlib
 import struct
 
+from contitool.i18n import source_pair
+
 RESULT_BASE = 0xFEDE9000
 EEPROM_DATA_BASE = 0xFEDEA000
 
@@ -137,6 +139,9 @@ class _Rh850Builder:
     def synci(self) -> None:
         self._emit(struct.pack("<H", 0x001C))
 
+    def syncp(self) -> None:
+        self._emit(struct.pack("<H", 0x001F))
+
     def nop(self) -> None:
         self._emit(struct.pack("<H", 0x0000))
 
@@ -183,6 +188,8 @@ class _Rh850Builder:
         self._emit(struct.pack("<H", 0x0240 | (imm5 & 0x1F) | ((reg & 0x1F) << 11)))
 
     def addi(self, imm16: int, src: int, dst: int) -> None:
+        if not -0x8000 <= imm16 <= 0x7FFF:
+            raise ValueError(f"addi imm16 out of range: {imm16}")
         self._emit(struct.pack("<HH", 0x0600 | (src & 0x1F) | ((dst & 0x1F) << 11), imm16 & 0xFFFF))
 
     def movhi(self, imm16: int, src: int, dst: int) -> None:
@@ -202,6 +209,18 @@ class _Rh850Builder:
             raise ValueError(f"imm5 out of range: {imm5}")
         self._emit(struct.pack("<H", 0x0260 | (imm5 & 0x1F) | ((reg & 0x1F) << 11)))
 
+    def or_reg(self, r1: int, r2: int) -> None:
+        """`r2 <- r2 | r1` (Format I `001000`, updates Z/S)."""
+        self._emit(struct.pack("<H", 0x0100 | (r1 & 0x1F) | ((r2 & 0x1F) << 11)))
+
+    def and_reg(self, r1: int, r2: int) -> None:
+        """`r2 <- r2 & r1` (Format I `001010`, updates Z/S)."""
+        self._emit(struct.pack("<H", 0x0140 | (r1 & 0x1F) | ((r2 & 0x1F) << 11)))
+
+    def add_reg(self, r1: int, r2: int) -> None:
+        """`r2 <- r2 + r1` (Format I `001110`, updates CY/OV/S/Z)."""
+        self._emit(struct.pack("<H", 0x01C0 | (r1 & 0x1F) | ((r2 & 0x1F) << 11)))
+
     def cmp_reg(self, r1: int, r2: int) -> None:
         self._emit(struct.pack("<H", 0x01E0 | (r1 & 0x1F) | ((r2 & 0x1F) << 11)))
 
@@ -210,23 +229,23 @@ class _Rh850Builder:
         self._emit(struct.pack("<H", 0x0180 | (r1 & 0x1F) | ((r2 & 0x1F) << 11)))
 
     def ld_w(self, disp: int, base: int, dst: int) -> None:
-        if disp & 3:
-            raise ValueError(f"Unaligned ld.w disp: {disp}")
+        if disp & 3 or not -0x8000 <= disp <= 0x7FFF:
+            raise ValueError(f"Invalid ld.w disp: {disp}")
         self._emit(struct.pack("<HH", 0x0720 | (base & 0x1F) | ((dst & 0x1F) << 11), (disp & 0xFFFE) | 1))
 
     def st_w(self, src: int, disp: int, base: int) -> None:
-        if disp & 3:
-            raise ValueError(f"Unaligned st.w disp: {disp}")
+        if disp & 3 or not -0x8000 <= disp <= 0x7FFF:
+            raise ValueError(f"Invalid st.w disp: {disp}")
         self._emit(struct.pack("<HH", 0x0760 | (base & 0x1F) | ((src & 0x1F) << 11), (disp & 0xFFFE) | 1))
 
     def ld_hu(self, disp: int, base: int, dst: int) -> None:
-        if disp & 1:
-            raise ValueError(f"Unaligned ld.hu disp: {disp}")
+        if disp & 1 or not -0x8000 <= disp <= 0x7FFF:
+            raise ValueError(f"Invalid ld.hu disp: {disp}")
         self._emit(struct.pack("<HH", 0x07E0 | (base & 0x1F) | ((dst & 0x1F) << 11), (disp & 0xFFFE) | 1))
 
     def st_h(self, src: int, disp: int, base: int) -> None:
-        if disp & 1:
-            raise ValueError(f"Unaligned st.h disp: {disp}")
+        if disp & 1 or not -0x8000 <= disp <= 0x7FFF:
+            raise ValueError(f"Invalid st.h disp: {disp}")
         self._emit(struct.pack("<HH", 0x0760 | (base & 0x1F) | ((src & 0x1F) << 11), disp & 0xFFFE))
 
     def ld_bu_0(self, base: int, dst: int) -> None:
@@ -235,12 +254,14 @@ class _Rh850Builder:
         self._emit(struct.pack("<HH", 0x0780 | (base & 0x1F) | ((dst & 0x1F) << 11), 0x0001))
 
     def ld_bu(self, disp: int, base: int, dst: int) -> None:
-        if not 1 <= dst <= 31:
-            raise ValueError("ld.bu destination cannot be r0")
+        if not 1 <= dst <= 31 or not -0x8000 <= disp <= 0x7FFF:
+            raise ValueError(f"Invalid ld.bu(disp={disp}, r{dst})")
         op_low = (disp & 1) << 5
         self._emit(struct.pack("<HH", 0x0780 | op_low | (base & 0x1F) | ((dst & 0x1F) << 11), (disp & 0xFFFE) | 1))
 
     def st_b(self, src: int, disp: int, base: int) -> None:
+        if not -0x8000 <= disp <= 0x7FFF:
+            raise ValueError(f"Invalid st.b disp: {disp}")
         self._emit(struct.pack("<HH", 0x0740 | (base & 0x1F) | ((src & 0x1F) << 11), disp & 0xFFFF))
 
     def stsr(self, reg_id: int, dst: int, sel_id: int) -> None:
@@ -1045,6 +1066,288 @@ def build_cflash_faci_stub() -> bytes:
     return stub
 
 
+def _emit_fpke_enter(b: _Rh850Builder) -> None:
+    b.stsr(5, 18, 0)
+    b.ori(0x00A0, 18, 6)
+    b.ldsr(6, 5, 0)
+
+
+def _emit_fpke_leave(b: _Rh850Builder, caller_return: int = 0x0009CF0E) -> None:
+    b.mov_imm(caller_return, 31)
+    b.mov_imm5(0, 10)
+    b.ldsr(18, 5, 0)
+    b.jmp_lp()
+
+
+def _emit_fpke_bfaselr_switch_subroutine(b: _Rh850Builder, label_name: str = "SUB_SWITCH_BFLASH") -> None:
+    """Switch `BFASELR` (`r6` = 0 or 1), flush I-cache (`ICCTRL`), and clear code buffer (`CDBCR` on G3M / `0xFFBC0700` on G3K).
+
+    Matches the cluster's own `R_FDL_IFct_InitRAM_Asm` (`0x14AFD2` / `0x14B4C8`) using only caller-saved `r11..r12`.
+    """
+    b.label(label_name)
+    b.movhi(0xFFC6, 0, 11)
+    b.st_b(6, -0x6FF8, 11)        # BFASELR = 0xFFC59008 = 0xFFC60000 - 0x6FF8
+    b.ld_bu(-0x6FF8, 11, 12)      # dummy read
+    b.synci()
+    # Flush CPU instruction cache via ICCTRL (SR 24, sel 4, bit 8 = ICHCLR)
+    b.stsr(24, 12, 4)
+    b.ori(0x0100, 12, 12)
+    b.ldsr(12, 24, 4)
+    b.label("_D1L_ICACHE_WAIT")
+    b.stsr(24, 12, 4)
+    b.andi(0x0100, 12, 12)        # sets Z flag directly
+    b.bne_short("_D1L_ICACHE_WAIT")
+    b.synci()
+    # Dispatch by PID (SR 6, sel 1) & 0xE0: 0x20 = G3K (BWCBUFEN 0xFFBC0700), else G3M/D1L (CDBCR SR 24 sel 13 bit 1)
+    b.stsr(6, 12, 1)
+    b.andi(0x00E0, 12, 12)
+    b.addi(-0x0020, 12, 12)       # sets Z=1 iff (PID & 0xE0) == 0x20
+    b.be_short("_D1L_G3K_BUF")
+    b.stsr(24, 12, 13)
+    b.ori(0x0002, 12, 12)
+    b.ldsr(12, 24, 13)
+    b.stsr(24, 12, 13)
+    b.br_short("_D1L_BUF_DONE")
+    b.label("_D1L_G3K_BUF")
+    b.movhi(0xFFBC, 0, 11)
+    b.mov_imm5(1, 12)
+    b.st_b(12, 0x0700, 11)
+    b.ld_bu(0x0700, 11, 12)
+    b.st_b(0, 0x0700, 11)
+    b.ld_bu(0x0700, 11, 12)
+    b.label("_D1L_BUF_DONE")
+    b.synci()
+    b.jmp_lp()
+
+
+def build_fpke_dflash_bc_applet(
+    *,
+    applet_entry: int = 0xFEDF1800,
+    caller_return: int = 0x0009CF0E,
+    caller_r29: int = 0xFEDF31C8,
+) -> bytes:
+    """Build RH850/D1L DataFlash blank-check helper (`<= 256` bytes).
+
+    Parameters at `applet_entry + 0x100` (`0xFEDF1900` on 83A, `0xFEDF4500` on 1703/1711):
+      - `+0x00`: `u32` LE `df_offset` (`0x0000..0xFFFF`)
+      - `+0x04`: `u32` LE `u32_groups` (`1..16`, where each group blank-checks 32 × 4B words = 128 B)
+    Outputs:
+      - `applet_entry + 0x200 .. + 4 * u32_groups`: `BCST` bitmask (`1` = programmed, `0` = blank)
+      - `applet_entry + 0x300`: `b"SCAN"` on success, or `b"BUSY"` if `FENTRYR != 0`
+    Uses only caller-saved registers `r6..r19` (`r20..r28` remain untouched).
+    """
+    result_addr = (applet_entry + 0x200) & 0xFFFFFFFF
+    b = _Rh850Builder()
+    _emit_fpke_enter(b)
+    b.movhi(0xFFA1, 0, 14)
+    b.movhi(0xFFA2, 0, 15)
+    b.mov_imm(result_addr, 16)
+    b.mov_u16(0x0050, 12)
+    b.ld_hu(FACI_FENTRYR_OFF, 14, 6)
+    b.cmp_imm5(0, 6)
+    b.be_short("IDLE")
+    b.mov_imm(0x59535542, 7)
+    b.br_short("MARK")
+    b.label("IDLE")
+    b.mov_u16(0x0080, 7)
+    b.jarl("SUB_PE")
+    b.jarl("SUB_CLR")
+    b.ld_w(-0x100, 16, 8)
+    b.ld_w(-0x0FC, 16, 17)
+    b.mov_reg(16, 9)
+    b.label("OUTER")
+    b.mov_imm5(0, 11)
+    b.mov_imm5(1, 19)
+    b.label("W_BC")
+    b.st_w(8, FACI_FSADDR_OFF, 14)
+    b.mov_reg(8, 6)
+    b.add_imm5(3, 6)
+    b.st_w(6, FACI_FEADDR_OFF, 14)
+    b.st_b(12, 0, 15)
+    b.mov_u16(0x0071, 6)
+    b.st_b(6, 0, 15)
+    b.mov_u16(0x00D0, 6)
+    b.st_b(6, 0, 15)
+    b.label("WT_BC")
+    b.ld_w(FACI_FSTATR_OFF, 14, 6)
+    b.andi(0x8000, 6, 7)
+    b.be_short("WT_BC")
+    b.andi(0x7000, 6, 7)
+    b.be_short("RD_BC")
+    b.jarl("SUB_CLR")
+    b.or_reg(19, 11)
+    b.br_short("NXT")
+    b.label("RD_BC")
+    b.ld_bu(0xD4, 14, 6)
+    b.andi(1, 6, 6)
+    b.be_short("NXT")
+    b.or_reg(19, 11)
+    b.label("NXT")
+    b.add_imm5(4, 8)
+    b.add_reg(19, 19)
+    b.bne_short("W_BC")
+    b.st_w(11, 0, 9)
+    b.add_imm5(4, 9)
+    b.add_imm5(-1, 17)
+    b.bne_short("OUTER")
+    b.jarl("SUB_CLR")
+    b.mov_imm5(0, 7)
+    b.jarl("SUB_PE")
+    b.mov_imm(0x4E414353, 7)
+    b.label("MARK")
+    b.st_w(7, 0x0100, 16)
+    b.mov_imm(caller_r29, 29)
+    _emit_fpke_leave(b, caller_return=caller_return)
+
+    b.label("SUB_PE")
+    b.ori(0xAA00, 7, 6)
+    b.st_h(6, FACI_FENTRYR_OFF, 14)
+    b.mov_reg(6, 13)
+    b.label("WT_PE")
+    b.ld_hu(FACI_FENTRYR_OFF, 14, 6)
+    b.cmp_reg(7, 6)
+    b.be_short("WT_PE_OK")
+    b.add_imm5(-1, 13)
+    b.bne_short("WT_PE")
+    b.label("WT_PE_OK")
+    b.synci()
+    b.jmp_lp()
+
+    b.label("SUB_CLR")
+    b.mov_u16(0x0010, 6)
+    b.st_b(6, FACI_FASTAT_OFF, 14)
+    b.st_b(12, 0, 15)
+    b.jmp_lp()
+    return b.build()
+
+
+def build_fpke_dflash_write_applet(
+    *,
+    applet_entry: int = 0xFEDF1800,
+    caller_return: int = 0x0009CF0E,
+) -> bytes:
+    """Build RH850/D1L DataFlash 64-byte block erase + 4-byte word program helper (`<= 256` bytes).
+
+    Parameters at `applet_entry + 0x100` (`72` bytes):
+      - `+0x00`: `u16` LE `blk_off` (`0x0000..0xFFC0`, 64B-aligned zero-based DataFlash offset)
+      - `+0x02`: `u16` LE `do_erase` (`1` = erase 64B block before programming, `0` = program into blank cells)
+      - `+0x04`: `u32` LE `prog_mask << 16` (bits `31..16`: bit `16 + i` = program word `i`)
+      - `+0x08..+0x47`: `64` bytes (`16 × u32`) of target block data
+    Outputs at `applet_entry + 0x200`:
+      - `+0x00`: `u32` LE `status` (`1` = OK, `3` = `ERSERR`, `4` = `PRGERR`, `6` = `EEL_BUSY`)
+      - `+0x04`: `u32` LE `fstatr`
+      - `applet_entry + 0x300`: `b"SCAN"`
+    Uses only caller-saved registers `r6..r19` (`r20..r28` remain untouched).
+    """
+    source_data_addr = (applet_entry + 0x108) & 0xFFFFFFFF
+    b = _Rh850Builder()
+    _emit_fpke_enter(b)
+    b.movhi(0xFFA1, 0, 14)
+    b.movhi(0xFFA2, 0, 15)
+    b.mov_imm(source_data_addr, 16)
+    b.mov_u16(0x0050, 12)
+    b.mov_imm5(6, 10)
+    b.ld_w(FACI_FSTATR_OFF, 14, 17)
+    b.ld_hu(FACI_FENTRYR_OFF, 14, 6)
+    b.cmp_imm5(0, 6)
+    b.bne_short("W_DONE")
+    b.mov_u16(0x0080, 7)
+    b.br_short("SUB_PE")
+    b.label("W_PARAMS")
+    b.ld_hu(-8, 16, 8)
+    b.ld_hu(-6, 16, 6)
+    b.ld_w(-4, 16, 9)
+    b.mov_reg(16, 11)
+    b.cmp_imm5(0, 6)
+    b.be_short("W_INIT")
+    b.mov_imm5(3, 10)
+    b.st_w(8, FACI_FSADDR_OFF, 14)
+    b.addi(0x003F, 8, 6)
+    b.st_w(6, FACI_FEADDR_OFF, 14)
+    b.mov_u16(0x0020, 6)
+    b.jarl("SUB_FIN")
+    b.label("W_INIT")
+    b.mov_imm5(4, 10)
+    b.movhi(1, 0, 19)
+    b.label("W_LP")
+    b.mov_reg(9, 6)
+    b.and_reg(19, 6)
+    b.be_short("W_SKP")
+    b.st_w(8, FACI_FSADDR_OFF, 14)
+    b.mov_u16(0x00E8, 6)
+    b.st_b(6, 0, 15)
+    b.mov_imm5(2, 6)
+    b.st_b(6, 0, 15)
+    b.ld_hu(0, 11, 6)
+    b.st_h(6, 0, 15)
+    b.ld_hu(2, 11, 6)
+    b.jarl("SUB_FIN")
+    b.label("W_SKP")
+    b.add_imm5(4, 8)
+    b.add_imm5(4, 11)
+    b.add_reg(19, 19)
+    b.bne_short("W_LP")
+    b.mov_imm5(1, 10)
+    b.label("W_EXIT")
+    b.mov_imm5(0, 7)
+    b.label("SUB_CLR")
+    b.mov_u16(0x0010, 6)
+    b.st_b(6, FACI_FASTAT_OFF, 14)
+    b.st_b(12, 0, 15)
+    b.cmp_imm5(0, 7)
+    b.bne_short("W_PARAMS")
+    b.label("SUB_PE")
+    b.ori(0xAA00, 7, 6)
+    b.st_h(6, FACI_FENTRYR_OFF, 14)
+    b.mov_reg(6, 13)
+    b.label("WT_PE")
+    b.ld_hu(FACI_FENTRYR_OFF, 14, 6)
+    b.cmp_reg(7, 6)
+    b.be_short("WT_PE_OK")
+    b.add_imm5(-1, 13)
+    b.bne_short("WT_PE")
+    b.label("WT_PE_OK")
+    b.synci()
+    b.cmp_imm5(0, 7)
+    b.bne_short("SUB_CLR")
+    b.label("W_DONE")
+    b.st_w(10, 0x00F8, 16)
+    b.st_w(17, 0x00FC, 16)
+    b.mov_imm(0x4E414353, 7)
+    b.st_w(7, 0x01F8, 16)
+    _emit_fpke_leave(b, caller_return=caller_return)
+
+    b.label("SUB_FIN")
+    b.st_h(6, 0, 15)
+    b.mov_u16(0x00D0, 6)
+    b.st_b(6, 0, 15)
+    b.label("SUB_FRDY")
+    b.ld_w(FACI_FSTATR_OFF, 14, 17)
+    b.andi(0x8000, 17, 7)
+    b.be_short("SUB_FRDY")
+    b.andi(0x7000, 17, 7)
+    b.bne_short("W_EXIT")
+    b.jmp_lp()
+    return b.build()
+
+
+def build_fpke_swresa_reset_applet() -> bytes:
+    """Build RH850/D1L immediate hardware software reset helper (`SWRESA = 0xFFF80A04`)."""
+    b = _Rh850Builder()
+    _emit_fpke_enter(b)
+    b.movhi(0xFFF8, 0, 14)
+    b.mov_u16(0x00A5, 6)
+    b.mov_imm5(1, 7)
+    b.mov_imm5(-2, 8)
+    b.st_w(6, 0x0000, 14)
+    b.st_w(7, 0x0A04, 14)
+    b.st_w(8, 0x0A04, 14)
+    b.st_w(7, 0x0A04, 14)
+    b.label("RST_SPIN")
+    b.br_short("RST_SPIN")
+    return b.build()
+
+
 OPBT_READER_STUB = build_opbt_reader_payload()
 EEPROM_M95640_READER_STUB = build_m95640_reader_payload()
 UFLASH_FACI_STUB, UFLASH_STUB_PAGES_IMM_OFFSET = build_uflash_faci_stub()
@@ -1053,3 +1356,830 @@ EXPECTED_OPBT_READER_STUB_SHA256 = "a5b1a7a12a8547e164ab0f4357257e6d422cec178024
 EXPECTED_EEPROM_READER_STUB_SHA256 = "aeda839eeba9d6f307fe06f9278181b9feb11cb361125508f0cff2304ba63830"
 EXPECTED_UFLASH_FACI_STUB_SHA256 = "9718f50692f086cf2cea33287c9b9c0e1bb6c70bf0d961c4f3f7c65dc3fa549c"
 EXPECTED_CFLASH_FACI_STUB_SHA256 = "0598491f25906507b1b7d21072e1df676e0449a4929735c1b557e101d6646e99"
+
+
+# ────────────────────────────── J533 Transparent RSCAN0 CAN Bridge Applet ──────────────────────────────
+
+J533_RSCAN0_BASE = 0xFFD00000
+J533_BRIDGE_DIAG_CHANNEL = 3
+
+# Verified from Continental 3Q0 907 530 Cflash (0x0D474..0x0D5DC, 0x0DA40, 0x0446BC CanTrcv switch, 0x0C5B4 Port_Config)
+J533_BUS_CHANNELS: dict[int, tuple[str, str, str]] = {
+    0: ("komfort", *source_pair("labels.can.hw_applets.komfort_can_cluster_17_bcm_09")),
+    1: ("antrieb", *source_pair("labels.can.hw_applets.drivetrain_can_engine_01_tcu_02")),
+    2: ("extended", *source_pair("labels.can.hw_applets.extended_can_adas_13_a5_3c")),
+    4: ("infotainment", *source_pair("labels.can.hw_applets.infotainment_can_mib_5f_sound_47")),
+    5: ("fahrwerk", *source_pair("labels.can.hw_applets.chassis_can_esp_03_steering_44")),
+}
+
+J533_BRIDGE_READY_ID = 0x6F1
+J533_BRIDGE_READY_DATA = b"J533BRDG"
+J533_BRIDGE_STOP_ID = 0x6F0
+J533_BRIDGE_STOP_DATA = b"STOPBRDG"
+J533_BRIDGE_END_ID = 0x6F1
+J533_BRIDGE_END_DATA = b"BRDG-END"
+# Burst variant only: `0x6F0 BURST-GO` makes the gateway itself send its preloaded frame table on the target channel,
+# then answer on 0x6F1 (`BURST-OK`, or `BURST-NA` when a frame found no ACK and the rest were dropped).
+J533_BRIDGE_BURST_ID = 0x6F0
+J533_BRIDGE_BURST_DATA = b"BURST-GO"
+J533_BRIDGE_BURST_OK = b"BURST-OK"
+J533_BRIDGE_BURST_FAIL = b"BURST-NA"
+# Note: a busy loop, not a timer (~14 loops/us measured on 3Q0 907 530 RH850/F1L at 80 MHz):
+# 4,800 loops ~= 0.34 ms inter-frame gap (matching host `FPKE_DEFAULT_FRAME_DELAY = 0.35 ms`), while
+# 18,000 loops ~= 1.28 ms enforces the mandatory >= 1.2 ms minimum gap around the final 4 channel frames (#418, #420).
+J533_BRIDGE_BURST_GAP_LOOPS = 4800
+J533_BRIDGE_BURST_TAIL_GAP_LOOPS = 18_000
+# The gap loop does not kick the watchdog: 100k loops ~7 ms at 80 MHz, still ~70 ms at a tenth of that clock,
+# far inside the WDTA window (~0.273 s)
+J533_BRIDGE_BURST_GAP_MAX_LOOPS = 100_000
+
+# Port registers for CAN0..CAN5 TX/RX alternate functions, active-low transceiver STB pins, and P18_3 rail enable
+# (3Q0 907 530 Port_GstConfiguration @ 0x0000C62C..0x0000C7DB, Port_Init @ 0x0002C5E2, EcuM_GoSleep @ 0x083F5A;
+#  NOTE: CAN2TX for ch2 Extended CAN is wired to P12_0 [PMC12.0=1, PFC12.0=0, PFCE12.0=0, PM12.0=0], NOT P0_4!)
+_PORT_BASE = 0xFFC10000
+
+_P0 = 0xFFC10000
+_PM0 = 0xFFC10300
+_PMC0 = 0xFFC10400
+_PFC0 = 0xFFC10500
+_PFCE0 = 0xFFC10600
+_PFCAE0 = 0xFFC10A00
+_PIBC0 = 0xFFC14000
+_PIS0 = 0xFFC14700
+
+_P1 = 0xFFC10004
+_PM1 = 0xFFC10304
+_PMC1 = 0xFFC10404
+_PFC1 = 0xFFC10504
+_PFCE1 = 0xFFC10604
+_PIBC1 = 0xFFC14004
+_PIS1 = 0xFFC14704
+
+_P8 = 0xFFC10020
+_PM8 = 0xFFC10320
+_PMC8 = 0xFFC10420
+_PFC8 = 0xFFC10520
+_PFCE8 = 0xFFC10620
+_PIBC8 = 0xFFC14020
+
+_P9 = 0xFFC10024
+_PM9 = 0xFFC10324
+_PMC9 = 0xFFC10424
+_PFC9 = 0xFFC10524
+_PFCE9 = 0xFFC10624
+_PIBC9 = 0xFFC14024
+
+_P11 = 0xFFC1002C
+_PM11 = 0xFFC1032C
+_PMC11 = 0xFFC1042C
+_PFC11 = 0xFFC1052C
+_PFCE11 = 0xFFC1062C
+_PFCAE11 = 0xFFC10A2C
+_PIBC11 = 0xFFC1402C
+_PIS11 = 0xFFC1472C
+
+_P12 = 0xFFC10030
+_PM12 = 0xFFC10330
+_PMC12 = 0xFFC10430
+_PFC12 = 0xFFC10530
+_PFCE12 = 0xFFC10630
+_PIBC12 = 0xFFC14030
+_PIS12 = 0xFFC14730
+
+_P18 = 0xFFC10048
+_PM18 = 0xFFC10348
+_PMC18 = 0xFFC10448
+_PFC18 = 0xFFC10548
+
+_P20 = 0xFFC10050
+_PM20 = 0xFFC10350
+_PMC20 = 0xFFC10450
+_PFC20 = 0xFFC10550
+_PIBC20 = 0xFFC14050
+_PIS20 = 0xFFC14750
+
+
+def build_j533_can_bridge_applet(
+    target_channel: int = 0,
+    *,
+    idle_limit: int = 40_000_000,
+    burst_frames: list[tuple[int, bytes]] | None = None,
+    burst_gap_loops: int = J533_BRIDGE_BURST_GAP_LOOPS,
+    burst_tail_gap_loops: int | None = None,
+    target_rx_filter: list[tuple[int, bool]] | tuple[tuple[int, bool], ...] | None = None,
+    full_port_init: bool = False,
+) -> bytes:
+    """Build RH850/F1L RAM-loader applet that transparently bridges Diagnosis CAN (`ch3`) <-> `target_channel`.
+
+    Verified against Continental 3Q0 907 530 (`R7F7010543` / `R7F7010563`) `Uflash` + `Cflash`:
+      - Replays the complete stock `Port_Init` (`0x0000C62C..0x0000C7D8`, `Port_GstConfiguration` @ `0x0C5B4`) across
+        Ports `0, 1, 8, 9, 11, 12, 18, 20` — including `P12_0` (`CAN2TX` for `ch2` Extended CAN, `#309`),
+        `PIS0`/`PIS1`/`PIS11`/`PIS12` Schmitt4 input thresholds, and `P18_3` (`DIO 42`) HIGH — and drives the
+        active-low CAN transceiver `STB` pin LOW only for `ch3` (`P8_10`) and `target_channel`
+        (`ch0: P11_12`, `ch1: P11_13`, `ch2: P0_6`, `ch4: P0_8`, `ch5: P8_2`).
+      - Copies FBL's live 500 kbit/s bit-timing from `C3CFG` (`0xFFD00030`) to `CtargetCFG` without touching `GCFG`.
+      - Sets wildcard `GAFL` receive rules (`GAFLID=0, GAFLM=0`, matching ALL 11-bit and 29-bit frames) into
+        32-deep RX FIFO 0 (`ch3 -> target`) and RX FIFO 1 (`target -> ch3`). When `target_rx_filter` is provided
+        (1..15 `(can_id, is_extended)` entries), programs exact hardware `GAFL` accept rules on `target_channel`
+        so cyclic vehicle bus traffic is filtered in RSCAN0 silicon before entering RX FIFO 1.
+      - Uses one TX buffer per direction (`TM48` on `ch3`, `TM[16*target]` on `target`) to preserve strict FIFO order.
+      - Sends `J533BRDG` on `0x6F1` once both channels are in Communication Mode.
+      - Refreshes `WDTA0` / `WDTA1` every loop iteration; aborts stalled sub-bus TX after a short timeout so an
+        unplugged bus never blocks `STOPBRDG`; auto-exits after `idle_limit` idle iterations with no `ch3` traffic.
+      - On `0x6F0: STOPBRDG` (or idle timeout), replies `0x6F1: BRDG-END` and triggers `SWRESA` (`0xFFF80A04`)
+        with WDTA reset fallback so the gateway boots cleanly back into its normal Application firmware.
+
+    `full_port_init` (opt-in; `J533CanBridge` enables it on ch2): additionally applies the rest of the stock
+    `Port_Init` (`0x2C7D8`, tables `0xC62C` / `0xC728` / `0xC794`) for Port 8, 9, 11, 12, 18 and 20 — the pins the
+    default applet leaves at their reset state (inputs). Among them `P12_0` is a peripheral output in the stock
+    firmware. Port 10 (SPI EEPROM) is left alone and the transceiver STB pins keep their per-target values.
+
+    `burst_frames` (opt-in; without it and without `target_rx_filter` the applet is byte-identical to the verified one)
+    appends a table of `(29-bit can_id, 8 data bytes)` that `0x6F0: BURST-GO` sends on the target channel back to back
+    as extended frames (as the host sends the level-8 stream), each frame waited out and followed by `burst_gap_loops`
+    idle loops — the pace a slow host adapter (VAS 6154 RawMode) cannot reach.
+    """
+    if target_channel not in J533_BUS_CHANNELS:
+        raise ValueError(
+            f"Unsupported J533 bridge target_channel={target_channel} (expected one of {tuple(J533_BUS_CHANNELS)})"
+        )
+    if idle_limit <= 0:
+        raise ValueError(f"idle_limit must be positive, got {idle_limit}")
+    encoded_tgt_rules: list[tuple[int, int]] | None = None
+    if target_rx_filter is not None:
+        deduped = list(dict.fromkeys((int(cid), bool(ext)) for cid, ext in target_rx_filter))
+        if not 1 <= len(deduped) <= 15:
+            raise ValueError(f"target_rx_filter must have 1..15 rules (GAFL page 0 limit), got {len(deduped)}")
+        encoded_tgt_rules = []
+        for cid, is_ext in deduped:
+            if is_ext:
+                if not 0 <= cid <= 0x1FFFFFFF:
+                    raise ValueError(f"Extended filter CAN ID out of range: 0x{cid:X}")
+                # GAFLID: IDE=1 (bit 31), RTR=0 (bit 30), LB=0 (bit 29); GAFLM: IDEM=1, RTRM=0, IDM=0x1FFFFFFF (stock 3Q0 907 530)
+                encoded_tgt_rules.append((cid | 0x80000000, 0x9FFFFFFF))
+            else:
+                if not 0 <= cid <= 0x7FF:
+                    raise ValueError(f"Standard filter CAN ID out of range: 0x{cid:X}")
+                # GAFLID: IDE=0, RTR=0, LB=0; GAFLM: IDEM=1, RTRM=0, IDM=0x7FF (stock 3Q0 907 530)
+                encoded_tgt_rules.append((cid, 0x800007FF))
+    burst_table = b""
+    eff_tail_gap_loops = burst_gap_loops
+    if burst_frames is not None:
+        if not burst_frames:
+            raise ValueError("burst_frames must be non-empty")
+        if not 0 < burst_gap_loops <= J533_BRIDGE_BURST_GAP_MAX_LOOPS:
+            raise ValueError(
+                f"burst_gap_loops must be 1..{J533_BRIDGE_BURST_GAP_MAX_LOOPS} (the gap does not kick the watchdog), "
+                f"got {burst_gap_loops}"
+            )
+        if burst_tail_gap_loops is None:
+            eff_tail_gap_loops = (
+                max(burst_gap_loops, J533_BRIDGE_BURST_TAIL_GAP_LOOPS)
+                if burst_gap_loops >= J533_BRIDGE_BURST_GAP_LOOPS
+                else min(J533_BRIDGE_BURST_GAP_MAX_LOOPS, max(burst_gap_loops, burst_gap_loops * 4))
+            )
+        else:
+            if not 0 < burst_tail_gap_loops <= J533_BRIDGE_BURST_GAP_MAX_LOOPS:
+                raise ValueError(
+                    f"burst_tail_gap_loops must be 1..{J533_BRIDGE_BURST_GAP_MAX_LOOPS}, got {burst_tail_gap_loops}"
+                )
+            eff_tail_gap_loops = burst_tail_gap_loops
+        for can_id, data in burst_frames:
+            if len(data) != 8 or not 0 <= can_id <= 0x1FFFFFFF:
+                raise ValueError(f"Burst frame 0x{can_id:X} needs 8 data bytes and a 29-bit id")
+            # TMID with IDE (bit 31) always set + TMDF0/TMDF1 exactly as the RX FIFO hands them over
+            burst_table += struct.pack("<I", can_id | 0x80000000) + bytes(data)
+
+    diag_ch = J533_BRIDGE_DIAG_CHANNEL
+    tgt_ctr_off = 0x0004 + 0x10 * target_channel
+    tgt_sts_off = 0x0008 + 0x10 * target_channel
+    tgt_cfg_off = 0x0000 + 0x10 * target_channel
+    tgt_tmid_addr = J533_RSCAN0_BASE + 0x1000 + 0x100 * target_channel
+    tgt_tmc_addr = J533_RSCAN0_BASE + 0x0250 + 0x10 * target_channel
+    tgt_tmsts_addr = J533_RSCAN0_BASE + 0x02D0 + 0x10 * target_channel
+
+    diag_tmid_addr = J533_RSCAN0_BASE + 0x1300
+    diag_tmc_addr = J533_RSCAN0_BASE + 0x0280
+    diag_tmsts_addr = J533_RSCAN0_BASE + 0x0300
+
+    # GAFLCFG0 (ch0..ch3 in bytes 3..0) and GAFLCFG1 (ch4..ch5 in bytes 3..2)
+    tgt_rule_count = 1 if encoded_tgt_rules is None else len(encoded_tgt_rules)
+    gaflcfg0 = 1 << (8 * (3 - diag_ch))
+    gaflcfg1 = 0
+    if target_channel < 4:
+        gaflcfg0 |= tgt_rule_count << (8 * (3 - target_channel))
+    else:
+        gaflcfg1 |= tgt_rule_count << (8 * (7 - target_channel))
+    # Rule order follows channel number 0..5: FIFO 0 = bit 0 (diag->tgt), FIFO 1 = bit 1 (tgt->diag)
+    if target_channel < diag_ch:
+        rule0_p1, rule1_p1 = 0x00000002, 0x00000001
+    else:
+        rule0_p1, rule1_p1 = 0x00000001, 0x00000002
+
+    # Active-low transceiver STB bits: drive LOW (0) for diag ch3 and target_channel, HIGH (1) for inactive buses
+    stb_p0 = (0 if target_channel == 2 else 0x0040) | (0 if target_channel == 4 else 0x0100)
+    stb_p8 = 0 if target_channel == 5 else 0x0004  # P8_10 stays 0 (Diag CAN active)
+    stb_p11 = (0 if target_channel == 0 else 0x1000) | (0 if target_channel == 1 else 0x2000)
+
+    def _wr_port16(b_ref: _Rh850Builder, addr: int, val16: int) -> None:
+        disp = addr - _PORT_BASE
+        if not 0 <= disp <= 0x7FFF:
+            raise ValueError(f"Port displacement out of range: 0x{disp:X}")
+        v = val16 & 0xFFFF
+        if v == 0:
+            b_ref.st_h(0, disp, 6)
+        else:
+            b_ref.mov_u16(v, 7)
+            b_ref.st_h(7, disp, 6)
+
+    def _mod_port16_rel(b_ref: _Rh850Builder, addr: int, and_mask: int, or_mask: int = 0) -> None:
+        disp = addr - _PORT_BASE
+        if not 0 <= disp <= 0x7FFF:
+            raise ValueError(f"Port displacement out of range: 0x{disp:X}")
+        b_ref.ld_hu(disp, 6, 7)
+        if and_mask != 0xFFFF:
+            b_ref.andi(and_mask, 7, 7)
+        if or_mask:
+            b_ref.ori(or_mask, 7, 7)
+        b_ref.st_h(7, disp, 6)
+
+    def _poll_rscan_mode(b_ref: _Rh850Builder, sts_off: int, want: int, tag: str) -> None:
+        b_ref.mov_imm(200_000, 10)
+        b_ref.label(f"WAIT_{tag}")
+        b_ref.jarl("SUB_WDT")
+        b_ref.ld_w(sts_off, 14, 6)
+        b_ref.andi(0x0007, 6, 6)
+        b_ref.cmp_imm5(want, 6)
+        b_ref.be(f"DONE_{tag}")
+        b_ref.add_imm5(-1, 10)
+        b_ref.cmp_imm5(0, 10)
+        b_ref.bne(f"WAIT_{tag}")
+        b_ref.label(f"DONE_{tag}")
+
+    b = _Rh850Builder()
+    b.di()
+    b.synci()
+    b.jarl("SUB_WDT")
+
+    # 1. Configure Port 0 / Port 1 CAN pins + active-low transceiver STB GPIOs + P18_3 5 V supply enable.
+    #    When `full_port_init=True` (enabled automatically on ch2 Extended CAN when the gateway's Port_Init tables
+    #    @ 0x0000C62C match 3Q0 907 530), replay the complete stock Port_GstConfiguration across Ports 0, 1, 8, 9,
+    #    11, 12 (P12_0 = CAN2TX, #309 / #315), 18, 20 using compact r6-relative `_wr_port16` writes.
+    if full_port_init:
+        b.movhi(0xFFC1, 0, 6)
+
+        # Port 0: CAN0/2/3/4/5 pins + ch2 (P0_6) & ch4 (P0_8) active-low STB
+        _wr_port16(b, _P0, stb_p0)
+        _wr_port16(b, _PIS0, 0x5FEF)
+        _wr_port16(b, _PIBC0, 0x2236)
+        _wr_port16(b, _PFC0, 0x009F)
+        _wr_port16(b, _PFCE0, 0x0000)
+        _wr_port16(b, _PFCAE0, 0x6600)
+        _wr_port16(b, _PMC0, 0x66BF)
+        _wr_port16(b, _PM0, 0xA236)
+
+        # Port 1: CAN1TX/RX (P1_3/P1_2)
+        _wr_port16(b, _P1, 0x0000)
+        _wr_port16(b, _PIS1, 0x0AAA)
+        _wr_port16(b, _PIBC1, 0x0115)
+        _wr_port16(b, _PFC1, 0x0000)
+        _wr_port16(b, _PFCE1, 0x0000)
+        _wr_port16(b, _PMC1, 0x031F)
+        _wr_port16(b, _PM1, 0xF115)
+
+        # Port 8: ch5 (P8_2) & ch3 Diag CAN (P8_10 = 0) active-low STB
+        _wr_port16(b, _P8, stb_p8)
+        _wr_port16(b, _PIBC8, 0x0000)
+        _wr_port16(b, _PFC8, 0x0000)
+        _wr_port16(b, _PFCE8, 0x0000)
+        _wr_port16(b, _PMC8, 0x0000)
+        _wr_port16(b, _PM8, 0xE000)
+
+        # Port 9
+        _wr_port16(b, _P9, 0x0000)
+        _wr_port16(b, _PIBC9, 0x0000)
+        _wr_port16(b, _PFC9, 0x0000)
+        _wr_port16(b, _PFCE9, 0x0000)
+        _wr_port16(b, _PMC9, 0x0000)
+        _wr_port16(b, _PM9, 0xFF80)
+
+        # Port 11: ch0 (P11_12) & ch1 (P11_13) active-low STB
+        _wr_port16(b, _P11, stb_p11)
+        _wr_port16(b, _PIS11, 0xF7E3)
+        _wr_port16(b, _PIBC11, 0x0000)
+        _wr_port16(b, _PFC11, 0x0000)
+        _wr_port16(b, _PFCE11, 0x0000)
+        _wr_port16(b, _PFCAE11, 0x0000)
+        _wr_port16(b, _PMC11, 0x0000)
+        _wr_port16(b, _PM11, 0x0000)
+
+        # Port 12: P12_0 = CAN2TX (Alt-1 output: PMC12=0x0001, PFC12=0, PFCE12=0, PM12=0xFFF8, PIS12=0x0005)
+        _wr_port16(b, _P12, 0x0000)
+        _wr_port16(b, _PIS12, 0x0005)
+        _wr_port16(b, _PIBC12, 0x0000)
+        _wr_port16(b, _PFC12, 0x0000)
+        _wr_port16(b, _PFCE12, 0x0000)
+        _wr_port16(b, _PMC12, 0x0001)
+        _wr_port16(b, _PM12, 0xFFF8)
+
+        # Port 18: P18_3 (DIO 42) = 1 (5 V CAN transceiver supply enable)
+        _wr_port16(b, _P18, 0x0008)
+        _wr_port16(b, _PFC18, 0x0000)
+        _wr_port16(b, _PMC18, 0x0000)
+        _wr_port16(b, _PM18, 0xFFF0)
+
+        # Port 20
+        _wr_port16(b, _P20, 0x0000)
+        _wr_port16(b, _PIS20, 0x0000)
+        _wr_port16(b, _PIBC20, 0x0000)
+        _wr_port16(b, _PFC20, 0x0000)
+        _wr_port16(b, _PMC20, 0x0000)
+        _wr_port16(b, _PM20, 0xFFCF)
+    else:
+        b.movhi(0xFFC1, 0, 6)
+        _mod_port16_rel(b, _P0, ~0x0140 & 0xFFFF, stb_p0)
+        _wr_port16(b, _PIS0, 0x5FEF)
+        _wr_port16(b, _PIBC0, 0x2236)
+        _wr_port16(b, _PFC0, 0x009F)
+        _wr_port16(b, _PFCE0, 0x0000)
+        _wr_port16(b, _PFCAE0, 0x6600)
+        _wr_port16(b, _PMC0, 0x66BF)
+        _wr_port16(b, _PM0, 0xA236)
+
+        _wr_port16(b, _PIS1, 0x0AAA)
+        _wr_port16(b, _PIBC1, 0x0115)
+        _wr_port16(b, _PFC1, 0x0000)
+        _wr_port16(b, _PFCE1, 0x0000)
+        _wr_port16(b, _PMC1, 0x031F)
+        _wr_port16(b, _PM1, 0xF115)
+
+        _mod_port16_rel(b, _PMC8, ~0x0404 & 0xFFFF, 0)
+        _mod_port16_rel(b, _P8, ~0x0404 & 0xFFFF, stb_p8)
+        _mod_port16_rel(b, _PM8, ~0x0404 & 0xFFFF, 0)
+
+        _mod_port16_rel(b, _PMC11, ~0x3000 & 0xFFFF, 0)
+        _mod_port16_rel(b, _P11, ~0x3000 & 0xFFFF, stb_p11)
+        _mod_port16_rel(b, _PM11, ~0x3000 & 0xFFFF, 0)
+
+        _mod_port16_rel(b, _PMC18, ~0x0008 & 0xFFFF, 0)
+        _mod_port16_rel(b, _P18, ~0x0008 & 0xFFFF, 0x0008)
+        _mod_port16_rel(b, _PM18, ~0x0008 & 0xFFFF, 0)
+
+    # Allow 5 V transceiver rail (P18_3) and newly awakened active-low STB pins (~4-5 ms at 80 MHz)
+    # to stabilize before entering RSCAN0 Communication Mode and emitting J533BRDG.
+    b.mov_imm(10_000, 10)
+    b.label("WAIT_TRCV_SETTLE")
+    b.jarl("SUB_WDT")
+    b.add_imm5(-1, 10)
+    b.cmp_imm5(0, 10)
+    b.bne("WAIT_TRCV_SETTLE")
+    b.align(4)
+
+    # 2. Save live FBL 500 kbit/s bit-timing from C3CFG (0xFFD00030) before entering RSCAN0 Global Reset
+    b.mov_imm(J533_RSCAN0_BASE, 14)
+    b.ld_w(0x0030, 14, 20)
+
+    # 3. RSCAN0 Global Reset + Channel Reset (ch3 and target_channel)
+    b.mov_imm5(1, 7)
+    b.st_w(7, 0x0088, 14)  # GCTR = 1 (Global Reset, awake)
+    _poll_rscan_mode(b, 0x008C, 1, "GRST")
+
+    b.mov_imm5(1, 7)
+    b.st_w(7, 0x0034, 14)  # C3CTR = 1 (Channel Reset, awake)
+    _poll_rscan_mode(b, 0x0038, 1, "C3RST")
+
+    b.mov_imm5(1, 7)
+    b.st_w(7, tgt_ctr_off, 14)  # CtargetCTR = 1
+    _poll_rscan_mode(b, tgt_sts_off, 1, "CTGTRST")
+
+    # 4. Program identical 500 kbit/s bit-timing on ch3 and target_channel
+    b.st_w(20, 0x0030, 14)
+    b.st_w(20, tgt_cfg_off, 14)
+
+    # 5. Program GAFL receive rules -> RX FIFO 0 (ch3->target) & RX FIFO 1 (target->ch3)
+    b.mov_u16(0x0100, 6)
+    b.st_w(6, 0x0098, 14)  # GAFLECTR = AFLDAE(1), page 0
+    b.mov_imm(gaflcfg0, 6)
+    b.st_w(6, 0x009C, 14)  # GAFLCFG0
+    b.mov_imm(gaflcfg1, 6)
+    b.st_w(6, 0x00A0, 14)  # GAFLCFG1
+
+    if encoded_tgt_rules is None:
+        b.st_w(0, 0x0500, 14)  # GAFLID0 = 0
+        b.st_w(0, 0x0504, 14)  # GAFLM0  = 0 (wildcard: IDE/RTR/ID ignored)
+        b.st_w(0, 0x0508, 14)  # GAFLP0_0 = 0
+        b.mov_imm5(rule0_p1, 6)
+        b.st_w(6, 0x050C, 14)  # GAFLP1_0
+
+        b.st_w(0, 0x0510, 14)  # GAFLID1 = 0
+        b.st_w(0, 0x0514, 14)  # GAFLM1  = 0
+        b.st_w(0, 0x0518, 14)  # GAFLP0_1 = 0
+        b.mov_imm5(rule1_p1, 6)
+        b.st_w(6, 0x051C, 14)  # GAFLP1_1
+    else:
+        diag_entry = [(0, 0, 0x00000001)]
+        tgt_entries = [(gid, gm, 0x00000002) for gid, gm in encoded_tgt_rules]
+        ordered_rules = (tgt_entries + diag_entry) if target_channel < diag_ch else (diag_entry + tgt_entries)
+        for idx, (gid, gm, gp1) in enumerate(ordered_rules):
+            base_off = 0x0500 + idx * 0x10
+            if gid == 0:
+                b.st_w(0, base_off, 14)
+            else:
+                b.mov_imm(gid, 6)
+                b.st_w(6, base_off, 14)
+            if gm == 0:
+                b.st_w(0, base_off + 0x04, 14)
+            else:
+                b.mov_imm(gm, 6)
+                b.st_w(6, base_off + 0x04, 14)
+            b.st_w(0, base_off + 0x08, 14)
+            b.mov_imm5(gp1, 6)
+            b.st_w(6, base_off + 0x0C, 14)
+
+    b.st_w(0, 0x0098, 14)  # GAFLECTR = 0 (lock rule table)
+
+    # 6. Configure 32-deep RX FIFO 0 & RX FIFO 1 (RFDC=4 -> 0x0400) and disable unused FIFOs 2..7
+    b.st_w(0, 0x00A4, 14)  # RMNB = 0
+    b.mov_u16(0x0400, 6)
+    b.st_w(6, 0x00B8, 14)  # RFCC0
+    b.st_w(6, 0x00BC, 14)  # RFCC1
+    for unused_off in range(0x00C0, 0x00D8, 4):
+        b.st_w(0, unused_off, 14)
+
+    # 7. Enter Global Operating Mode, enable RX FIFOs 0 & 1, enter Channel Communication Mode
+    b.st_w(0, 0x0088, 14)  # GCTR = 0 (Global Operating)
+    _poll_rscan_mode(b, 0x008C, 0, "GOP")
+
+    b.mov_u16(0x0401, 6)
+    b.st_w(6, 0x00B8, 14)  # RFCC0.RFE = 1
+    b.st_w(6, 0x00BC, 14)  # RFCC1.RFE = 1
+    b.st_w(0, 0x00D8, 14)  # clear RFSTS0 flags
+    b.st_w(0, 0x00DC, 14)  # clear RFSTS1 flags
+
+    b.st_w(0, 0x0034, 14)  # C3CTR = 0 (Communication Mode)
+    _poll_rscan_mode(b, 0x0038, 0, "C3COM")
+    b.st_w(0, tgt_ctr_off, 14)  # CtargetCTR = 0 (Communication Mode)
+    _poll_rscan_mode(b, tgt_sts_off, 0, "CTGTCOM")
+
+    # 8. Load hot-loop constants into callee-saved registers r15..r29
+    stop_d0, stop_d1 = struct.unpack("<II", J533_BRIDGE_STOP_DATA)
+    ready_d0, ready_d1 = struct.unpack("<II", J533_BRIDGE_READY_DATA)
+    end_d0, end_d1 = struct.unpack("<II", J533_BRIDGE_END_DATA)
+
+    b.mov_u16(J533_BRIDGE_STOP_ID, 15)
+    b.mov_imm(stop_d0, 16)
+    b.mov_imm(stop_d1, 17)
+    b.mov_imm(0xF0000000, 18)
+    b.mov_u16(0x00FF, 19)
+    b.mov_imm(0xDFFFFFFF, 20)  # mask IDE|RTR|ID29, clear THLEN (bit 29)
+    b.mov_imm5(0, 21)          # idle counter = 0
+    b.mov_imm(idle_limit, 22)
+    b.mov_imm(tgt_tmid_addr, 24)
+    b.mov_imm(diag_tmid_addr, 25)
+    b.mov_imm(tgt_tmc_addr, 26)
+    b.mov_imm(tgt_tmsts_addr, 27)
+    b.mov_imm(diag_tmc_addr, 28)
+    b.mov_imm(diag_tmsts_addr, 29)
+
+    # 9. Emit bridge-ready beacon `J533BRDG` on ch3 0x6F1
+    b.st_b(0, 0, 29)
+    b.mov_u16(J533_BRIDGE_READY_ID, 6)
+    b.st_w(6, 0x00, 25)
+    b.mov_imm(0x80000000, 6)  # DLC = 8
+    b.st_w(6, 0x04, 25)
+    b.mov_imm(ready_d0, 6)
+    b.st_w(6, 0x08, 25)
+    b.mov_imm(ready_d1, 6)
+    b.st_w(6, 0x0C, 25)
+    b.mov_imm5(1, 6)
+    b.st_b(6, 0, 28)  # TMC48 = 1
+
+    b.mov_imm(100_000, 10)
+    b.label("WAIT_READY_TX")
+    b.jarl("SUB_WDT")
+    b.ld_bu_0(29, 6)
+    b.andi(0x0006, 6, 6)
+    b.cmp_imm5(0, 6)
+    b.bne("READY_TX_DONE")
+    b.add_imm5(-1, 10)
+    b.cmp_imm5(0, 10)
+    b.bne("WAIT_READY_TX")
+    b.label("READY_TX_DONE")
+    b.st_b(0, 0, 29)
+
+    # 10. Tight bidirectional transparent bridge loop
+    b.label("BRIDGE_LOOP")
+    b.jarl("SUB_WDT")
+
+    # ── Direction A: ch3 (Diag CAN) RX FIFO 0 -> target_channel TX buffer 0 ──
+    b.ld_w(0x00D8, 14, 6)  # RFSTS0
+    b.andi(0x0001, 6, 6)   # RFEMP == 0 means frame waiting
+    b.cmp_imm5(0, 6)
+    b.bne("CHECK_FIFO1")
+
+    b.ld_w(0x0E00, 14, 6)  # RFID0
+    b.ld_w(0x0E04, 14, 7)  # RFPTR0
+    b.ld_w(0x0E08, 14, 8)  # RFDF00
+    b.ld_w(0x0E0C, 14, 9)  # RFDF10
+    b.and_reg(20, 6)       # clear THLEN bit 29; preserve IDE|RTR|ID29
+
+    # Check stop magic BEFORE touching target TX (so unplugged sub-bus can never block STOPBRDG!)
+    b.cmp_reg(15, 6)       # id == 0x6F0 (standard, IDE=0)?
+    b.bne("FWD_TO_TGT")
+    b.cmp_reg(16, 8)       # df0 == "STOP"?
+    b.bne("CHECK_BURST" if burst_table else "FWD_TO_TGT")
+    b.cmp_reg(17, 9)       # df1 == "BRDG"?
+    b.bne("FWD_TO_TGT")
+    b.st_w(19, 0x00F8, 14)  # RFPCTR0 = 0xFF
+    b.jr("EXIT_BRIDGE")
+
+    if burst_table:
+        burst_d0, burst_d1 = struct.unpack("<II", J533_BRIDGE_BURST_DATA)
+        b.label("CHECK_BURST")  # id == 0x6F0 already matched; r10 / r23 are free here
+        b.mov_imm(burst_d0, 10)
+        b.cmp_reg(10, 8)
+        b.bne("FWD_TO_TGT")
+        b.mov_imm(burst_d1, 10)
+        b.cmp_reg(10, 9)
+        b.bne("FWD_TO_TGT")
+        b.st_w(19, 0x00F8, 14)  # RFPCTR0 = 0xFF (the trigger is consumed, never forwarded)
+        b.jr("BURST")
+
+    b.label("FWD_TO_TGT")
+    b.mov_imm5(0, 21)      # reset idle counter on live ch3 activity
+    # Wait for target TX buffer to become free (TMTRM | TMTSTS == 0 per RH850/F1L 19.3.47 & 19.3.53;
+    # TMTSTS bit 0 clears between ACK-error retries while TMTRM bit 3 stays 1 and blocks TMID writes!)
+    b.mov_imm(60_000, 10)
+    b.label("WAIT_TGT_TX")
+    b.jarl("SUB_WDT")
+    b.ld_bu_0(27, 23)      # TMSTStgt
+    b.andi(0x0009, 23, 23) # TMTRM (0x08) | TMTSTS (0x01)
+    b.cmp_imm5(0, 23)
+    b.be("TGT_TX_FREE")
+    b.add_imm5(-1, 10)
+    b.cmp_imm5(0, 10)
+    b.bne("WAIT_TGT_TX")
+    # Sub-bus TX stalled (no ACK while target ECU wakes from sleep): re-assert TMTAR across error boundary
+    # (RSCAN0 clears TMTAR on bus error, 19.3.46) until both TMTRM and TMTSTS clear.
+    b.mov_u16(2000, 10)
+    b.label("WAIT_TGT_ABT")
+    b.mov_imm5(2, 23)
+    b.st_b(23, 0, 26)      # TMCtgt = 2 (TMTAR abort)
+    b.jarl("SUB_WDT")
+    b.ld_bu_0(27, 23)
+    b.andi(0x0009, 23, 23) # TMTRM | TMTSTS == 0
+    b.cmp_imm5(0, 23)
+    b.be("TGT_TX_FREE")
+    b.add_imm5(-1, 10)
+    b.cmp_imm5(0, 10)
+    b.bne("WAIT_TGT_ABT")
+    b.st_w(19, 0x00F8, 14) # discard frame and move on
+    b.jr("CHECK_FIFO1")
+
+    b.label("TGT_TX_FREE")
+    b.st_b(0, 0, 27)       # clear TMSTStgt (TMTRF := 00)
+    b.and_reg(18, 7)       # keep DLC bits 31:28 only
+    b.st_w(6, 0x00, 24)    # TMIDtgt
+    b.st_w(7, 0x04, 24)    # TMPTRtgt
+    b.st_w(8, 0x08, 24)    # TMDF0tgt
+    b.st_w(9, 0x0C, 24)    # TMDF1tgt
+    b.mov_imm5(1, 23)
+    b.st_b(23, 0, 26)      # TMCtgt = 1 (TMTR)
+    b.st_w(19, 0x00F8, 14) # RFPCTR0 = 0xFF
+
+    # ── Direction B: target_channel RX FIFO 1 -> ch3 (Diag CAN) TX buffer 0 (TM48) ──
+    b.label("CHECK_FIFO1")
+    b.ld_w(0x00DC, 14, 6)  # RFSTS1
+    b.andi(0x0001, 6, 6)   # RFEMP == 0?
+    b.cmp_imm5(0, 6)
+    b.bne("CHECK_IDLE")
+
+    b.ld_bu_0(29, 23)      # TMSTS48
+    b.andi(0x0009, 23, 23) # TMTRM | TMTSTS == 0?
+    b.cmp_imm5(0, 23)
+    b.bne("CHECK_IDLE")    # leave frame queued in 32-deep FIFO 1 until ch3 TX finishes
+
+    b.ld_w(0x0E10, 14, 6)  # RFID1
+    b.ld_w(0x0E14, 14, 7)  # RFPTR1
+    b.ld_w(0x0E18, 14, 8)  # RFDF01
+    b.ld_w(0x0E1C, 14, 9)  # RFDF11
+    b.st_w(19, 0x00FC, 14) # RFPCTR1 = 0xFF
+
+    b.and_reg(20, 6)       # preserve IDE|RTR|ID29, clear THLEN
+    b.and_reg(18, 7)       # keep DLC bits 31:28
+    b.st_b(0, 0, 29)       # clear TMSTS48
+    b.st_w(6, 0x00, 25)    # TMID48
+    b.st_w(7, 0x04, 25)    # TMPTR48
+    b.st_w(8, 0x08, 25)    # TMDF0_48
+    b.st_w(9, 0x0C, 25)    # TMDF1_48
+    b.mov_imm5(1, 23)
+    b.st_b(23, 0, 28)      # TMC48 = 1
+
+    b.label("CHECK_IDLE")
+    b.add_imm5(1, 21)
+    b.cmp_reg(22, 21)
+    b.bne("BRIDGE_LOOP")
+
+    # 11. Clean bridge exit: send `BRDG-END` on ch3 0x6F1, then trigger SWRESA (+ WDTA fallback)
+    b.label("EXIT_BRIDGE")
+    b.mov_u16(10000, 10)
+    b.label("WAIT_END_FREE")
+    b.jarl("SUB_WDT")
+    b.ld_bu_0(29, 6)
+    b.andi(0x0009, 6, 6)
+    b.cmp_imm5(0, 6)
+    b.be("SEND_END_FRAME")
+    b.add_imm5(-1, 10)
+    b.cmp_imm5(0, 10)
+    b.bne("WAIT_END_FREE")
+    b.mov_u16(1000, 10)
+    b.label("WAIT_END_ABT")
+    b.mov_imm5(2, 6)
+    b.st_b(6, 0, 28)  # abort stuck ch3 TX before sending BRDG-END
+    b.ld_bu_0(29, 6)
+    b.andi(0x0009, 6, 6)
+    b.cmp_imm5(0, 6)
+    b.be("SEND_END_FRAME")
+    b.add_imm5(-1, 10)
+    b.cmp_imm5(0, 10)
+    b.bne("WAIT_END_ABT")
+
+    b.label("SEND_END_FRAME")
+    b.st_b(0, 0, 29)
+    b.mov_u16(J533_BRIDGE_END_ID, 6)
+    b.st_w(6, 0x00, 25)
+    b.mov_imm(0x80000000, 6)
+    b.st_w(6, 0x04, 25)
+    b.mov_imm(end_d0, 6)
+    b.st_w(6, 0x08, 25)
+    b.mov_imm(end_d1, 6)
+    b.st_w(6, 0x0C, 25)
+    b.mov_imm5(1, 6)
+    b.st_b(6, 0, 28)
+
+    b.mov_imm(40_000, 10)
+    b.label("WAIT_END_TX")
+    b.jarl("SUB_WDT")
+    b.ld_bu_0(29, 6)
+    b.andi(0x0006, 6, 6)
+    b.cmp_imm5(0, 6)
+    b.bne("DO_SWRESA")
+    b.add_imm5(-1, 10)
+    b.cmp_imm5(0, 10)
+    b.bne("WAIT_END_TX")
+
+    b.label("DO_SWRESA")
+    b.movhi(0xFFF8, 0, 14)
+    b.mov_u16(0x00A5, 6)
+    b.mov_imm5(1, 7)
+    b.mov_imm5(-2, 8)
+    b.st_w(6, 0x0000, 14)  # PROTCMD0 = 0xA5
+    b.st_w(7, 0x0A04, 14)  # SWRESA = 1
+    b.st_w(8, 0x0A04, 14)  # SWRESA = ~1
+    b.st_w(7, 0x0A04, 14)  # SWRESA = 1
+    b.label("BRIDGE_RST_SPIN")
+    b.br_short("BRIDGE_RST_SPIN")
+
+    if burst_table:
+        _emit_bridge_burst(b, len(burst_frames or ()), burst_gap_loops, eff_tail_gap_loops)
+
+    _emit_wdt_subroutine(b, "SUB_WDT")
+    if burst_table:
+        b.align(4)
+        b.label("BURST_TABLE")
+        b._emit(burst_table)
+    return b.build()
+
+
+def _emit_bridge_burst(
+    b: _Rh850Builder,
+    count: int,
+    gap_loops: int,
+    tail_gap_loops: int | None = None,
+) -> None:
+    """`BURST`: send the `BURST_TABLE` frames on the target TX buffer, then answer on ch3 and rejoin `BRIDGE_LOOP`.
+
+    Uses only r6..r10 and r23 (the bridge keeps its constants in r14..r29; SUB_WDT clobbers r11..r13).
+    r24/r26/r27 = target TMID/TMC/TMSTS, r25/r28/r29 = ch3 TM48 TMID/TMC/TMSTS (set up by the bridge)."""
+    eff_tail_loops = gap_loops if tail_gap_loops is None else max(gap_loops, tail_gap_loops)
+    ok_d0, ok_d1 = struct.unpack("<II", J533_BRIDGE_BURST_OK)
+    na_d0, na_d1 = struct.unpack("<II", J533_BRIDGE_BURST_FAIL)
+    b.label("BURST")
+    b.mov_label_addr("BURST_TABLE", 8)
+    b.mov_imm(count, 9)
+
+    b.label("BURST_NEXT")
+    # Previous frame (or the bridge's last forward) must be off the buffer: TMTRM | TMTSTS == 0
+    b.mov_imm(60_000, 10)
+    b.label("BURST_WAIT_FREE")
+    b.jarl("SUB_WDT")
+    b.ld_bu_0(27, 23)
+    b.andi(0x0009, 23, 23)
+    b.cmp_imm5(0, 23)
+    b.be("BURST_FREE")
+    b.add_imm5(-1, 10)
+    b.cmp_imm5(0, 10)
+    b.bne("BURST_WAIT_FREE")
+    b.jr("BURST_STALL")
+
+    b.label("BURST_FREE")
+    b.st_b(0, 0, 27)       # clear TMSTStgt
+    b.ld_w(0, 8, 6)
+    b.st_w(6, 0x00, 24)    # TMIDtgt (IDE bit from the table)
+    b.mov_imm(0x80000000, 6)
+    b.st_w(6, 0x04, 24)    # TMPTRtgt: DLC = 8
+    b.ld_w(4, 8, 6)
+    b.st_w(6, 0x08, 24)    # TMDF0tgt
+    b.ld_w(8, 8, 6)
+    b.st_w(6, 0x0C, 24)    # TMDF1tgt
+    b.mov_imm5(1, 23)
+    b.st_b(23, 0, 26)      # TMCtgt = 1 (TMTR)
+
+    # Wait for this frame to be on the wire and ACKed (TMTRF != 0), so the next one never queues behind it
+    b.mov_imm(60_000, 10)
+    b.label("BURST_WAIT_DONE")
+    b.jarl("SUB_WDT")
+    b.ld_bu_0(27, 23)
+    b.andi(0x0006, 23, 23)
+    b.cmp_imm5(0, 23)
+    b.bne("BURST_SENT")
+    b.add_imm5(-1, 10)
+    b.cmp_imm5(0, 10)
+    b.bne("BURST_WAIT_DONE")
+    b.jr("BURST_STALL")
+
+    b.label("BURST_SENT")
+    b.mov_imm(gap_loops, 10)
+    if eff_tail_loops > gap_loops:
+        # Enforce a wider >= 1.2 ms gap around the final 4 alternating-ID channel frames (`r9 in 5..2`).
+        for tail_rem in (5, 4, 3, 2):
+            b.cmp_imm5(tail_rem, 9)
+            b.be_short("BURST_TAIL_GAP")
+        b.br_short("BURST_GAP")
+        b.label("BURST_TAIL_GAP")
+        b.mov_imm(eff_tail_loops, 10)
+    b.label("BURST_GAP")
+    b.add_imm5(-1, 10)
+    b.cmp_imm5(0, 10)
+    b.bne_short("BURST_GAP")
+    b.addi(12, 8, 8)
+    b.add_imm5(-1, 9)
+    b.cmp_imm5(0, 9)
+    b.bne("BURST_NEXT")
+    b.mov_imm(ok_d0, 7)
+    b.mov_imm(ok_d1, 9)
+    b.jr("BURST_REPLY")
+
+    # No ACK on the sub-bus: abort the pending frame, drop the rest of the table (a partial stream is never resumed)
+    b.label("BURST_STALL")
+    b.mov_u16(2000, 10)
+    b.label("BURST_WAIT_ABT")
+    b.mov_imm5(2, 23)
+    b.st_b(23, 0, 26)      # TMCtgt = 2 (TMTAR abort)
+    b.jarl("SUB_WDT")
+    b.ld_bu_0(27, 23)
+    b.andi(0x0009, 23, 23)
+    b.cmp_imm5(0, 23)
+    b.be("BURST_ABORTED")
+    b.add_imm5(-1, 10)
+    b.cmp_imm5(0, 10)
+    b.bne("BURST_WAIT_ABT")
+    b.label("BURST_ABORTED")
+    b.mov_imm(na_d0, 7)
+    b.mov_imm(na_d1, 9)
+
+    # Answer on ch3 TM48 (0x6F1), then back to the bridge loop with a fresh idle counter
+    b.label("BURST_REPLY")
+    b.mov_imm(60_000, 10)
+    b.label("BURST_WAIT_TM48")
+    b.jarl("SUB_WDT")
+    b.ld_bu_0(29, 23)
+    b.andi(0x0009, 23, 23)
+    b.cmp_imm5(0, 23)
+    b.be("BURST_TM48_FREE")
+    b.add_imm5(-1, 10)
+    b.cmp_imm5(0, 10)
+    b.bne("BURST_WAIT_TM48")
+    b.mov_u16(1000, 10)
+    b.label("BURST_WAIT_TM48_ABT")
+    b.mov_imm5(2, 23)
+    b.st_b(23, 0, 28)      # TMC48 = 2: abort the stuck ch3 frame before overwriting it, as EXIT_BRIDGE does
+    b.ld_bu_0(29, 23)
+    b.andi(0x0009, 23, 23)
+    b.cmp_imm5(0, 23)
+    b.be("BURST_TM48_FREE")
+    b.add_imm5(-1, 10)
+    b.cmp_imm5(0, 10)
+    b.bne("BURST_WAIT_TM48_ABT")
+    b.label("BURST_TM48_FREE")
+    b.st_b(0, 0, 29)       # clear TMSTS48
+    b.mov_u16(J533_BRIDGE_END_ID, 6)
+    b.st_w(6, 0x00, 25)    # TMID48 = 0x6F1
+    b.mov_imm(0x80000000, 6)
+    b.st_w(6, 0x04, 25)    # DLC = 8
+    b.st_w(7, 0x08, 25)
+    b.st_w(9, 0x0C, 25)
+    b.mov_imm5(1, 23)
+    b.st_b(23, 0, 28)      # TMC48 = 1
+    b.mov_imm5(0, 21)      # idle counter restarts after the burst
+    b.jr("BRIDGE_LOOP")

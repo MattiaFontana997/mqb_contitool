@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import atexit
 import collections
-from collections.abc import Iterator
 import contextlib
 import ctypes as C
 import subprocess
@@ -27,6 +26,8 @@ import sys
 import threading
 import time
 import xml.etree.ElementTree as ET
+from collections.abc import Iterator
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -34,6 +35,7 @@ import can
 
 from contitool.can.transport import positive_prefix
 from contitool.i18n import tr
+from contitool import session_log as _session_log
 
 U32, S32, U8 = C.c_uint32, C.c_int32, C.c_uint8
 
@@ -49,6 +51,9 @@ ERR_INVALID_PARAMETERS = 0x50
 VW_MODULE_TYPE_ID = 14  # a Volkswagen VCI (VAS 6154 / 6154A); 12 is some other vendor's J2534 driver
 VCI_RESTART_WAIT = 4.0
 VCI_UPDATE_MIN_WAIT = 5.0  # PDUModuleConnect reflashing the VCI ("UPDATE complete") takes ~15-50 s and ends with 0x01
+VCI_BUSY_WAIT = 12.0  # wait for a VW VCI reporting Status='busy' (lock lease / recent close) to become Status='available'
+VCI_REFLASH_BUSY_WAIT = 65.0  # genuine VAS6154A holds Status='busy' (SuspendingLockSign lease) ~30-50 s after image-switch reboot
+VCI_REFLASH_MAX_ATTEMPTS = 6  # across fresh PDUConstruct refreshes while a genuine VAS6154A completes reboot & ModuleUpdate
 # Driver versions (major.minor) that run without asking: 27.2 is verified on hardware (backup, write, UDS flash) and
 # ships with ContiTool in dpdu/. On 30.3, 31.0 and 31.1 the VCI stops answering partway through a UDS flash (around
 # block 550 of 2,975, every report so far), so those and anything unknown need the user's explicit go-ahead.
@@ -86,6 +91,7 @@ RX_POLL, RX_IDLE_POLL = 0.0005, 0.002
 RX_QUEUE_MAX = 50_000
 
 
+RX_JOIN_TIMEOUT = 2.0
 CLOSE_WAIT = 3.0  # how long close_session waits for a running operation to hand the link back
 PDU_ID_UNDEF = 0xFFFFFFFE
 # The UDS link exactly as ODIS-E opens it for the gateway. ODIS's MCD kernel (McdKernel_vc142_64.dll, VW-MCD 20.0.0)
@@ -134,9 +140,17 @@ OBJT_PROTOCOL, OBJT_BUSTYPE, OBJT_COMPARAM, OBJT_PINTYPE = 0x8021, 0x8022, 0x802
 # Fallback for adapters whose firmware refuses RawMode: one link per request/response id pair, described the way
 # ODIS describes its own (bus + protocol + pins, resource PDU_ID_UNDEF) with the ids set in the URID table.
 NONRAW_PAIRS = ((0x710, 0x77A), (0x6F0, 0x6F1))  # diagnostics, then the factory RAM-loader
-# A VCI that needs CAN1 primed filters the raw monitor to the priming link's response id, so CAN1 is primed with the
-# pair of whatever id we are about to send on: the UDS pair, or the RAM-loader's.
-PRIME_PAIRS = {tx: (tx, rx) for tx, rx in NONRAW_PAIRS}
+# Known slave ECU UDS pairs behind J533 (17 Kombi / FPK_E, 09 BCM / J519, 13 ACC Radar / MRRevo14F, 2B ELV / J764).
+SLAVE_UDS_PAIRS = ((0x714, 0x77E), (0x70E, 0x778), (0x757, 0x7C1), (0x731, 0x79B))
+# Non-UDS raw CAN request/response pairs that also need CAN1 priming on primed D-PDU VCIs (e.g. 2B ELV WFS5 0x01B -> 0x01A).
+PRIME_RAW_PAIRS = ((0x01B, 0x01A),)
+# All 11-bit pairs known to ContiTool, programmed together into a primed VCI's RX allowlist when supported.
+PRIME_ALLOWLIST_PAIRS: tuple[tuple[int, int], ...] = (*NONRAW_PAIRS, *SLAVE_UDS_PAIRS, *PRIME_RAW_PAIRS)
+# Normal fixed 29-bit addressing format candidate for extended IDs inside a multi-URID priming link.
+PRIME_EXT29_FORMAT = 6
+# A VCI that needs CAN1 primed filters the raw monitor to the priming link's URID response ids, so CAN1 is primed
+# with the full 11-bit allowlist when the driver accepts multi-entry URID tables, or switched per pair otherwise.
+PRIME_PAIRS = {tx: (tx, rx) for tx, rx in PRIME_ALLOWLIST_PAIRS}
 NONRAW_BUS, NONRAW_PROTOCOL = "ISO_11898_2_DWCAN", "ISO_11898_RAW"
 NONRAW_PINS = ((6, "HI"), (14, "LOW"))
 NONRAW_VERIFY_WAIT = 2.0  # the gateway answers 10 03 in under a millisecond; this only has to outlast the driver
@@ -158,6 +172,30 @@ class RawModeUnavailable(can.CanInitializationError):
 
 class FrameError(can.CanOperationError):
     """A result we refuse to interpret. The read is retried (`read_memory_area` does); the link itself is fine."""
+
+
+class DPduTransferError(can.CanOperationError):
+    """The driver cannot confirm delivery. Do not send another copy on a different link."""
+
+    delivery_uncertain = True
+
+
+@dataclass(slots=True)
+class _UdsResponse:
+    data: bytes | None = None
+    pending: bool = False
+    delivery_uncertain: bool = False  # survives receive-only primitives following NRC 0x78
+
+    def observe(self, event: EventItem, hcop: int) -> bytes:
+        """A non-echo result still rules out replay when it races an error or cancellation."""
+        if event.ItemType != IT_RESULT or event.hCop != hcop or not event.pData:
+            return b""
+        result = C.cast(event.pData, C.POINTER(ResultData)).contents
+        flags = result.RxFlag
+        if not result.NumDataBytes or (flags.NumFlagBytes >= 4 and flags.pFlagData[3] & 0x01):
+            return b""
+        self.delivery_uncertain = True
+        return bytes(result.pDataBytes[: min(result.NumDataBytes, 4128)])
 
 
 def _is_x64_dll(path: Path) -> bool:
@@ -274,21 +312,11 @@ def check_driver(version: str) -> None:
         return
     shown = version or "?"
     if driver_unstable(version):
-        raise can.CanInitializationError(tr(
-            f"На драйверах D-PDU 30 и новее (у вас {shown}) работа сейчас нестабильна: адаптер зависает посреди прошивки "
-            "по UDS. Выберите в окне «Подключение» драйвер 27.2 — он идёт вместе с ContiTool — или подтвердите там же "
-            "этот драйвер.",
-            f"Work on D-PDU drivers 30 and newer (yours is {shown}) is unstable at the moment: the adapter hangs partway "
-            "through a UDS flash. Pick driver 27.2 in the Connection dialog — it comes with ContiTool — or confirm this "
-            "driver there.",
-        ))
+        raise can.CanInitializationError(tr("can.dpdu.work_d_pdu_drivers_30_newer_yours", shown=shown))
     raise can.CanInitializationError(tr(
-        f"Драйвер D-PDU {shown} не проверен с ContiTool (проверены {', '.join(SUPPORTED_DRIVERS)}). При подключении он "
-        "перепрошьёт VCI под свою версию. Выберите в окне «Подключение» драйвер 27.2 из комплекта ContiTool или "
-        "подтвердите там же этот драйвер.",
-        f"D-PDU driver {shown} is not verified with ContiTool (verified: {', '.join(SUPPORTED_DRIVERS)}). On connect it "
-        "reflashes the VCI to its own version. Pick the driver 27.2 that comes with ContiTool in the Connection dialog, "
-        "or confirm this driver there.",
+        "can.dpdu.d_pdu_driver_shown_not_verified_contitool",
+        shown=shown,
+        items=', '.join(SUPPORTED_DRIVERS),
     ))
 
 
@@ -323,10 +351,8 @@ def check_vci_free() -> None:
     busy = vci_programs_running()
     if busy:
         raise can.CanInitializationError(tr(
-            f"Закройте ODIS и VCTool (запущено: {', '.join(busy)}). Пока они работают, адаптер занят ими, а их драйвер "
-            "перепрошивает его под свою версию.",
-            f"Close ODIS and VCTool (running: {', '.join(busy)}). While they run they hold the adapter, and their "
-            "driver reflashes it to its own version.",
+            "can.dpdu.close_odis_vctool_running_items_while_they",
+            items=', '.join(busy),
         ))
 
 
@@ -377,11 +403,14 @@ def discover_dpdu() -> list[dict[str, str]]:
 class DPduBus(can.BusABC):
     """Raw CAN on CAN1 (OBD pins 6/14) of a VAS 6154 / VNCI. `channel` picks a D-PDU API by (part of) its name."""
 
+    _contitool_native_trace = True
+
     def __init__(self, channel: str = "", bitrate: int = 500_000, *, dll: Any = None, module_wait: float = 15.0,
                  **kwargs: Any) -> None:
         self.channel_key, self.bitrate = channel, bitrate  # what open_session matches a kept-open link against
         self.spent = False  # a VCI or link error happened: this link must not be handed to the next operation
         self.claimed = False
+        self._closing = False
         self.module_label = self.module_vendor = ""
         self.module_is_vci = False  # a VW VCI, as opposed to another vendor's J2534 driver the VW driver wraps
         self.driver_version = ""  # of the driver DLL in use ("27.2.0"); empty for a DLL handed in
@@ -390,12 +419,7 @@ class DPduBus(can.BusABC):
             # The driver the user picked wins over one whose name merely contains it (…_OE vs …_OE_2).
             apis = [a for a in apis if a["name"].upper() == channel.upper()] or apis
             if not apis:
-                raise RuntimeError(tr(
-                    "D-PDU API (VAS 6154 / VNCI) не найден. Поставьте драйвер «VW D-PDU API» (отдельный пакет, "
-                    "ODIS для него не нужен) или положите свою копию его папки в dpdu/ рядом с ContiTool.",
-                    "No D-PDU API (VAS 6154 / VNCI) found. Install the \"VW D-PDU API\" driver (a standalone package, "
-                    "it does not need ODIS) or copy your own copy of its folder into dpdu/ next to ContiTool.",
-                ))
+                raise RuntimeError(tr("can.dpdu.no_d_pdu_api_vas_6154_vnci"))
             channel = apis[0]["name"]
             check_driver(apis[0]["version"])
             check_vci_free()
@@ -404,21 +428,35 @@ class DPduBus(can.BusABC):
                 dll = C.WinDLL(apis[0]["dll"])  # type: ignore[attr-defined]
             except OSError as exc:  # a 32-bit driver gives a bare "[WinError 193] not a valid Win32 application"
                 raise can.CanInitializationError(tr(
-                    f"Драйвер D-PDU не загрузился: {apis[0]['dll']} ({exc}). Нужна 64-разрядная версия "
-                    "(VW_D-PDU_API_Win_x64), 32-разрядная не подходит.",
-                    f"The D-PDU driver did not load: {apis[0]['dll']} ({exc}). It must be the 64-bit build "
-                    "(VW_D-PDU_API_Win_x64); a 32-bit one cannot be used.",
+                    "can.dpdu.d_pdu_driver_did_not_load_dll",
+                    dll=apis[0]['dll'],
+                    exc=exc,
                 )) from exc
         self._dll = dll
+        # WinDLL can return different Python wrappers for the same native module.
+        self._driver_id = getattr(dll, "_handle", None) or id(dll)
+        with _sessions:
+            _finish_retired()
+            if self._driver_id in _retiring:
+                raise can.CanOperationError(tr("can.dpdu.d_pdu_adapter_busy_another_operation"))
         self._pending: collections.deque[can.Message] = collections.deque(maxlen=RX_QUEUE_MAX)
-        # cop -> the logical link it was started on: a fixed-id adapter has one link per CAN id, and a stuck
-        # primitive can only be cancelled on its own link
-        self._tx_in_flight: dict[int, int] = {}
-        self._tx_started_at: dict[int, float] = {}
+        # A separate condition lets callers consume a burst while the reader is
+        # still draining native events under _rx_lock.
+        self._rx_ready = threading.Condition()
+        self.rx_queue_drops = self.rx_frame_errors = 0
+        # A primitive belongs to one logical link. Two links can have
+        # the same hCoP. STOPCOMM has no useful transmission start time.
+        self._tx_in_flight: dict[tuple[int, int], float | None] = {}
+        self._tx_lock = threading.Lock()
+        self._tx_poll_after = 0.0
         self._tx_slow_streak = 0
         self._tx_window = MAX_TX_IN_FLIGHT
         self._tx_cop_count = 0
-        self.hmod = self.h_rx = self.h_tx = self._mon_cop = self._uds_link = 0
+        self.hmod = self.h_rx = self.h_tx = self._uds_link = 0
+        # VW 27.2 assigns hCoP=0 to the first live monitor (#353, #361).
+        # Only the API return code indicates whether the start succeeded.
+        self._mon_cop: int | None = None
+        self._uds_ids: tuple[int, int] | None = None
         self.uds_refusal = ""  # why the last uds_session() stayed on RawMode: goes into the flash result
         self._nonraw_verified = False  # the fixed-id fallback answered a 10 03 on this module
         self._raw_rx_verified = False  # RawMode monitor delivered at least one real (non-echo) bus frame
@@ -429,7 +467,11 @@ class DPduBus(can.BusABC):
         # CAN1 was started here but the ECU stayed silent (unpowered, or sitting in the RAM-Loader, which does not
         # answer on 0x710): priming is neither proven nor ruled out, so reopened raw links keep getting it.
         self._raw_prime_unproven = False
-        self._primed_ids: tuple[int, int] | None = None  # the pair CAN1 was last primed with (its receive filter)
+        self._primed_ids: tuple[int, int] | None = None  # the pair CAN1 was last primed with (single-URID mode)
+        self._prime_allowlist: frozenset[int] = frozenset()  # RX ids allowed by the last multi-URID prime
+        self._prime_ext29_format: int = PRIME_EXT29_FORMAT
+        self._idle_since: float = 0.0
+        self._claimed_by: int | None = None
         self._silent_raw_probe_at = 0.0
         # Set by a logging link: the VCI's echoes of our own frames, kept as (time, raw, flags) for its trace.
         self.echo_trace: collections.deque | None = None
@@ -446,30 +488,45 @@ class DPduBus(can.BusABC):
         self._wake: dict[int, threading.Event] = {}
         self._cb_seen: dict[int, int] = {}
         self._event_cb = EVENT_CALLBACK(self._on_event)  # kept alive as long as the driver may call it
-        # hCoP -> the ctypes objects its PDUStartComPrimitive pointed at, kept until it finishes: ODIS builds them on a
+        # (hCLL, hCoP) -> ctypes objects its PDUStartComPrimitive pointed at, kept until it finishes: ODIS builds them on a
         # stack frame that outlives the primitive, and nothing guarantees this driver copies them all at the call
-        self._cop_keep: dict[int, tuple] = {}
+        self._cop_keep: dict[tuple[int, int], tuple] = {}
         self._vci_updated = False
+        self._module_busy = False
+        self._trace_tag = f"dpdu:{channel or self.driver_version or 'default'}"
+        self._tx_echo_logged = 0
         reflashing = False
+        reflash_deadline = 0.0
         max_attempts = 2
         attempt = 0
         while attempt < max_attempts:
             attempt += 1
             self._vci_updated = False
+            self._module_busy = False
             self._call("PDUConstruct", None, None)
             try:
-                self._open(bitrate, module_wait)
+                cur_busy_wait = (
+                    min(20.0, max(0.0, reflash_deadline - time.monotonic()))
+                    if reflashing
+                    else VCI_BUSY_WAIT
+                )
+                self._open(bitrate, module_wait, busy_wait=cur_busy_wait)
                 self.spent = False  # a failed first attempt set it; this link is healthy and may be kept
                 break
             except can.CanError as exc:
                 self._teardown()
-                if self._vci_updated and not reflashing:
-                    reflashing = True
-                    max_attempts = 4  # freshly reflashed VCI may still be booting its RTOS on USB re-enumeration
+                if self._vci_updated:
+                    if not reflashing:
+                        reflashing = True
+                        max_attempts = max(max_attempts, VCI_REFLASH_MAX_ATTEMPTS)
+                    else:
+                        max_attempts = max(max_attempts, attempt + 2)
+                    reflash_deadline = max(reflash_deadline, time.monotonic() + VCI_REFLASH_BUSY_WAIT)
                 retryable = (
                     exc.error_code == ERR_COMM_PC_TO_VCI_FAILED
                     or self._vci_updated
-                    or (reflashing and exc.error_code == ERR_FCT_FAILED)
+                    or (reflashing and exc.error_code == ERR_FCT_FAILED and time.monotonic() < reflash_deadline)
+                    or (not reflashing and self._module_busy and exc.error_code == ERR_FCT_FAILED)
                 )
                 if attempt >= max_attempts or not retryable:
                     raise
@@ -482,8 +539,18 @@ class DPduBus(can.BusABC):
         self._stop.clear()  # a first attempt that failed went through _teardown, which sets it
         self._rx_thread = threading.Thread(target=self._rx_loop, name="dpdu-rx", daemon=True)
         self._rx_thread.start()
+        _session_log.record_bus_event(
+            "bus_open",
+            bus=self._trace_tag,
+            extra={
+                "bitrate": bitrate,
+                "driver": self.driver_version,
+                "module": self.describe(),
+                "mode": "uds_only" if self.uds_only else ("nonraw" if self.nonraw else "raw"),
+            },
+        )
 
-    def _open(self, bitrate: int, module_wait: float) -> None:
+    def _open(self, bitrate: int, module_wait: float, *, busy_wait: float = VCI_BUSY_WAIT) -> None:
         """Take the first module that actually gives a raw CAN link.
 
         Accepting a connection proves nothing: a foreign J2534 driver connects happily and only then refuses the
@@ -492,7 +559,7 @@ class DPduBus(can.BusABC):
         tried: list[str] = []
         failure = ERR_FCT_FAILED
         last: BaseException | None = None
-        for hmod, name, vendor, is_vw in self._modules(module_wait):
+        for hmod, name, vendor, is_vw in self._modules(module_wait, busy_wait=busy_wait):
             self.hmod, self.module_label, self.module_vendor, self.module_is_vci = hmod, name, vendor, is_vw
             try:
                 t_conn = time.monotonic()
@@ -501,6 +568,11 @@ class DPduBus(can.BusABC):
                         # PDUAPI_VW.dll reflashed the VCI ("VAS6154_ERROR: UPDATE complete") and ends the call with 0x01;
                         # a fresh PDUConstruct/PDUModuleConnect after the VCI restarts connects cleanly (#23).
                         self._vci_updated = True
+                    if is_vw and self._module_busy and not self._vci_updated:
+                        raise can.CanOperationError(
+                            tr("can.dpdu.vci_busy_lock_denied", module=name),
+                            error_code=ERR_FCT_FAILED,
+                        )
                     raise can.CanOperationError(f"PDUModuleConnect: D-PDU error 0x{ERR_FCT_FAILED:02X}",
                                                 error_code=ERR_FCT_FAILED)
                 self._open_links(bitrate)
@@ -515,13 +587,7 @@ class DPduBus(can.BusABC):
         if len(tried) == 1 and last is not None:
             raise last  # with one candidate its own reason says more than any summary of it
         raise can.CanInitializationError(
-            tr(
-                f"Ни один модуль D-PDU не дал канал к блоку (пробовали: {', '.join(tried)}). Включите VCI и "
-                f"закройте ODIS; если в списке адаптеров есть другой драйвер D-PDU, выберите его. Последняя "
-                f"ошибка: {last}",
-                f"No D-PDU module provided a link to the ECU (tried: {', '.join(tried)}). Switch the VCI on and "
-                f"close ODIS; if the adapter list offers another D-PDU driver, pick that one. Last error: {last}",
-            ),
+            tr("can.dpdu.no_d_pdu_module_provided_link_ecu", items=', '.join(tried), last=last),
             error_code=failure,  # a VCI that dropped the link (0x11) still gets the one retry __init__ does
         )
 
@@ -534,15 +600,13 @@ class DPduBus(can.BusABC):
         self.spent = False
         if self.uds_only:
             if not self._probe_uds_only_fallback(verify=False):
-                raise can.CanOperationError(tr("D-PDU: не удалось переоткрыть канал UDS ISO-TP",
-                                               "D-PDU: could not reopen the UDS ISO-TP link"))
+                raise can.CanOperationError(tr("can.dpdu.d_pdu_could_not_reopen_uds_iso"))
             return
         if self._raw_monitor_deaf:
             if not self._open_nonraw(bitrate, verify=verify):
                 self._close_links()
                 if not verify or not self._probe_uds_only_fallback(verify=True):
-                    raise can.CanOperationError(tr("D-PDU: не удалось переоткрыть резервный канал",
-                                                   "D-PDU: could not reopen the fallback link"))
+                    raise can.CanOperationError(tr("can.dpdu.d_pdu_could_not_reopen_fallback_link"))
             self.spent = False
             return
         try:
@@ -555,14 +619,12 @@ class DPduBus(can.BusABC):
                 self._raw_needs_prime = True  # proven on this VCI earlier in this process: no silent first request
             if self._raw_needs_prime:
                 # Without a check: after `11 01` the ECU may still be booting, and the start alone unlocks CAN1.
-                if not self._prime_raw() and not self._prime_raw():
+                if not self._prime_allowlist_raw() and not self._prime_raw() and not self._prime_raw():
                     # Unprimed links would echo every frame and look healthy: better no link than a mute one.
-                    raise can.CanOperationError(tr(
-                        "D-PDU: не удалось запустить CAN1 каналом ISO-TP, raw CAN остался бы без связи с блоком",
-                        "D-PDU: could not start CAN1 with an ISO-TP link, raw CAN would not reach the ECU",
-                    ))
+                    raise can.CanOperationError(tr("can.dpdu.d_pdu_could_not_start_can1_iso"))
             elif self._raw_prime_unproven:
-                self._prime_raw()
+                if not self._prime_allowlist_raw():
+                    self._prime_raw()
         except RawModeUnavailable as refused:
             self._close_links()
             if not self._open_nonraw(bitrate, verify=verify):
@@ -584,6 +646,7 @@ class DPduBus(can.BusABC):
         self._raw_monitor_deaf = False
         self._raw_needs_prime = False
         self._raw_prime_unproven = False
+        self._prime_allowlist = frozenset()
         self._silent_raw_probe_at = 0.0
         self.uds_only = False
 
@@ -677,6 +740,14 @@ class DPduBus(can.BusABC):
             while time.monotonic() < end:
                 self._drain_rx_links()
                 if self._pending:
+                    for m in list(self._pending):
+                        _session_log.record_can_frame(
+                            "rx",
+                            getattr(self, "_trace_tag", "dpdu"),
+                            int(m.arbitration_id),
+                            bool(m.is_extended_id),
+                            bytes(m.data),
+                        )
                     self._pending.clear()
                     return True
                 time.sleep(RX_POLL)
@@ -692,16 +763,17 @@ class DPduBus(can.BusABC):
             # refuses the NULL callback (PDU_ERR_CLL_CONNECTED 0x84, #21 06:59:43) and keeps calling the old one.
             self._try("PDUDisconnect", self.hmod, h)
             self._unwatch(h)
-            self._try("PDUDestroyComLogicalLink", self.hmod, h)
+            self._destroy_link(h)
         self._links.clear()
-        self._cop_keep.clear()
-        self.h_rx = self.h_tx = self._mon_cop = self._uds_link = 0
+        self.h_rx = self.h_tx = self._uds_link = 0
+        self._mon_cop = None
+        self._uds_ids = None
         self._tx_cop_count = 0
         self._primed_ids = None
+        self._prime_allowlist = frozenset()
         self.nonraw.clear()
         self._rx_id.clear()
         self._tx_in_flight.clear()
-        self._tx_started_at.clear()
 
     # ------------------------------------------------------------------ hardware ISO-TP / UDS link for fast flashing
     def _set_named_u32(self, hcll: int, name: str, value: int, cls: int = 2, *, supported_only: bool = False) -> bool:
@@ -727,6 +799,76 @@ class DPduBus(can.BusABC):
         v = U32(value)
         raw = ParamItem(IT_PARAM, pid, PT_UNUM32, cls, C.cast(C.pointer(v), C.c_void_p))
         return self._try("PDUSetComParam", self.hmod, hcll, C.byref(raw)) == 0
+
+    def _set_uds_urids(self, hcll: int, entries: tuple[tuple[int, int, int], ...]) -> bool:
+        """Write a multi-entry URID table `(phys_id, resp_id, fmt)` onto a UDS link.
+
+        Returns True only when the required ComParams exist and the driver accepted all entries (`rc == 0`)."""
+        if not entries:
+            return False
+        table = C.POINTER(UridTable)()
+        if self._try("PDUGetUniqueRespIdTable", self.hmod, hcll, C.byref(table)) != 0 or not table:
+            return False
+        try:
+            t = table.contents
+            if t.NumEntries < 1 or not t.pUniqueData:
+                return False
+            src_entry = t.pUniqueData[0]
+            n_params = src_entry.NumParamItems
+            required = (
+                "CP_CanPhysReqFormat",
+                "CP_CanPhysReqId",
+                "CP_CanRespUSDTFormat",
+                "CP_CanRespUSDTId",
+            )
+            by_name = {
+                n: self._object_id(OBJT_COMPARAM, n)
+                for n in (
+                    "CP_CanPhysReqExtAddr",
+                    "CP_CanRespUSDTExtAddr",
+                    "CP_CanRespUUDTExtAddr",
+                    "CP_CanRespUUDTFormat",
+                    "CP_CanRespUUDTId",
+                    *required,
+                )
+            }
+            if any(by_name[n] is None for n in required):
+                return False
+            keep: list[object] = []
+            arr_entries = (EcuUniqueRespData * len(entries))()
+            for idx, (phys, resp, fmt_val) in enumerate(entries, start=1):
+                params = (ParamItem * n_params)()
+                raw_overrides = (
+                    ("CP_CanPhysReqExtAddr", 0),
+                    ("CP_CanPhysReqFormat", fmt_val),
+                    ("CP_CanPhysReqId", phys),
+                    ("CP_CanRespUSDTExtAddr", 0),
+                    ("CP_CanRespUSDTFormat", fmt_val),
+                    ("CP_CanRespUSDTId", resp),
+                    ("CP_CanRespUUDTExtAddr", 0),
+                    ("CP_CanRespUUDTFormat", 0),
+                    ("CP_CanRespUUDTId", 0xFFFFFFFF),
+                )
+                overrides = {by_name[name]: val for name, val in raw_overrides if by_name[name] is not None}
+                for i in range(n_params):
+                    sp = src_entry.pParams[i]
+                    params[i].ItemType = sp.ItemType
+                    params[i].ComParamId = sp.ComParamId
+                    params[i].ComParamDataType = sp.ComParamDataType
+                    params[i].ComParamClass = sp.ComParamClass
+                    if sp.ComParamDataType == PT_UNUM32 and sp.pComParamData:
+                        orig_val = C.cast(sp.pComParamData, C.POINTER(U32)).contents.value
+                        v = U32(overrides.get(sp.ComParamId, orig_val))
+                        keep.append(v)
+                        params[i].pComParamData = C.cast(C.pointer(v), C.c_void_p)
+                    else:
+                        params[i].pComParamData = sp.pComParamData
+                keep.append(params)
+                arr_entries[idx - 1] = EcuUniqueRespData(idx, n_params, params)
+            new_tbl = UridTable(t.ItemType, len(entries), arr_entries)
+            return self._try("PDUSetUniqueRespIdTable", self.hmod, hcll, C.byref(new_tbl)) == 0
+        finally:
+            self._try("PDUDestroyItem", table)
 
     def _set_uds_urid(self, hcll: int, phys: int, resp: int) -> None:
         """The UDS link's unique-response table as ODIS writes it: entry 1, physical request on `phys` (0x710),
@@ -762,9 +904,10 @@ class DPduBus(can.BusABC):
         ctrl = CopCtrl(0, 0, 0, 0, FlagData(4, tx))  # Time 0, as ODIS fills every primitive
         cop = U32(0)
         if self._try("PDUStartComPrimitive", self.hmod, hcll, cop_type, 0, None, C.byref(ctrl), None,
-                     C.byref(cop)) != 0 or not cop.value:
+                      C.byref(cop)) != 0:
             return False
-        hcop, end = cop.value, time.monotonic() + timeout  # ctrl and tx stay referenced until this returns
+        hcop, end = cop.value, time.monotonic() + timeout
+        self._cop_keep[hcll, hcop] = (ctrl, tx)
         while time.monotonic() < end:
             item = C.POINTER(EventItem)()
             if self._try("PDUGetEventItem", self.hmod, hcll, C.byref(item)) != 0 or not item:
@@ -775,30 +918,57 @@ class DPduBus(can.BusABC):
                       if ev.ItemType == IT_STATUS and ev.pData and ev.hCop == hcop else None)
             self._try("PDUDestroyItem", item)
             if status in COPST_DONE:
+                self._cop_keep.pop((hcll, hcop), None)
                 return status == COPST_DONE[0]
         return False
+
+    def _destroy_link(self, hcll: int) -> None:
+        """Only release unfinished native buffers after the driver has destroyed their link."""
+        if self._try("PDUDestroyComLogicalLink", self.hmod, hcll) == 0:
+            for key in list(self._cop_keep):
+                if key[0] == hcll:
+                    del self._cop_keep[key]
 
     def _close_uds_link(self) -> None:
         hcll = self._uds_link
         if not hcll:
             return
         self._uds_link = 0
+        self._uds_ids = None
         try:
             self._uds_control(hcll, COPT_STOPCOMM, 0.5)
         except Exception:  # noqa: BLE001 - closing goes on whatever the VCI says
             pass
         self._try("PDUDisconnect", self.hmod, hcll)
         self._unwatch(hcll)  # after the disconnect, as ODIS does: the driver refuses it on a connected link
-        self._try("PDUDestroyComLogicalLink", self.hmod, hcll)
+        self._destroy_link(hcll)
         if hcll in self._links:
             self._links.remove(hcll)
 
-    def _pause_raw(self) -> None:
+    def _stop_receiver(self) -> bool:
+        """Never invalidate a handle while the reader is still inside the driver."""
         self._stop.set()
+        with self._rx_ready:
+            self._rx_ready.notify_all()
         self._wake_all()
-        if self._rx_thread is not None:
-            self._rx_thread.join(timeout=2.0)
+        reader = self._rx_thread
+        if reader is not None:
+            reader.join(timeout=RX_JOIN_TIMEOUT)
+            if reader.is_alive():
+                self.spent = True
+                return False
             self._rx_thread = None
+        # A caller blocked in recv() can also be inside PDUGetEventItem
+        # on the TX link. Once _stop is set no new poll can start.
+        if not self._tx_lock.acquire(timeout=RX_JOIN_TIMEOUT):
+            self.spent = True
+            return False
+        self._tx_lock.release()
+        return True
+
+    def _pause_raw(self) -> None:
+        if not self._stop_receiver():
+            raise can.CanOperationError(tr("can.dpdu.receiver_busy"))
         self._close_links()
         self._pending.clear()
 
@@ -825,7 +995,8 @@ class DPduBus(can.BusABC):
         self._rx_thread.start()
 
     def _open_uds_link(self, bus: int, protos: list[int], hi: int, low: int, tx_id: int, rx_id: int,
-                       *, verify: bool = True, must_start: bool = False) -> bool:
+                       *, verify: bool = True, must_start: bool = False,
+                       urid_entries: tuple[tuple[int, int, int], ...] | None = None) -> bool:
         """Open and live-verify (`3E 00`) an ISO 15765-2/3 link so VCI firmware segments 514-byte `0x36` blocks.
 
         Without `verify` nothing is asked of the ECU; `must_start` then still requires the VCI to report the link's
@@ -852,6 +1023,7 @@ class DPduBus(can.BusABC):
             hcll = h.value
             self._links.append(hcll)
             self._uds_link = hcll
+            self._uds_ids = (tx_id, rx_id)
             if not self._set_named_u32(hcll, "CP_Baudrate", self.bitrate, cls=5):
                 v = U32(self.bitrate)
                 p = ParamItem(IT_PARAM, CP_BAUDRATE, PT_UNUM32, 5, C.cast(C.pointer(v), C.c_void_p))
@@ -862,7 +1034,13 @@ class DPduBus(can.BusABC):
             # ~2.5 s are handled by the VCI (RC78Handling 1, up to 100 s), and request_uds bounds every wait itself.
             for name, value in ODIS_UDS_COMPARAMS:
                 self._set_named_u32(hcll, name, value, supported_only=True)
-            self._set_uds_urid(hcll, tx_id, rx_id)
+            if urid_entries is not None and len(urid_entries) > 1:
+                if not self._set_uds_urids(hcll, urid_entries):
+                    self.uds_refusal = f"PDUSetUniqueRespIdTable({len(urid_entries)}) refused"
+                    self._close_uds_link()
+                    continue
+            else:
+                self._set_uds_urid(hcll, tx_id, rx_id)
             self._watch(hcll)  # ODIS registers its callback before PDUConnect
             if (rc := self._try("PDUConnect", self.hmod, hcll)) != 0:
                 self.uds_refusal = f"PDUConnect 0x{rc:X}"
@@ -883,7 +1061,14 @@ class DPduBus(can.BusABC):
                     self.uds_refusal = ""
                     return True
                 self.uds_refusal = f"3E 00 answered {(probe or b'').hex(' ')}"
-            except (can.CanError, TimeoutError) as exc:
+            except TimeoutError as exc:
+                self.uds_refusal = f"3E 00: {exc}"
+                self.spent = False
+                self._close_uds_link()
+                if started:
+                    return False
+                continue
+            except can.CanError as exc:
                 self.uds_refusal = f"3E 00: {exc}"
             self.spent = False
             self._close_uds_link()
@@ -901,6 +1086,93 @@ class DPduBus(can.BusABC):
         self.uds_only = True
         self.spent = False
         return True
+
+    def _prime_allowlist_entries(self, extra_rx: tuple[tuple[int, bool], ...] = ()) -> tuple[tuple[int, int, int], ...]:
+        """Deduplicated `(tx_id, rx_id, fmt)` URID entries covering all known 11-bit pairs plus `extra_rx`."""
+        entries: list[tuple[int, int, int]] = [(tx, rx, 5) for tx, rx in PRIME_ALLOWLIST_PAIRS]
+        seen_rx: set[int] = {rx for _, rx, _ in entries}
+        for cid, is_ext in extra_rx:
+            rx = int(cid)
+            if rx in seen_rx:
+                continue
+            seen_rx.add(rx)
+            fmt_val = self._prime_ext29_format if (is_ext or rx > 0x7FF) else 5
+            entries.append((rx, rx, fmt_val))
+        return tuple(entries)
+
+    def _prime_allowlist_raw(self, extra_rx: tuple[tuple[int, bool], ...] = ()) -> bool:
+        """Start and close one multi-URID ISO_15765 link programming the VCI's RX allowlist for multiple CAN IDs.
+
+        Verified on VAS6154A (VW_PDUAPI_27.2): a single ~28 ms start accepts >=12 URID entries and passes every
+        listed response ID simultaneously without re-priming. Falls back cleanly (returns False) if a driver refuses
+        multi-entry URID tables."""
+        bus = self._object_id(OBJT_BUSTYPE, NONRAW_BUS)
+        hi, low = self._object_id(OBJT_PINTYPE, "HI"), self._object_id(OBJT_PINTYPE, "LOW")
+        protos = [p for name in UDS_PROTOCOLS if (p := self._object_id(OBJT_PROTOCOL, name)) is not None]
+        if bus is None or hi is None or low is None or not protos:
+            return False
+        entries = self._prime_allowlist_entries(extra_rx)
+        try:
+            opened = self._open_uds_link(
+                bus, protos, hi, low, entries[0][0], entries[0][1],
+                verify=False, must_start=True, urid_entries=entries,
+            )
+        except can.CanError:
+            opened = False
+        self._close_uds_link()
+        self.spent = False
+        if opened:
+            self._primed_ids = None
+            self._prime_allowlist = frozenset(rx for _, rx, _ in entries)
+        return opened
+
+    def prime_allowlist(self, extra_rx: tuple[tuple[int, bool], ...] = (), *, restart: bool = False) -> bool:
+        """Pause RX, program the multi-URID allowlist on CAN1, and restart RX if it was running (or `restart`)."""
+        restart = restart or self._rx_thread is not None
+        if not self._stop_receiver():
+            return False
+        rx_err, rx_spent = self._rx_error, self.spent
+        try:
+            if rx_spent or self._rx_thread is not None:
+                return False
+            return self._prime_allowlist_raw(extra_rx)
+        finally:
+            self._rx_error = rx_err
+            if rx_spent:
+                self.spent = True
+            self._stop.clear()
+            if restart and not self.spent and self._rx_thread is None:
+                self._rx_thread = threading.Thread(target=self._rx_loop, name="dpdu-rx", daemon=True)
+                self._rx_thread.start()
+
+    def _needs_reprime(self) -> bool:
+        """True when an active RawMode bus relies on CAN1 priming and must re-apply it after link reset or idle."""
+        return (
+            not self.spent
+            and not self.nonraw
+            and not self.uds_only
+            and bool(self.h_tx)
+            and (self._raw_needs_prime or (self._raw_prime_unproven and not self._raw_rx_verified))
+        )
+
+    def _reprime_with(self, prev_allowlist: frozenset[int], prev_pair: tuple[int, int] | None) -> bool:
+        """Re-apply the saved multi-URID allowlist (including 29-bit ids) or single-URID pair."""
+        if prev_allowlist:
+            extra = tuple((cid, cid > 0x7FF) for cid in sorted(prev_allowlist))
+            return self.prime_allowlist(extra)
+        return self._prime_paused(prev_pair or (0x710, 0x77A))
+
+    def allowlist_covers(self, rx_filter: tuple[tuple[int, bool], ...] | None = None) -> bool:
+        """True when a primed VCI has an active multi-URID allowlist covering the gateway, loader, and `rx_filter`."""
+        if not self._prime_allowlist or not self.h_tx:
+            return False
+        if self.spent or self.nonraw or self.uds_only or self.j2534_wrapper:
+            return False
+        if 0x77A not in self._prime_allowlist or 0x6F1 not in self._prime_allowlist:
+            return False
+        if not rx_filter:
+            return True
+        return all(int(cid) in self._prime_allowlist for cid, _ in rx_filter)
 
     def _prime_raw(self, ids: tuple[int, int] = (0x710, 0x77A)) -> bool:
         """Start and close a hardware ISO_15765 link on CAN1 while the RawMode links stay open.
@@ -924,18 +1196,15 @@ class DPduBus(can.BusABC):
         self.spent = False
         if opened:
             self._primed_ids = ids
+            self._prime_allowlist = frozenset()
         return opened
 
     def _prime_paused(self, ids: tuple[int, int] = (0x710, 0x77A), *, restart: bool = False) -> bool:
         """`_prime_raw` while the receive thread may be up: stop it for the prime, and start it again after if it
         was running (or `restart`)."""
         restart = restart or self._rx_thread is not None
-        self._stop.set()
-        self._wake_all()
-        if self._rx_thread is not None:
-            self._rx_thread.join(timeout=2.0)
-            if not self._rx_thread.is_alive():
-                self._rx_thread = None
+        if not self._stop_receiver():
+            return False
         rx_err, rx_spent = self._rx_error, self.spent
         try:
             if rx_spent or self._rx_thread is not None:
@@ -951,35 +1220,51 @@ class DPduBus(can.BusABC):
                 self._rx_thread.start()
 
     def _prime_for(self, tx_id: int) -> None:
-        """Before a frame to 0x710 or 0x6F0 on a primed VCI: switch CAN1's receive filter to that frame's pair.
+        """Before a frame to 0x710, 0x6F0, or a known slave UDS ID on a primed VCI: switch CAN1's receive filter to that frame's pair.
 
-        Otherwise the RAM-Loader's answers on 0x6F1 are filtered out after the UDS prime. A switch costs one short
-        ISO_15765 start (~35 ms), only when the traffic moves between the application and the loader."""
+        Otherwise answers on 0x6F1 or slave UDS response IDs (0x77E / 0x778 / 0x7C1) are filtered out after the
+        0x710/0x77A prime. A switch costs one short ISO_15765 start (~35 ms), only when traffic moves between pairs."""
         want = PRIME_PAIRS.get(tx_id)
         if want is None or want == self._primed_ids:
+            return
+        if want[1] in self._prime_allowlist:
             return
         if not (self._raw_needs_prime or self._raw_prime_unproven) or self.nonraw or self.uds_only:
             return
         self._check_rx()
-        if self.h_tx:
-            self._drain(self.h_tx)
+        with self._tx_lock:
+            if self.h_tx:
+                self._drain(self.h_tx)
         if self._prime_paused(want) or self._prime_paused(want):
             return
         self.spent = True  # a monitor filtering out the answers would only look like a silent ECU
         self._check_rx()
-        raise can.CanOperationError(tr(
-            f"D-PDU: не удалось переключить приём CAN1 на 0x{want[1]:03X} (запуск канала ISO-TP не удался)",
-            f"D-PDU: could not switch CAN1 reception to 0x{want[1]:03X} (starting the ISO-TP link failed)",
-        ))
+        raise can.CanOperationError(tr("can.dpdu.d_pdu_could_not_switch_can1_reception", want=f'{want[1]:03X}'))
 
     def _prime_key(self) -> tuple[str, str]:
         return self.channel_key, self.module_label
 
     def _raw_answers_after_prime(self) -> bool:
-        """Prime CAN1 and ask `3E 00` through the RawMode links: True if the ECU answers on 0x77A."""
+        """Prime CAN1 (preferring the multi-URID allowlist when supported) and ask `3E 00` on RawMode."""
         if isinstance(self._rx_error, FrameError):
             self._rx_error = None
-        primed = self._prime_paused(restart=True)
+        if not self._stop_receiver():
+            primed = False
+        else:
+            rx_err, rx_spent = self._rx_error, self.spent
+            try:
+                if rx_spent or self._rx_thread is not None:
+                    primed = False
+                else:
+                    primed = self._prime_allowlist_raw() or self._prime_raw()
+            finally:
+                self._rx_error = rx_err
+                if rx_spent:
+                    self.spent = True
+                self._stop.clear()
+                if not self.spent and self._rx_thread is None:
+                    self._rx_thread = threading.Thread(target=self._rx_loop, name="dpdu-rx", daemon=True)
+                    self._rx_thread.start()
         self._raw_prime_unproven = primed
         if not primed:
             return False
@@ -990,7 +1275,16 @@ class DPduBus(can.BusABC):
             return False
         end = time.monotonic() + NONRAW_VERIFY_WAIT
         while time.monotonic() < end:
-            if any(m.arbitration_id == 0x77A for m in list(self._pending)):
+            snap = list(self._pending)
+            if any(m.arbitration_id == 0x77A for m in snap):
+                for m in snap:
+                    _session_log.record_can_frame(
+                        "rx",
+                        getattr(self, "_trace_tag", "dpdu"),
+                        int(m.arbitration_id),
+                        bool(m.is_extended_id),
+                        bytes(m.data),
+                    )
                 self._pending.clear()
                 return True
             time.sleep(RX_POLL)
@@ -1028,8 +1322,9 @@ class DPduBus(can.BusABC):
         # went onto a bus where nothing acknowledges it (ECU unpowered, wiring): starting CAN1 cures nothing there,
         # and the check frame would only wait out the send timeout behind it.
         try:
-            if self.h_tx:
-                self._drain(self.h_tx)
+            with self._tx_lock:
+                if self.h_tx:
+                    self._drain(self.h_tx)
         except can.CanError:
             pass
         if not self._raw_needs_prime and not self._tx_in_flight and self._raw_answers_after_prime():
@@ -1039,6 +1334,7 @@ class DPduBus(can.BusABC):
             _prime_modules.add(self._prime_key())
             self.spent = False
             self._refresh_last_module()
+            _session_log.record_bus_event("bus_mode_change", bus=getattr(self, "_trace_tag", "dpdu"), extra={"mode": "raw_primed"})
             return True
         self._pause_raw()
         try:
@@ -1051,6 +1347,7 @@ class DPduBus(can.BusABC):
                 self._rx_thread = threading.Thread(target=self._rx_loop, name="dpdu-rx", daemon=True)
                 self._rx_thread.start()
                 self._refresh_last_module()
+                _session_log.record_bus_event("bus_mode_change", bus=getattr(self, "_trace_tag", "dpdu"), extra={"mode": "nonraw"})
                 return True
         except can.CanError:
             pass
@@ -1062,6 +1359,7 @@ class DPduBus(can.BusABC):
             self.spent = False
             self._rx_error = None
             self._refresh_last_module()
+            _session_log.record_bus_event("bus_mode_change", bus=getattr(self, "_trace_tag", "dpdu"), extra={"mode": "uds_only"})
             return True
         self._close_uds_link()
         self._close_links()
@@ -1078,10 +1376,94 @@ class DPduBus(can.BusABC):
         block (2,975 total) and handles `30 0F 00` FlowControls locally inside the VCI firmware. If the driver or
         adapter refuses or fails the live `3E 00` probe, RawMode is restored transparently."""
         if self._uds_link:
-            yield True
+            if self._uds_ids == (tx_id, rx_id):
+                yield True
+                return
+            if not self.uds_only:
+                self.uds_refusal = (
+                    f"hardware UDS link already active for 0x{self._uds_ids[0]:03X}/0x{self._uds_ids[1]:03X}"
+                    if self._uds_ids
+                    else "hardware UDS link already active"
+                )
+                _session_log.record_bus_event(
+                    "uds_session_open",
+                    bus=getattr(self, "_trace_tag", "dpdu"),
+                    extra={"tx_id": f"0x{tx_id:03X}", "rx_id": f"0x{rx_id:03X}", "active": False, "refusal": self.uds_refusal},
+                )
+                yield False
+                return
+            if not self.hmod:
+                self.uds_refusal = "no D-PDU module"
+                _session_log.record_bus_event(
+                    "uds_session_open",
+                    bus=getattr(self, "_trace_tag", "dpdu"),
+                    extra={"tx_id": f"0x{tx_id:03X}", "rx_id": f"0x{rx_id:03X}", "active": False, "refusal": self.uds_refusal},
+                )
+                yield False
+                return
+            bus = self._object_id(OBJT_BUSTYPE, NONRAW_BUS)
+            hi, low = self._object_id(OBJT_PINTYPE, "HI"), self._object_id(OBJT_PINTYPE, "LOW")
+            protos = [p for name in UDS_PROTOCOLS if (p := self._object_id(OBJT_PROTOCOL, name)) is not None]
+            missing = [n for n, v in ((NONRAW_BUS, bus), ("pin HI", hi), ("pin LOW", low)) if v is None]
+            if missing or not protos:
+                self.uds_refusal = "driver lacks " + ", ".join(missing or [" / ".join(UDS_PROTOCOLS)])
+                _session_log.record_bus_event(
+                    "uds_session_open",
+                    bus=getattr(self, "_trace_tag", "dpdu"),
+                    extra={"tx_id": f"0x{tx_id:03X}", "rx_id": f"0x{rx_id:03X}", "active": False, "refusal": self.uds_refusal},
+                )
+                yield False
+                return
+            prev_ids = self._uds_ids or (0x710, 0x77A)
+            self._close_uds_link()
+            opened = False
+            try:
+                opened = self._open_uds_link(bus, protos, hi, low, tx_id, rx_id)
+            except Exception as exc:  # noqa: BLE001
+                self.uds_refusal = f"{type(exc).__name__}: {exc}"
+                self.spent = False
+                self._close_uds_link()
+                opened = False
+            if not opened:
+                _session_log.record_bus_event(
+                    "uds_session_open",
+                    bus=getattr(self, "_trace_tag", "dpdu"),
+                    extra={"tx_id": f"0x{tx_id:03X}", "rx_id": f"0x{rx_id:03X}", "active": False, "refusal": self.uds_refusal},
+                )
+                try:
+                    if not self._open_uds_link(bus, protos, hi, low, prev_ids[0], prev_ids[1], verify=False):
+                        self.spent = True
+                except BaseException:  # noqa: BLE001
+                    self.spent = True
+                yield False
+                return
+            _session_log.record_bus_event(
+                "uds_session_open",
+                bus=getattr(self, "_trace_tag", "dpdu"),
+                extra={"tx_id": f"0x{tx_id:03X}", "rx_id": f"0x{rx_id:03X}", "active": True},
+            )
+            try:
+                yield True
+            finally:
+                _session_log.record_bus_event(
+                    "uds_session_close",
+                    bus=getattr(self, "_trace_tag", "dpdu"),
+                    extra={"tx_id": f"0x{tx_id:03X}", "rx_id": f"0x{rx_id:03X}"},
+                )
+                self._close_uds_link()
+                try:
+                    if not self._open_uds_link(bus, protos, hi, low, prev_ids[0], prev_ids[1], verify=False):
+                        self.spent = True
+                except BaseException:  # noqa: BLE001
+                    self.spent = True
             return
         if not self.hmod:
             self.uds_refusal = "no D-PDU module"
+            _session_log.record_bus_event(
+                "uds_session_open",
+                bus=getattr(self, "_trace_tag", "dpdu"),
+                extra={"tx_id": f"0x{tx_id:03X}", "rx_id": f"0x{rx_id:03X}", "active": False, "refusal": self.uds_refusal},
+            )
             yield False
             return
         bus = self._object_id(OBJT_BUSTYPE, NONRAW_BUS)
@@ -1090,6 +1472,11 @@ class DPduBus(can.BusABC):
         missing = [n for n, v in ((NONRAW_BUS, bus), ("pin HI", hi), ("pin LOW", low)) if v is None]
         if missing or not protos:
             self.uds_refusal = "driver lacks " + ", ".join(missing or [" / ".join(UDS_PROTOCOLS)])
+            _session_log.record_bus_event(
+                "uds_session_open",
+                bus=getattr(self, "_trace_tag", "dpdu"),
+                extra={"tx_id": f"0x{tx_id:03X}", "rx_id": f"0x{rx_id:03X}", "active": False, "refusal": self.uds_refusal},
+            )
             yield False
             return
         self._pause_raw()
@@ -1104,12 +1491,27 @@ class DPduBus(can.BusABC):
         if not opened:
             # One refusal is not proof the adapter can never do it — a busy or rebooting ECU fails the probe too,
             # and sticking would silently condemn every later flash in this process to the slow RawMode path.
+            _session_log.record_bus_event(
+                "uds_session_open",
+                bus=getattr(self, "_trace_tag", "dpdu"),
+                extra={"tx_id": f"0x{tx_id:03X}", "rx_id": f"0x{rx_id:03X}", "active": False, "refusal": self.uds_refusal},
+            )
             self._resume_raw()
             yield False
             return
+        _session_log.record_bus_event(
+            "uds_session_open",
+            bus=getattr(self, "_trace_tag", "dpdu"),
+            extra={"tx_id": f"0x{tx_id:03X}", "rx_id": f"0x{rx_id:03X}", "active": True},
+        )
         try:
             yield True
         finally:
+            _session_log.record_bus_event(
+                "uds_session_close",
+                bus=getattr(self, "_trace_tag", "dpdu"),
+                extra={"tx_id": f"0x{tx_id:03X}", "rx_id": f"0x{rx_id:03X}"},
+            )
             self.end_uds_session()
 
     def end_uds_session(self) -> None:
@@ -1125,16 +1527,24 @@ class DPduBus(can.BusABC):
         except BaseException:  # noqa: BLE001 - the flash error, if any, is the one worth reporting
             self.spent = True
 
-    def _drain_uds_leftovers(self, hcll: int) -> None:
+    def _drain_uds_leftovers(self, hcll: int, hcop: int | None = None, response: _UdsResponse | None = None) -> None:
         while True:
             item = C.POINTER(EventItem)()
-            if self._try("PDUGetEventItem", self.hmod, hcll, C.byref(item)) != 0 or not item:
+            if self._call("PDUGetEventItem", self.hmod, hcll, C.byref(item)) == ERR_EVENT_QUEUE_EMPTY or not item:
                 return
             try:
                 ev = item.contents
-                if ev.ItemType == IT_STATUS and ev.pData and C.cast(ev.pData, C.POINTER(U32)).contents.value == CLLST_OFFLINE:
-                    self.spent = True
-                    raise can.CanOperationError(tr("VCI закрыл канал D-PDU", "The VCI closed the D-PDU link"))
+                if response is not None and hcop is not None:
+                    response.observe(ev, hcop)
+                if ev.ItemType == IT_ERROR:
+                    self._event_error_code(ev)
+                if ev.ItemType == IT_STATUS and ev.pData:
+                    status = C.cast(ev.pData, C.POINTER(U32)).contents.value
+                    if status == CLLST_OFFLINE:
+                        self.spent = True
+                        raise can.CanOperationError(tr("can.dpdu.vci_closed_d_pdu_link"))
+                    if status in COPST_DONE:
+                        self._cop_keep.pop((hcll, ev.hCop), None)
             finally:
                 self._try("PDUDestroyItem", item)
 
@@ -1143,12 +1553,34 @@ class DPduBus(can.BusABC):
         hcll = self._uds_link
         if not hcll:
             raise can.CanOperationError("D-PDU hardware UDS link is not active")
+        if self.spent:
+            raise can.CanOperationError(tr("can.dpdu.d_pdu_link_no_longer_works"))
         payload = bytes(req)
         if not payload:
             raise ValueError("Empty UDS payload")
-        req_sid = payload[0]
         self._drain_uds_leftovers(hcll)
+        response = _UdsResponse()
+        bus_tag = getattr(self, "_trace_tag", "dpdu")
+        tx_id, rx_id = self._uds_ids or (0x710, 0x77A)
+        _session_log.record_can_uds("uds_tx", bus_tag, tx_id, payload, extended=tx_id > 0x7FF)
+        try:
+            resp = self._exchange_uds(hcll, payload, response, timeout, allow_pending)
+            _session_log.record_can_uds("uds_rx", bus_tag, rx_id, resp, extended=rx_id > 0x7FF)
+            return resp
+        except (can.CanError, TimeoutError) as exc:
+            # The transport may otherwise retry the same request on hardware
+            # or send it again over software ISO-TP after reopening RawMode.
+            if response.delivery_uncertain:
+                exc.delivery_uncertain = True
+            _session_log.record_can_uds_error(bus_tag, tx_id, f"{type(exc).__name__}: {exc}", extended=tx_id > 0x7FF)
+            raise
+        except Exception as exc:
+            _session_log.record_can_uds_error(bus_tag, tx_id, f"{type(exc).__name__}: {exc}", extended=tx_id > 0x7FF)
+            raise
 
+    def _exchange_uds(self, hcll: int, payload: bytes, response: _UdsResponse, timeout: float,
+                      allow_pending: bool) -> bytes:
+        req_sid = payload[0]
         want = positive_prefix(payload)
         pos_mask, pos_pat = (U8 * len(want))(*([0xFF] * len(want))), (U8 * len(want))(*want)
         neg_mask, neg_pat = (U8 * 2)(0xFF, 0xFF), (U8 * 2)(0x7F, req_sid)
@@ -1160,22 +1592,20 @@ class DPduBus(can.BusABC):
         )
         tx = (U8 * 4)(0, 0, 0, 0)
         deadline = time.monotonic() + timeout
-        keep: list = []  # every struct a started primitive points at lives until this request is over
 
         def start_primitive(send_cycles: int, tx_bytes: bytes) -> int:
             # Time 0: ODIS fills it so for every primitive (it only matters for cyclic sends)
             ctrl = CopCtrl(0, send_cycles, 1, 0, FlagData(4, tx), 2, C.cast(exps, C.POINTER(ExpResp)))
             buf = (U8 * len(tx_bytes)).from_buffer_copy(tx_bytes) if tx_bytes else None
-            keep.append((ctrl, buf))
             hcop_out = U32(0)
             self._call("PDUStartComPrimitive", self.hmod, hcll, COPT_SENDRECV, len(tx_bytes), buf, C.byref(ctrl),
                        None, C.byref(hcop_out))
+            self._cop_keep[hcll, hcop_out.value] = (ctrl, buf, tx, exps, pos_mask, pos_pat, neg_mask, neg_pat)
             return hcop_out.value
 
         hcop = start_primitive(1, payload)
-        cop_done = hcop == 0
-        result_bytes: bytes | None = None
-        seen_pending_78 = False
+        cop_done = False
+        saw_pending = False
 
         while True:
             while True:
@@ -1189,59 +1619,78 @@ class DPduBus(can.BusABC):
                         st = C.cast(ev.pData, C.POINTER(U32)).contents.value
                         if st == CLLST_OFFLINE:
                             self.spent = True
-                            raise can.CanOperationError(tr("VCI закрыл канал D-PDU", "The VCI closed the D-PDU link"))
-                        if ev.hCop == hcop and st in COPST_DONE:
+                            raise can.CanOperationError(tr("can.dpdu.vci_closed_d_pdu_link"))
+                        if st in COPST_DONE:
+                            self._cop_keep.pop((hcll, ev.hCop), None)
+                            if ev.hCop != hcop:
+                                continue
+                            if st == COPST_DONE[1]:
+                                self.spent = True
+                                raise DPduTransferError(tr("can.dpdu.send_cancelled"))
                             cop_done = True
-                    elif ev.ItemType == IT_RESULT and ev.pData and (ev.hCop == hcop or hcop == 0):
-                        r = C.cast(ev.pData, C.POINTER(ResultData)).contents
-                        flags = bytes(r.RxFlag.pFlagData[: r.RxFlag.NumFlagBytes]) if r.RxFlag.NumFlagBytes else b""
-                        if len(flags) >= 4 and flags[3] & 0x01:
+                    elif ev.ItemType == IT_RESULT:
+                        raw = response.observe(ev, hcop)
+                        if not raw:
                             continue
-                        raw = bytes(r.pDataBytes[: min(r.NumDataBytes, 4128)]) if r.NumDataBytes else b""
                         if allow_pending and len(raw) >= 3 and raw[0] == 0x7F and raw[1] == req_sid and raw[2] == 0x78:
-                            seen_pending_78 = True
-                        elif raw:
-                            result_bytes = raw
-                    elif ev.ItemType == IT_ERROR and (ev.hCop == hcop or hcop == 0):
-                        err_code = C.cast(ev.pData, C.POINTER(ErrorData)).contents.ErrorCodeId if ev.pData else 0
-                        self._drain_uds_leftovers(hcll)
+                            response.pending = True
+                            saw_pending = True
+                            pend_rx = (self._uds_ids or (0x710, 0x77A))[1]
+                            _session_log.record_can_uds(
+                                "uds_pending",
+                                getattr(self, "_trace_tag", "dpdu"),
+                                pend_rx,
+                                raw,
+                                extended=pend_rx > 0x7FF,
+                            )
+                        else:
+                            response.data = raw
+                    elif ev.ItemType == IT_ERROR:
+                        err_code = self._event_error_code(ev)
+                        if ev.hCop != hcop:
+                            continue
+                        self._drain_uds_leftovers(hcll, hcop, response)
                         if err_code == ERR_EVT_RX_TIMEOUT:
-                            raise TimeoutError(f"UDS response timeout ({timeout:.1f}s) for {payload[:8].hex()}")
-                        if err_code in (ERR_EVT_LOST_COMM_TO_VCI, ERR_EVT_VCI_HARDWARE_FAULT, 0):
+                            exc_rx = TimeoutError(f"UDS response timeout ({timeout:.1f}s) for {payload[:8].hex()}")
+                            if saw_pending or response.pending:
+                                exc_rx.was_pending = True  # type: ignore[attr-defined]
+                            raise exc_rx
+                        if not err_code:
                             self.spent = True
-                            raise can.CanOperationError(tr(
-                                "Потеряна связь с VCI по каналу D-PDU",
-                                "Lost communication with VCI on D-PDU link",
-                            ))
+                            raise can.CanOperationError(tr("can.dpdu.lost_communication_vci_d_pdu_link"))
                         raise can.CanOperationError(tr(
-                            f"Ошибка протокола UDS D-PDU (0x{err_code:X})",
-                            f"D-PDU UDS protocol error (0x{err_code:X})",
+                            "can.dpdu.d_pdu_uds_protocol_error_0x_err",
+                            err_code=f'{err_code:X}',
                         ))
                 finally:
                     self._dll.PDUDestroyItem(item)
 
             if cop_done:
-                if result_bytes is not None:
-                    return result_bytes
-                if seen_pending_78 and time.monotonic() < deadline:
+                if response.data is not None:
+                    return response.data
+                if response.pending and time.monotonic() < deadline:
                     # Fallback if a driver ignores CP_RC78Handling and finishes the primitive on 7F xx 78
-                    seen_pending_78 = False
+                    response.pending = False
                     hcop = start_primitive(0, b"")
-                    cop_done = hcop == 0
+                    cop_done = False
                     continue
-                raise TimeoutError(f"UDS response timeout ({timeout:.1f}s) for {payload[:8].hex()}")
+                exc_done = TimeoutError(f"UDS response timeout ({timeout:.1f}s) for {payload[:8].hex()}")
+                if saw_pending or response.pending:
+                    exc_done.was_pending = True  # type: ignore[attr-defined]
+                raise exc_done
 
-            if time.monotonic() >= deadline:
-                if hcop:
-                    self._try("PDUCancelComPrimitive", self.hmod, hcll, hcop)
-                    cancel_end = time.monotonic() + 0.2
-                    while time.monotonic() < cancel_end:
-                        item = C.POINTER(EventItem)()
-                        if self._try("PDUGetEventItem", self.hmod, hcll, C.byref(item)) != 0 or not item:
-                            break
-                        self._try("PDUDestroyItem", item)
-                raise TimeoutError(f"UDS response timeout ({timeout:.1f}s) for {payload[:8].hex()}")
-            self._wait(hcll, RX_POLL)
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                if self._try("PDUCancelComPrimitive", self.hmod, hcll, hcop) == 0:
+                    self._await_cop_done(hcll, hcop, 0.2, response)
+                if (hcll, hcop) in self._cop_keep:
+                    self.spent = True  # no confirmed stop, another request could overlap this one
+                    response.delivery_uncertain = True
+                exc_dl = TimeoutError(f"UDS response timeout ({timeout:.1f}s) for {payload[:8].hex()}")
+                if saw_pending or response.pending:
+                    exc_dl.was_pending = True  # type: ignore[attr-defined]
+                raise exc_dl
+            self._wait(hcll, RX_POLL, cap=min(remaining, CALLBACK_WAIT))
 
     # ------------------------------------------------------------------ receiving
     def _drain_rx_links(self) -> bool:
@@ -1266,10 +1715,14 @@ class DPduBus(can.BusABC):
                     busy = self._drain_rx_links()
             except FrameError as exc:
                 # One result we would not interpret. The caller retries the read, so the link must stay up.
-                self._rx_error, busy = exc, True
+                with self._rx_ready:
+                    self._rx_error, busy = exc, True
+                    self._rx_ready.notify_all()
             except BaseException as exc:  # noqa: BLE001 - the link died; whoever asks next gets told
-                self._rx_error = exc
-                self.spent = True
+                with self._rx_ready:
+                    self._rx_error = exc
+                    self.spent = True
+                    self._rx_ready.notify_all()
                 return
             h_rx = self.h_rx
             wake = self._wake.get(h_rx) if h_rx else None
@@ -1288,9 +1741,12 @@ class DPduBus(can.BusABC):
     # ------------------------------------------------------------------ driver calls
     def _call(self, fn: str, *args: Any, also_ok: tuple[int, ...] = ()) -> int:
         rc = getattr(self._dll, fn)(*args)
-        if rc not in (0, ERR_EVENT_QUEUE_EMPTY, *also_ok):
+        empty = fn == "PDUGetEventItem" and rc == ERR_EVENT_QUEUE_EMPTY
+        if rc and not empty and rc not in also_ok:
             self.spent = True
-            raise can.CanOperationError(f"{fn}: D-PDU error 0x{rc:02X}", error_code=rc)
+            raise can.CanOperationError(
+                tr("can.dpdu.api_call_failed", function=fn, code=f"{rc:02X}"), error_code=rc
+            )
         return rc
 
     @staticmethod
@@ -1306,20 +1762,29 @@ class DPduBus(can.BusABC):
         #17 (OpenVCX32 this way) it refused raw CAN and passed on only every fifth frame of a memory stream."""
         return bool(self.hmod) and not self.module_is_vci
 
+    @property
+    def every_id_raw(self) -> bool:
+        """RawMode that sends and receives any CAN id, as the J533 RAM bridge needs. A primed CAN1 passes only the
+        priming link's response id to the monitor, and a J2534 wrapper drops most frames of a stream (#17)."""
+        return bool(self.h_tx) and not (
+            self.spent or self.nonraw or self.uds_only or self.j2534_wrapper
+            or self._raw_needs_prime or self._raw_prime_unproven
+        )
+
     def describe(self) -> str:
         """The module actually connected, for the log and the problem report."""
-        kind = tr("VCI VW", "VW VCI") if self.module_is_vci else tr("J2534 через драйвер VW", "J2534 through the VW driver")
+        kind = tr("can.dpdu.vw_vci") if self.module_is_vci else tr("can.dpdu.j2534_through_vw_driver")
         if self.uds_only:
-            raw = tr("только UDS ISO-TP", "UDS ISO-TP only")
+            raw = tr("can.dpdu.uds_iso_tp_only")
         elif self.nonraw:
-            raw = tr("без raw CAN", "no raw CAN")
+            raw = tr("can.dpdu.no_raw_can")
         elif self._raw_needs_prime:
-            raw = tr("raw CAN после запуска канала ISO-TP", "raw CAN after starting an ISO-TP link")
+            raw = tr("can.dpdu.raw_can_after_starting_iso_tp_link")
         else:
             raw = "raw CAN"
         return f"{self.module_label} ({self.module_vendor or '?'}), {kind}, {raw}"
 
-    def _modules(self, wait: float) -> list[tuple[int, str, str, bool]]:
+    def _modules(self, wait: float, *, busy_wait: float = VCI_BUSY_WAIT) -> list[tuple[int, str, str, bool]]:
         """Ready modules as (hMod, name, vendor, is a VW VCI), VW VCIs first — never just the one the driver happens to list first.
 
         PDUGetModuleIds returns every D-PDU and J2534 driver installed on the PC, in an order that changes between
@@ -1328,26 +1793,48 @@ class DPduBus(can.BusABC):
         same PC worked or failed depending on the order. Modules of other vendors are tried only when no VW VCI is
         there at all: our raw-CAN resource is a VAS 6154 one, so for them a clear error is the best outcome."""
         end = time.monotonic() + wait
+        busy_end: float | None = None
         while True:
             items = C.POINTER(ModuleItem)()
             self._call("PDUGetModuleIds", C.byref(items))
-            vw: list[tuple[int, str, str, bool]] = []
+            vw_avail: list[tuple[int, str, str, bool]] = []
+            vw_busy: list[tuple[int, str, str, bool]] = []
             other: list[tuple[int, str, str, bool]] = []
             if items:
-                for i in range(items.contents.NumEntries):
-                    m = items.contents.pModuleData[i]
-                    if m.ModuleStatus not in MODULE_READY:
-                        continue
-                    raw = (m.pVendorModuleName or b"").decode("latin-1", "replace")
-                    is_vw = m.ModuleTypeId == VW_MODULE_TYPE_ID or "Volkswagen" in raw
-                    entry = (m.hMod, self._label(m.pVendorModuleName), self._label(m.pVendorModuleName, "VendorName"), is_vw)
-                    (vw if is_vw else other).append(entry)
-                self._dll.PDUDestroyItem(items)
-            if vw or other:
-                return vw or other
+                try:
+                    if items.contents.NumEntries and not items.contents.pModuleData:
+                        raise can.CanInitializationError(tr("can.dpdu.module_list_invalid"))
+                    for i in range(items.contents.NumEntries):
+                        m = items.contents.pModuleData[i]
+                        if m.ModuleStatus not in MODULE_READY:
+                            continue
+                        raw = (m.pVendorModuleName or b"").decode("latin-1", "replace")
+                        is_vw = m.ModuleTypeId == VW_MODULE_TYPE_ID or "Volkswagen" in raw
+                        entry = (m.hMod, self._label(m.pVendorModuleName), self._label(m.pVendorModuleName, "VendorName"), is_vw)
+                        if is_vw:
+                            st = self._label(m.pVendorModuleName, "Status").strip().lower()
+                            (vw_busy if st == "busy" else vw_avail).append(entry)
+                        else:
+                            other.append(entry)
+                finally:
+                    self._dll.PDUDestroyItem(items)
+            if vw_avail:
+                self._module_busy = False
+                return vw_avail
+            if vw_busy:
+                now = time.monotonic()
+                if busy_end is None:
+                    busy_end = now + max(0.0, float(busy_wait))
+                if now < busy_end:
+                    time.sleep(min(0.5, max(0.01, busy_end - now)))
+                    continue
+                self._module_busy = True
+                return vw_busy
+            if other:
+                self._module_busy = False
+                return other
             if time.monotonic() > end:
-                raise can.CanInitializationError(tr("VAS 6154 / VNCI не найден: подключён ли он и закрыт ли ODIS?",
-                                                    "VAS 6154 / VNCI not found: is it plugged in and ODIS closed?"))
+                raise can.CanInitializationError(tr("can.dpdu.vas_6154_vnci_not_found_it_plugged"))
             time.sleep(0.5)
 
     def _rawcan_resource_id(self) -> int:
@@ -1378,14 +1865,9 @@ class DPduBus(can.BusABC):
         if rc != 0 or not h.value:
             raise RawModeUnavailable(
                 tr(
-                    f"Адаптер «{self.module_label}» не даёт сырой канал CAN (ошибка 0x{rc:02X}). ContiTool "
-                    "работает только через RawMode на контактах 6/14; его не дают ни чужие драйверы J2534, ни "
-                    "часть клонов VNCI — отказ приходит от самого адаптера. Попробуйте другой драйвер D-PDU в "
-                    "окне «Подключение»; если и там отказ, этот адаптер не подойдёт.",
-                    f"Adapter “{self.module_label}” provides no raw CAN channel (error 0x{rc:02X}). ContiTool "
-                    "works only through RawMode on pins 6/14, which neither other vendors' J2534 drivers nor some "
-                    "VNCI clones provide — the refusal comes from the adapter itself. Try another D-PDU driver in "
-                    "the Connection window; if that is refused too, this adapter cannot be used.",
+                    "can.dpdu.adapter_module_label_provides_no_raw_can",
+                    module_label=self.module_label,
+                    rc=f'{rc:02X}',
                 ),
                 error_code=rc or ERR_FCT_FAILED,
             )
@@ -1421,8 +1903,8 @@ class DPduBus(can.BusABC):
         hcop = U32(0)
         rc = self._call("PDUStartComPrimitive", self.hmod, hcll, cop, len(data), buf, C.byref(ctrl), None,
                         C.byref(hcop), also_ok=also_ok)
-        if rc == 0 and hcop.value:
-            self._cop_keep[hcop.value] = (ctrl, tx, mask, pattern, resp, buf)
+        if rc == 0:
+            self._cop_keep[hcll, hcop.value] = (ctrl, tx, mask, pattern, resp, buf)
         return rc, hcop.value
 
     # ------------------------------------------------------------------ events
@@ -1479,15 +1961,80 @@ class DPduBus(can.BusABC):
         Cleared after waking, then the caller drains — so an event queued meanwhile is never lost."""
         wake = self._wake.get(hcll)
         if wake is None:
-            time.sleep(poll)
+            time.sleep(min(poll, cap))
             return
         wake.wait(cap)
         wake.clear()
+
+    def _driver_status(self, hcll: int, hcop: int, status: int, *, measure_rtt: bool) -> None:
+        if status == CLLST_OFFLINE:
+            self.spent = True
+            raise can.CanOperationError(tr("can.dpdu.vci_closed_d_pdu_link"))
+        if status not in COPST_DONE:
+            return
+
+        if hcll == self.h_rx:
+            # The monitor is a continuous receive. A different primitive can
+            # finish normally on this link. Its status says nothing about RX.
+            if hcop == self._mon_cop and not self._stop.is_set():
+                self._mon_cop = None
+                self._cop_keep.pop((hcll, hcop), None)
+                self.spent = True
+                raise can.CanOperationError(tr("can.dpdu.monitor_stopped"))
+            return
+
+        key = (hcll, hcop)
+        pending = key in self._tx_in_flight
+        started = self._tx_in_flight.pop(key, None)
+        self._cop_keep.pop(key, None)
+        # Our own timeout cleanup marks the link spent before cancelling.
+        # An unsolicited cancellation must never advance a transfer.
+        if status == COPST_DONE[1] and pending and not self.spent and not self._stop.is_set():
+            self.spent = True
+            raise DPduTransferError(tr("can.dpdu.send_cancelled"))
+        # Only measure RTT when send() actually had to wait for this primitive: a drain after an
+        # idle gap between requests includes the caller's idle time, not VCI latency.
+        if measure_rtt and started is not None and not self.nonraw:
+            rtt = time.monotonic() - started
+            if rtt >= SLOW_TX_RTT_THRESHOLD:
+                self._tx_slow_streak += 1
+                if (self._tx_slow_streak >= 2 or rtt >= 0.08) and self._tx_window < SLOW_TX_IN_FLIGHT:
+                    self._tx_window = SLOW_TX_IN_FLIGHT
+            elif rtt < SLOW_TX_RTT_THRESHOLD * 0.5:
+                self._tx_slow_streak = 0
+                if self._tx_window > MAX_TX_IN_FLIGHT:
+                    self._tx_window = MAX_TX_IN_FLIGHT
+
+    def _event_error_code(self, event: EventItem) -> int | None:
+        """Adapter faults affect every operation, even if reported on a previous hCoP."""
+        code = C.cast(event.pData, C.POINTER(ErrorData)).contents.ErrorCodeId if event.pData else None
+        if code in (ERR_EVT_LOST_COMM_TO_VCI, ERR_EVT_VCI_HARDWARE_FAULT):
+            self.spent = True
+            reason = (tr("can.dpdu.hardware_fault") if code == ERR_EVT_VCI_HARDWARE_FAULT
+                      else tr("can.dpdu.lost_communication_vci_d_pdu_link"))
+            raise can.CanOperationError(reason, error_code=code)
+        return code
+
+    def _driver_error(self, hcll: int, event: EventItem) -> None:
+        code = self._event_error_code(event)
+        if hcll == self.h_rx:
+            return  # ordinary monitor notifications, including idle receive timeouts
+        key = (hcll, event.hCop)
+        # Fixed-ID links carry both directions. A receive timeout on the
+        # listener says nothing about a send primitive on the same link.
+        if hcll in self._rx_id and key not in self._tx_in_flight and code == ERR_EVT_RX_TIMEOUT:
+            return
+        self._tx_in_flight.pop(key, None)
+        self._cop_keep.pop(key, None)
+        self.spent = True
+        raise can.CanOperationError(tr("can.dpdu.vci_could_not_send_frame"), error_code=code)
 
     def _drain(self, hcll: int, *, measure_rtt: bool = False) -> bool:
         """Take every queued event of one link; results of the monitor link become messages. True if any arrived."""
         got = False
         while True:
+            if self._stop.is_set() and self._rx_thread is threading.current_thread():
+                return got
             item = C.POINTER(EventItem)()
             rc = self._call("PDUGetEventItem", self.hmod, hcll, C.byref(item))
             if rc == ERR_EVENT_QUEUE_EMPTY or not item:
@@ -1495,37 +2042,27 @@ class DPduBus(can.BusABC):
             got = True
             try:
                 ev = item.contents
-                if ev.ItemType == IT_STATUS and ev.pData and C.cast(ev.pData, C.POINTER(U32)).contents.value == CLLST_OFFLINE:
-                    self.spent = True
-                    raise can.CanOperationError(tr("VCI закрыл канал D-PDU", "The VCI closed the D-PDU link"))
-                if ev.ItemType == IT_RESULT and ev.pData and (hcll == self.h_rx or hcll in self._rx_id):
+                if ev.ItemType == IT_STATUS and ev.pData:
+                    status = C.cast(ev.pData, C.POINTER(U32)).contents.value
+                    self._driver_status(hcll, ev.hCop, status, measure_rtt=measure_rtt)
+                elif ev.ItemType == IT_RESULT and ev.pData and (hcll == self.h_rx or hcll in self._rx_id):
                     self._take_result(C.cast(ev.pData, C.POINTER(ResultData)).contents, self._rx_id.get(hcll))
-                elif ev.ItemType == IT_STATUS and ev.pData and hcll != self.h_rx:
-                    if C.cast(ev.pData, C.POINTER(U32)).contents.value in COPST_DONE:
-                        self._tx_in_flight.pop(ev.hCop, None)
-                        self._cop_keep.pop(ev.hCop, None)
-                        started = self._tx_started_at.pop(ev.hCop, None)
-                        # Only measure RTT when send() actually had to wait for this primitive: a drain after an
-                        # idle gap between requests includes the caller's idle time, not VCI latency.
-                        if measure_rtt and started is not None and not self.nonraw:
-                            rtt = time.monotonic() - started
-                            if rtt >= SLOW_TX_RTT_THRESHOLD:
-                                self._tx_slow_streak += 1
-                                if (self._tx_slow_streak >= 2 or rtt >= 0.08) and self._tx_window < SLOW_TX_IN_FLIGHT:
-                                    self._tx_window = SLOW_TX_IN_FLIGHT
-                            elif rtt < SLOW_TX_RTT_THRESHOLD * 0.5:
-                                self._tx_slow_streak = 0
-                                if self._tx_window > MAX_TX_IN_FLIGHT:
-                                    self._tx_window = MAX_TX_IN_FLIGHT
-                elif ev.ItemType == IT_ERROR and hcll != self.h_rx:
-                    # a frame the VCI could not send (e.g. its queue overflowed): fail now, not by a later timeout
-                    self._tx_in_flight.pop(ev.hCop, None)
-                    self._tx_started_at.pop(ev.hCop, None)
-                    self._cop_keep.pop(ev.hCop, None)
-                    self.spent = True
-                    raise can.CanOperationError(tr("VCI не смог отправить кадр", "The VCI could not send a frame"))
+                elif ev.ItemType == IT_ERROR:
+                    self._driver_error(hcll, ev)
             finally:
                 self._dll.PDUDestroyItem(item)
+
+    def _queue_received(self, message: can.Message) -> None:
+        with self._rx_ready:
+            if len(self._pending) == self._pending.maxlen:
+                self.rx_queue_drops += 1
+                # Between borrowers the queue is a rolling window, discarded
+                # by claim(). During an operation a gap invalidates the stream.
+                if self.claimed:
+                    self.spent = True
+                    raise DPduTransferError(tr("can.dpdu.rx_queue_overflow"))
+            self._pending.append(message)
+            self._rx_ready.notify()
 
     def _take_result(self, r: ResultData, rx_id: int | None = None) -> None:
         raw = bytes(r.pDataBytes[: min(r.NumDataBytes, 4128)]) if r.NumDataBytes else b""
@@ -1534,25 +2071,45 @@ class DPduBus(can.BusABC):
             trace = self.echo_trace
             if trace is not None:
                 trace.append((time.time(), raw, flags))
+            # Only RawMode echoes carry the 4-byte CAN ID prefix; skip normal 8-byte TX echoes (already logged on send)
+            # and cap unsolicited/short echoes so a noisy VCI never starves the RX thread.
+            if (
+                rx_id is None
+                and _session_log.active_session() is not None
+                and len(raw) >= 4
+                and getattr(self, "_tx_echo_logged", 0) < 200
+            ):
+                echo_id = int.from_bytes(raw[:4], "big") & 0x1FFFFFFF
+                echo_data = raw[4:]
+                if len(echo_data) != 8:
+                    self._tx_echo_logged = getattr(self, "_tx_echo_logged", 0) + 1
+                    _session_log.record_can_frame(
+                        "tx_echo",
+                        getattr(self, "_trace_tag", "dpdu"),
+                        echo_id,
+                        len(flags) >= 3 and bool(flags[2] & 0x01),
+                        echo_data,
+                        flags=flags,
+                    )
             return  # the VCI's echo of a frame we sent
-        if rx_id is not None:
-            # A link with fixed ids carries the payload alone; the id is the one its URID table was set to.
-            if raw:
-                self._pending.append(can.Message(timestamp=time.time(), arbitration_id=rx_id,
-                                                 is_extended_id=False, data=raw[:8]))
-            return
-        # One result = one frame: 4-byte BE ID + payload, with no length field. Frames of different
-        # lengths (the loader also sends 2..5-byte frames) could not be packed unambiguously, so anything longer
-        # than one classic frame is an error to retry, never something to guess-split into wrong data.
-        if len(raw) < 4:
-            return
-        if len(raw) > 12:
+        # One result is one classic CAN frame. Fixed-ID results contain the
+        # payload alone. RawMode adds the 4-byte big-endian arbitration ID.
+        if len(raw) > (8 if rx_id is not None else 12):
+            self.rx_frame_errors += 1
             raise FrameError(
-                tr(f"D-PDU: неожиданный результат {len(raw)} Б (больше одного кадра CAN)",
-                   f"D-PDU: unexpected {len(raw)}-byte result (more than one CAN frame)")
+                tr("can.dpdu.d_pdu_unexpected_raw_count_byte_result", raw_count=len(raw))
             )
+        if rx_id is not None:
+            if raw:
+                self._queue_received(can.Message(timestamp=time.time(), arbitration_id=rx_id,
+                                                 is_extended_id=False, data=raw))
+            return
+        if len(raw) < 4:
+            if raw:
+                self.rx_frame_errors += 1
+            return
         self._raw_rx_verified = True
-        self._pending.append(can.Message(
+        self._queue_received(can.Message(
             timestamp=time.time(),
             arbitration_id=int.from_bytes(raw[:4], "big") & 0x1FFFFFFF,
             is_extended_id=len(flags) >= 3 and bool(flags[2] & 0x01),
@@ -1561,12 +2118,37 @@ class DPduBus(can.BusABC):
 
     def _recv_internal(self, timeout: float | None) -> tuple[can.Message | None, bool]:
         end = None if timeout is None else time.monotonic() + timeout
-        while not self._pending:
-            self._check_rx()  # the receive thread fills the queue; it only stops on a dead link
-            if end is not None and time.monotonic() >= end:
-                return None, False
-            time.sleep(RX_POLL)
-        return self._pending.popleft(), False
+        while True:
+            with self._rx_ready:
+                self._check_rx()
+                if self.spent or self._stop.is_set():
+                    raise can.CanOperationError(tr("can.dpdu.d_pdu_link_no_longer_works"))
+                if self._pending:
+                    msg = self._pending.popleft()
+                    _session_log.record_can_frame(
+                        "rx",
+                        getattr(self, "_trace_tag", "dpdu"),
+                        int(msg.arbitration_id),
+                        bool(msg.is_extended_id),
+                        bytes(msg.data),
+                    )
+                    return msg, False
+                remaining = CALLBACK_WAIT if end is None else end - time.monotonic()
+                if remaining <= 0:
+                    return None, False
+                if self._rx_ready.wait(min(remaining, CALLBACK_WAIT)):
+                    continue
+            # RawMode sends complete asynchronously on a separate link. If
+            # the last send failed there may be no next send to collect its
+            # error. Only poll on a quiet wait, at most once per callback cap.
+            if (self.h_tx and self._tx_in_flight and time.monotonic() >= self._tx_poll_after
+                    and self._tx_lock.acquire(blocking=False)):
+                try:
+                    if self.h_tx and self._tx_in_flight and not self._stop.is_set() and not self.spent:
+                        self._tx_poll_after = time.monotonic() + CALLBACK_WAIT
+                        self._drain(self.h_tx)
+                finally:
+                    self._tx_lock.release()
 
     def maybe_recycle_tx(self, threshold: int | None = None) -> None:
         """Recycle a worn RawMode TX link — call only between packets, never inside one, while keeping the RX monitor
@@ -1579,13 +2161,26 @@ class DPduBus(can.BusABC):
             return
         if self._tx_cop_count < (MAX_RAW_TX_COPS_BEFORE_RECYCLE if threshold is None else threshold):
             return
-        end = time.monotonic() + 0.25  # let the last frames of the stream finish; they are already on the wire
-        while self._tx_in_flight and time.monotonic() < end:
-            self._drain(self.h_tx)
-            time.sleep(0.001)
-        if self._tx_in_flight:
-            return  # still busy: the next boundary tries again, and there are thousands of them before the limit
-        self._recycle_raw_tx()
+        if not self._tx_lock.acquire(blocking=False):
+            return  # the driver is busy, try again at the next boundary
+        recycled = False
+        prev_allowlist = self._prime_allowlist
+        prev_pair = self._primed_ids
+        try:
+            end = time.monotonic() + 0.25
+            while self._tx_in_flight and time.monotonic() < end:
+                self._drain(self.h_tx)
+                time.sleep(0.001)
+            if not self._tx_in_flight and not self.spent and not self._stop.is_set():
+                self._recycle_raw_tx()
+                recycled = True
+        finally:
+            self._tx_lock.release()
+        if recycled and self._needs_reprime():
+            # Verified on VAS6154A (VW_PDUAPI_27.2): recycling h_tx after 5,000+ TX frames can drop the CAN1
+            # prime/allowlist. Re-prime right after releasing _tx_lock so the next operation is never left mute.
+            if not self._reprime_with(prev_allowlist, prev_pair):
+                self.spent = True
 
     def _recycle_raw_tx(self) -> None:
         """Reopen the RawMode TX link while keeping the RX monitor running so VCI primitive tables never overflow."""
@@ -1596,91 +2191,113 @@ class DPduBus(can.BusABC):
             self._tx_started = False
             self._stopcomm(old_tx)
         self._try("PDUDisconnect", self.hmod, old_tx)
-        self._try("PDUDestroyComLogicalLink", self.hmod, old_tx)
+        self._destroy_link(old_tx)
         if old_tx in self._links:
             self._links.remove(old_tx)
         self.h_tx = 0
         self._tx_cop_count = 0
-        self.h_tx = self._create((0x80, 0, 0, 0))
-        self._call("PDUConnect", self.hmod, self.h_tx)
-        self._start(self.h_tx, COPT_STARTCOMM, b"", 0, 0)
-        self._tx_started = True
+        try:
+            self.h_tx = self._create((0x80, 0, 0, 0))
+            self._call("PDUConnect", self.hmod, self.h_tx)
+            self._start(self.h_tx, COPT_STARTCOMM, b"", 0, 0)
+            self._tx_started = True
+        except BaseException:
+            self.spent = True
+            raise
 
     def send(self, msg: can.Message, timeout: float | None = None) -> None:
         if self.spent:
             # A dead link costs the full timeout on every frame otherwise, and a retry loop around a reset
             # turns that into minutes of waiting for an answer that can no longer come.
             self._check_rx()
-            raise can.CanOperationError(tr("D-PDU: канал больше не работает",
-                                           "D-PDU: this link no longer works"))
+            raise can.CanOperationError(tr("can.dpdu.d_pdu_link_no_longer_works"))
         if self.uds_only:
-            raise can.CanOperationError(tr(
-                "Этот адаптер D-PDU дал только канал UDS ISO-TP (0x710/0x77A); отправка сырых кадров CAN через него недоступна.",
-                "This D-PDU adapter provided only a UDS ISO-TP link (0x710/0x77A); raw CAN frames cannot be sent through it.",
-            ))
+            raise can.CanOperationError(tr("can.dpdu.d_pdu_adapter_provided_only_uds_iso"))
+        fixed_link = self.nonraw.get(msg.arbitration_id)
         if self.nonraw:  # fixed-id links: the id is the link's, the payload goes on its own
-            link = self.nonraw.get(msg.arbitration_id)
-            if link is None:
+            if fixed_link is None:
                 ids = ", ".join(f"0x{i:03X}" for i in sorted(self.nonraw))
                 raise can.CanOperationError(tr(
-                    f"Этот адаптер не даёт сырой CAN и работает только на идентификаторах {ids}; "
-                    f"отправить кадр 0x{msg.arbitration_id:03X} через него нельзя.",
-                    f"This adapter has no raw CAN and works only on identifiers {ids}; "
-                    f"a frame to 0x{msg.arbitration_id:03X} cannot be sent through it.",
+                    "can.dpdu.adapter_has_no_raw_can_works_only",
+                    ids=ids,
+                    arbitration_id=f'{msg.arbitration_id:03X}',
                 ))
-            payload, tx_link, flag = bytes(msg.data), link, (0, 0, 0, 0)
+            payload, flag = bytes(msg.data), (0, 0, 0, 0)
         else:
             self._prime_for(msg.arbitration_id)
-            payload, tx_link = msg.arbitration_id.to_bytes(4, "big") + bytes(msg.data), self.h_tx
-            # 29-bit sending mirrors the RxFlag layout (byte 2 bit 0); only 11-bit sending is verified on hardware
+            payload = msg.arbitration_id.to_bytes(4, "big") + bytes(msg.data)
+            # 29-bit: TxFlag 0x100 (byte 2 bit 0). Static RE of 27.2: the DLL (fcn.180031820) turns that bit alone into
+            # the CoP header's ext bit, and the PC protocol layer (RawCan_ubDataReq 0x429cd0) takes ext only from it.
+            # The VCI firmware itself is encrypted; only 11-bit sending is verified on hardware.
             flag = (0, 0, 1 if msg.is_extended_id else 0, 0)
         end = time.monotonic() + (5.0 if timeout is None else timeout)
         saw_queue_full = False
         waited = False
+        # Fixed-ID links are drained by the RX thread. On RawMode a waiting
+        # receiver can check the TX queue too. Neither may consume a completion
+        # until the sender has recorded the operation and its native buffers.
+        shared = self._rx_lock if fixed_link is not None else self._tx_lock
         while True:
-            self._check_rx()
-            self._drain(tx_link, measure_rtt=waited)
-            window = MAX_TX_IN_FLIGHT if self.nonraw else self._tx_window
-            if len(self._tx_in_flight) < window:
-                started_at = time.monotonic()
-                rc, hcop = self._start(tx_link, COPT_SENDRECV, payload, 1, 0, tx_flag=flag,
-                                       also_ok=(ERR_TX_QUEUE_FULL,))
-                if rc == 0:
-                    self._tx_in_flight[hcop] = tx_link
-                    if hcop:
-                        self._tx_started_at[hcop] = started_at
-                    self._tx_cop_count += 1
-                    return
-                saw_queue_full = True
-                self._tx_slow_streak = 0
-                self._tx_window = MAX_TX_IN_FLIGHT
-            waited = True
-            if time.monotonic() > end:
-                # Mark the link unusable first: _check_rx re-raises whatever killed the receive thread, and if it
-                # does, `spent` must already be set or the kept-open session hands this dead bus out again.
-                self.spent = True
-                stuck_links = set()
-                for stuck, stuck_link in list(self._tx_in_flight.items()):
-                    self._try("PDUCancelComPrimitive", self.hmod, stuck_link, stuck)
-                    stuck_links.add(stuck_link)
-                for link in stuck_links | {tx_link}:
-                    self._drain(link)
+            if not shared.acquire(timeout=max(0.0, end - time.monotonic())):
+                # The caller's budget elapsed before the driver saw any frame.
+                # A non-blocking send can hit a normal receive poll.
                 self._check_rx()
-                if saw_queue_full:
-                    raise can.CanOperationError(tr(
-                        "D-PDU: очередь отправки VCI переполнена",
-                        "D-PDU: the VCI send queue is full",
-                    ))
-                # The previous frame never finished. From the PC side two causes look the same: nothing on the bus
-                # acknowledges it (no ECU power, wiring, termination), or the VCI's own service hung (#113.log). The
-                # empty event queue the driver keeps returning is answered by the DLL locally, so it proves neither.
-                raise can.CanOperationError(tr(
-                    "D-PDU: кадр так и не ушёл. Либо его никто не подтверждает на шине (питание блока, "
-                    "провода CAN-H/CAN-L, терминатор 120 Ом), либо завис сам VCI (переподключите адаптер).",
-                    "D-PDU: the frame never went out. Either nothing on the bus acknowledges it (ECU power, "
-                    "CAN-H/CAN-L wiring, 120 Ohm terminator) or the VCI itself hung (reconnect the adapter).",
-                ))
+                raise can.CanOperationError(tr("can.dpdu.receiver_busy"))
+            try:
+                self._check_rx()
+                # The raw link can have been recycled while acquiring the lock.
+                tx_link = self.h_tx if fixed_link is None else fixed_link
+                if self.spent or not tx_link:
+                    raise can.CanOperationError(tr("can.dpdu.d_pdu_link_no_longer_works"))
+                self._drain(tx_link, measure_rtt=waited)
+                window = MAX_TX_IN_FLIGHT if self.nonraw else self._tx_window
+                if len(self._tx_in_flight) < window:
+                    started_at = time.monotonic()
+                    rc, hcop = self._start(
+                        tx_link, COPT_SENDRECV, payload, 1, 0, tx_flag=flag, also_ok=(ERR_TX_QUEUE_FULL,)
+                    )
+                    if rc == 0:
+                        self._tx_in_flight[tx_link, hcop] = started_at
+                        self._tx_poll_after = started_at + CALLBACK_WAIT
+                        self._tx_cop_count += 1
+                        _session_log.record_can_frame(
+                            "tx",
+                            getattr(self, "_trace_tag", "dpdu"),
+                            int(msg.arbitration_id),
+                            bool(msg.is_extended_id),
+                            bytes(msg.data),
+                        )
+                        return
+                    saw_queue_full = True
+                    self._tx_slow_streak = 0
+                    self._tx_window = MAX_TX_IN_FLIGHT
+                if time.monotonic() > end:
+                    # An RX poll on the same link must not consume cancellation
+                    # events or race cleanup after we examined the pending set.
+                    self._cancel_stalled_tx(tx_link)
+                    if saw_queue_full:
+                        raise can.CanOperationError(tr("can.dpdu.d_pdu_vci_send_queue_full"))
+                    # The previous frame never finished. From the PC side two causes look the same: nothing on the bus
+                    # acknowledges it (no ECU power, wiring, termination), or the VCI's own service hung (#113.log). The
+                    # empty event queue the driver keeps returning is answered by the DLL locally, so it proves neither.
+                    raise can.CanOperationError(tr("can.dpdu.d_pdu_frame_never_went_out_either"))
+            finally:
+                shared.release()
+            waited = True
             time.sleep(0.0005)
+
+    def _cancel_stalled_tx(self, tx_link: int) -> None:
+        """Cancel each stalled operation on its own link, under the fixed-ID receive lock."""
+        # Mark the link unusable first: _check_rx re-raises whatever killed the receive thread, and if it
+        # does, `spent` must already be set or the kept-open session hands this dead bus out again.
+        self.spent = True
+        stuck_links = set()
+        for stuck_link, stuck in list(self._tx_in_flight):
+            self._try("PDUCancelComPrimitive", self.hmod, stuck_link, stuck)
+            stuck_links.add(stuck_link)
+        for link in stuck_links | {tx_link}:
+            self._drain(link)
+        self._check_rx()
 
     def _stopcomm(self, link: int) -> None:
         """STOPCOMM on a send link, waiting up to a second for it like ODIS does. Whatever the VCI answers,
@@ -1688,19 +2305,18 @@ class DPduBus(can.BusABC):
         spent = self.spent
         try:
             _, cop = self._start(link, COPT_STOPCOMM, b"", 0, 0)
-            if cop:
-                self._tx_in_flight[cop] = link
-                end = time.monotonic() + 1.0
-                while cop in self._tx_in_flight and time.monotonic() < end:
-                    self._drain(link)
-                    time.sleep(0.001)
+            self._tx_in_flight[link, cop] = None
+            end = time.monotonic() + 1.0
+            while (link, cop) in self._tx_in_flight and time.monotonic() < end:
+                self._drain(link)
+                time.sleep(0.001)
         except Exception:  # noqa: BLE001 - closing goes on whatever the VCI says
             # The failure belongs to the link being closed, not to the bus; a receive thread that died meanwhile
             # (it stores its error before it sets `spent`) still marks it.
             self.spent = spent or (self._rx_error is not None and not isinstance(self._rx_error, FrameError))
-        for cop in [c for c, owner in self._tx_in_flight.items() if owner == link]:
-            del self._tx_in_flight[cop]
-            self._tx_started_at.pop(cop, None)
+        for key in list(self._tx_in_flight):
+            if key[0] == link:
+                del self._tx_in_flight[key]
 
     def _stop_links(self) -> None:
         """STOPCOMM on the send link (waiting for it like ODIS does), then cancel the monitor primitive."""
@@ -1710,15 +2326,15 @@ class DPduBus(can.BusABC):
                 self._stopcomm(link)
         if self._uds_link:
             self._close_uds_link()
-        if self._mon_cop:
+        if self._mon_cop is not None:
             try:
                 if self._dll.PDUCancelComPrimitive(self.hmod, self.h_rx, self._mon_cop) == 0:
                     self._await_cop_done(self.h_rx, self._mon_cop, MONITOR_CANCEL_WAIT)
             except Exception:  # noqa: BLE001
                 pass
-            self._mon_cop = 0
+            self._mon_cop = None
 
-    def _await_cop_done(self, hcll: int, hcop: int, timeout: float) -> None:
+    def _await_cop_done(self, hcll: int, hcop: int, timeout: float, response: _UdsResponse | None = None) -> None:
         """Read a link's events until `hcop` reports FINISHED/CANCELLED (or `timeout`), destroying every item. Used
         before a link is torn down, so the VCI has acknowledged the stop instead of having it overtaken by the
         disconnect (in #19/#21 the monitor's CANCELLED never arrived: the link was gone 4 ms after the cancel)."""
@@ -1728,48 +2344,102 @@ class DPduBus(can.BusABC):
             if self._try("PDUGetEventItem", self.hmod, hcll, C.byref(item)) != 0 or not item:
                 time.sleep(0.005)
                 continue
-            ev = item.contents
-            done = (ev.ItemType == IT_STATUS and bool(ev.pData) and ev.hCop == hcop
-                    and C.cast(ev.pData, C.POINTER(U32)).contents.value in COPST_DONE)
-            self._try("PDUDestroyItem", item)
+            try:
+                ev = item.contents
+                if response is not None:
+                    response.observe(ev, hcop)
+                done = (ev.ItemType == IT_STATUS and bool(ev.pData) and ev.hCop == hcop
+                        and C.cast(ev.pData, C.POINTER(U32)).contents.value in COPST_DONE)
+            finally:
+                self._try("PDUDestroyItem", item)
             if done:
-                self._cop_keep.pop(hcop, None)
+                self._cop_keep.pop((hcll, hcop), None)
                 return
 
     def _teardown(self) -> None:
-        self._stop.set()  # before the links go: the receive thread must not poll a handle that is being destroyed
-        self._wake_all()
-        if self._rx_thread is not None:
-            self._rx_thread.join(timeout=2.0)
-            self._rx_thread = None
+        # Called after a failed constructor or after the receive thread has stopped.
+        self._stop.set()
         self._drop_module()
-        self._dll.PDUDestruct()
+        if self._dll.PDUDestruct() == 0:
+            self._cop_keep.clear()  # includes handles whose individual destroy call failed
 
     def claim(self) -> None:
-        """Take the kept-open link for one operation: two at once would interleave their frames."""
-        if self.claimed:
-            raise can.CanOperationError(tr("Адаптер D-PDU занят другой операцией",
-                                           "The D-PDU adapter is busy with another operation"))
-        self.claimed = True
-        try:
-            self._check_rx()  # the link may have died while no operation was using it
-        except BaseException:  # noqa: BLE001 - `spent` is set, so open_session opens a fresh link instead
-            pass
-        self._pending.clear()  # bus traffic recorded while nobody was asking for it
+        """A borrower must never receive a stopped link or traffic from an idle period."""
+        if self.claimed or self._closing:
+            raise can.CanOperationError(tr("can.dpdu.d_pdu_adapter_busy_another_operation"))
+        with self._rx_ready:
+            if isinstance(self._rx_error, FrameError):
+                self._rx_error = None  # a malformed frame from the idle interval
+            self._check_rx()
+            if self.spent or self._is_shutdown:
+                raise can.CanOperationError(tr("can.dpdu.d_pdu_link_no_longer_works"))
+    def claim(self) -> None:
+        with self._rx_lock:
+            self._check_rx()
+            if self.spent or self._is_shutdown:
+                raise can.CanOperationError(tr("can.dpdu.d_pdu_link_no_longer_works"))
+            self._pending.clear()
+            self.rx_queue_drops = self.rx_frame_errors = 0
+            idle_for = (time.monotonic() - self._idle_since) if self._idle_since else 0.0
+            self._idle_since = 0.0
+            prev_allowlist = self._prime_allowlist
+            prev_pair = self._primed_ids
+            self.claimed = True
+            self._claimed_by = threading.get_ident()
+        if idle_for >= 30.0 and self._needs_reprime():
+            # Re-establish CAN1 prime/allowlist if a primed VAS6154A stayed idle long enough to drop it.
+            if not self._reprime_with(prev_allowlist, prev_pair):
+                self.spent = True
+                self.claimed = False
+                self._claimed_by = None
+                raise can.CanOperationError(tr("can.dpdu.d_pdu_link_no_longer_works"))
 
     def shutdown(self) -> None:
         if self._is_shutdown:
             return
+        _session_log.record_bus_event("bus_close", bus=getattr(self, "_trace_tag", "dpdu"))
+        self.spent = True
+        if not self._stop_receiver():
+            # Keep the callback and all ctypes objects alive. A later close or
+            # open can safely finish teardown once PDUGetEventItem returns.
+            with _sessions:
+                _retiring[self._driver_id] = self
+                _sessions.notify_all()
+            return
         super().shutdown()
         self._teardown()
+        with _sessions:
+            if _retiring.get(self._driver_id) is self:
+                del _retiring[self._driver_id]
+            _sessions.notify_all()
 
 
 # ------------------------------------------------------------------ the one kept-open link of this process
+OPEN_BUSY_WAIT = 0.45  # grace window across background worker release / teardown handoffs (#424)
 _session: DPduBus | None = None
+_sessions = threading.Condition()
+_opening: threading.Event | None = None  # close can cancel a slow constructor without blocking the GUI
+_retiring: dict[int, DPduBus] = {}
 # (driver, module) whose RawMode proved to need priming: a link reopened later in this process starts primed, also
 # when the ECU cannot confirm it again (it may be sitting in the RAM-Loader by then).
 _prime_modules: set[tuple[str, str]] = set()
 last_module = ""  # DPduBus.describe() of the last module connected: the problem report names it
+
+
+def _pop_reapable_retired() -> list[DPduBus]:
+    """Called under `_sessions`: detach retired buses whose users and RX threads have stopped so shutdown runs unlocked."""
+    ready: list[DPduBus] = []
+    for drv_id, bus in list(_retiring.items()):
+        if not bus.claimed and not bus._tx_lock.locked() and (bus._rx_thread is None or not bus._rx_thread.is_alive()):
+            del _retiring[drv_id]
+            ready.append(bus)
+    return ready
+
+
+def _finish_retired() -> None:
+    """Reap retired drivers whose users have returned, running DLL teardown outside `_sessions`."""
+    for bus in _pop_reapable_retired():
+        bus.shutdown()
 
 
 def open_session(channel: str = "", bitrate: int = 500_000) -> DPduBus:
@@ -1779,50 +2449,167 @@ def open_session(channel: str = "", bitrate: int = 500_000) -> DPduBus:
     closing the link after each operation re-rolled which module gets connected — hence reports of "works only
     after a restart" and "works only while the CAN monitor is open". The driver also spends seconds enumerating its
     own log files on each PDUConstruct. `release_session()` hands the link back, `close_session()` really closes it."""
-    global _session
-    live = _session
-    if live is not None and not live.spent and (live.channel_key, live.bitrate) == (channel, bitrate):
-        live.claim()  # which also notices a link that died while it was idle
-        if not live.spent:
-            return live
-        live.claimed = False  # nobody uses it: close_session may shut it down instead of waiting for it
-    close_session()
-    bus = DPduBus(channel, bitrate)
-    bus.claim()
-    _session = bus
-    global last_module
-    last_module = bus.describe()
-    return bus
+    global _session, _opening, last_module
+    me = threading.get_ident()
+    deadline = time.monotonic() + max(0.0, float(OPEN_BUSY_WAIT))
+    if not _sessions.acquire(timeout=max(0.0, deadline - time.monotonic())):
+        raise can.CanOperationError(tr("can.dpdu.d_pdu_adapter_busy_another_operation"))
+    to_shutdown: list[DPduBus] = []
+    reused_live: DPduBus | None = None
+    cancelled: threading.Event | None = None
+    try:
+        if _opening is not None:
+            raise can.CanOperationError(tr("can.dpdu.d_pdu_adapter_busy_another_operation"))
+        if _session is not None and _session.claimed and _session._claimed_by == me:
+            # Same-thread re-entrant open can never wait out its own claim.
+            raise can.CanOperationError(tr("can.dpdu.d_pdu_adapter_busy_another_operation"))
+        while _session is not None and (_session.claimed or _session._closing):
+            rem = deadline - time.monotonic()
+            if (
+                rem <= 0
+                or _opening is not None
+                or (_session is not None and _session.claimed and _session._claimed_by == me)
+            ):
+                raise can.CanOperationError(tr("can.dpdu.d_pdu_adapter_busy_another_operation"))
+            _sessions.wait(timeout=rem)
+        if _opening is not None:
+            raise can.CanOperationError(tr("can.dpdu.d_pdu_adapter_busy_another_operation"))
+        to_shutdown.extend(_pop_reapable_retired())
+        live = _session
+        if live is not None:
+            if not live.spent and (live.channel_key, live.bitrate) == (channel, bitrate):
+                live.claimed = True
+                live._claimed_by = me
+                reused_live = live
+            else:
+                live._closing = True
+                _session = None
+                to_shutdown.append(live)
+        if reused_live is None:
+            last_module = ""
+            cancelled = _opening = threading.Event()
+    finally:
+        _sessions.release()
+        for old_bus in to_shutdown:
+            old_bus.shutdown()
+
+    if reused_live is not None:
+        claim_ok = False
+        try:
+            reused_live.claim()
+            claim_ok = not reused_live.spent
+        except can.CanError:
+            reused_live.spent = True
+        if claim_ok:
+            return reused_live
+        with _sessions:
+            reused_live.claimed = False
+            reused_live._claimed_by = None
+            reused_live._closing = True
+            if _session is reused_live:
+                _session = None
+            if _opening is not None:
+                _sessions.notify_all()
+                reused_live.shutdown()
+                raise can.CanOperationError(tr("can.dpdu.d_pdu_adapter_busy_another_operation"))
+            last_module = ""
+            cancelled = _opening = threading.Event()
+            _sessions.notify_all()
+        reused_live.shutdown()
+    assert cancelled is not None
+
+    # Native discovery may wait for a USB device. Other callers can cancel
+    # this reservation or receive "busy" without waiting for the DLL.
+    try:
+        bus = DPduBus(channel, bitrate)
+    except BaseException:
+        with _sessions:
+            _opening = None
+            _sessions.notify_all()
+        raise
+
+    discard_new = False
+    try:
+        with _sessions:
+            _opening = None
+            _sessions.notify_all()
+            try:
+                if cancelled.is_set():
+                    raise can.CanOperationError(tr("common.cancelled_by_user"))
+                bus.claim()
+                if bus.spent:
+                    bus._check_rx()
+                    raise can.CanOperationError(tr("can.dpdu.d_pdu_link_no_longer_works"))
+                last_module = bus.describe()
+                _session = bus
+                return bus
+            except BaseException:
+                bus.claimed = False
+                bus._claimed_by = None
+                discard_new = True
+                raise
+            finally:
+                _sessions.notify_all()
+    finally:
+        if discard_new:
+            bus.shutdown()
 
 
 def release_session(bus: DPduBus) -> None:
-    """An operation finished with the link it borrowed; the next one reuses it."""
-    try:  # between operations nothing is streaming, so a worn link can go earlier than mid-run
-        bus.maybe_recycle_tx(RAW_TX_IDLE_RECYCLE_THRESHOLD)
+    """Hand back the link, completing a deferred close if its owner has already left."""
+    try:
+        if not bus._closing:
+            bus.maybe_recycle_tx(RAW_TX_IDLE_RECYCLE_THRESHOLD)
     except Exception:  # noqa: BLE001
         bus.spent = True
-    bus.claimed = False
+    finally:
+        retire_now = False
+        with _sessions:
+            bus._idle_since = time.monotonic()
+            bus.claimed = False
+            bus._claimed_by = None
+            if _retiring.get(bus._driver_id) is bus:
+                retire_now = True
+            _sessions.notify_all()
+        if retire_now:
+            bus.shutdown()
 
 
 def close_session() -> None:
-    """Really close the kept link: the adapter changed, or the program is quitting.
-
-    An operation can still hold the link — the user may quit in the middle of a flash write. Destroying the
-    driver's handles under a worker thread that sits inside a ctypes call takes the driver down with it, so wait
-    for the operation and, if it will not let go, leave its handles alone and let the process exit drop them."""
+    """Wait for the borrower without taking the handles out from under an active call."""
     global _session
-    bus, _session = _session, None
-    if bus is None:
-        return
-    end = time.monotonic() + CLOSE_WAIT
-    while bus.claimed and time.monotonic() < end:
-        time.sleep(0.05)
-    if bus.claimed:
-        bus.spent = True  # nobody may hand this link out again, but nobody pulls it out from under the operation
-        # Its handles stay, but no callback may outlive us: at exit the driver would call into a dying interpreter.
-        bus.drop_callbacks()
-        return
-    bus.shutdown()
+    to_shutdown: list[DPduBus] = []
+    bus_to_close: DPduBus | None = None
+    with _sessions:
+        if _opening is not None:
+            _opening.set()
+            _sessions.notify_all()
+            return
+        to_shutdown.extend(_pop_reapable_retired())
+        bus = _session
+        if bus is not None and not bus._closing:
+            bus._closing = True
+            if not _sessions.wait_for(lambda: not bus.claimed, timeout=CLOSE_WAIT):
+                # At application exit, the driver must not call into a dying
+                # interpreter. Signal _stop BEFORE dropping wake events so the
+                # RX loop exits promptly and A late release owns final disconnect.
+                bus.spent = True
+                bus._stop.set()
+                with bus._rx_ready:
+                    bus._rx_ready.notify_all()
+                bus._wake_all()
+                _retiring[bus._driver_id] = bus
+                _session = None
+                _sessions.notify_all()
+                bus.drop_callbacks()
+            else:
+                _session = None
+                _sessions.notify_all()
+                bus_to_close = bus
+    for old_bus in to_shutdown:
+        old_bus.shutdown()
+    if bus_to_close is not None:
+        bus_to_close.shutdown()
 
 
 atexit.register(close_session)  # a CLI run or a crash must not leave the VCI with a live monitor primitive

@@ -12,6 +12,7 @@ from typing import Any
 
 from PySide6.QtCore import QThread, Signal
 
+from contitool import session_log
 from contitool.can import J533CanLink
 from contitool.can.transport import P2_STAR_WAIT
 from contitool.i18n import tr
@@ -45,10 +46,10 @@ def parse_hex(text: str, max_len: int) -> bytes:
     """`02 10 03`, `021003`, `0x02,0x10` → bytes. Anything after `#` is a comment."""
     s = re.sub(r"(?i)0x|[\s,;:_\-]", "", text.split("#", 1)[0])
     if len(s) % 2 or not re.fullmatch(r"[0-9A-Fa-f]*", s):
-        raise ValueError(tr("Данные — байты в hex, например: 22 F1 90", "Data must be hex bytes, e.g. 22 F1 90"))
+        raise ValueError(tr("ui.can_session.data_must_be_hex_bytes_e_g"))
     data = bytes.fromhex(s)
     if len(data) > max_len:
-        raise ValueError(tr(f"Не больше {max_len} байт", f"At most {max_len} bytes"))
+        raise ValueError(tr("ui.can_session.most_max_len_bytes", max_len=max_len))
     return data
 
 
@@ -58,9 +59,9 @@ def parse_id(text: str) -> tuple[int, bool]:
     try:
         value = int(s, 16)
     except ValueError:
-        raise ValueError(tr("ID — число в hex, например 710", "The ID must be hex, e.g. 710")) from None
+        raise ValueError(tr("ui.can_session.id_must_be_hex_e_g_710")) from None
     if value > 0x1FFFFFFF:
-        raise ValueError(tr("ID больше 0x1FFFFFFF", "The ID is above 0x1FFFFFFF"))
+        raise ValueError(tr("ui.can_session.id_above_0x1fffffff"))
     return value, value > 0x7FF or len(s) > 3
 
 
@@ -73,10 +74,12 @@ def describe_uds(resp: bytes) -> str:
     if len(resp) >= 3 and resp[0] == 0x7F:
         name = NRC.get(resp[2], "")
         return tr(
-            f"Отказ: сервис 0x{resp[1]:02X}, NRC 0x{resp[2]:02X} {name}",
-            f"Negative: service 0x{resp[1]:02X}, NRC 0x{resp[2]:02X} {name}",
+            "ui.can_session.negative_service_0x_resp_nrc_0x_resp",
+            resp=f'{resp[1]:02X}',
+            resp_2=f'{resp[2]:02X}',
+            name=name,
         ).rstrip()
-    text = tr(f"Положительный ответ 0x{resp[0]:02X}", f"Positive response 0x{resp[0]:02X}") if resp else ""
+    text = tr("ui.can_session.positive_response_0x_resp", resp=f'{resp[0]:02X}') if resp else ""
     tail = resp[3:] if resp[:1] == b"\x62" else resp[1:]  # 62 = ReadDataByIdentifier: skip the DID
     if len(tail) >= 4 and sum(0x20 <= b < 0x7F for b in tail) >= 0.8 * len(tail):
         text += f'  "{ascii_preview(tail).strip(".")}"'
@@ -149,7 +152,7 @@ class CanSession(QThread):
 
     def _record(self, kind: str, msg: Any) -> None:
         if getattr(msg, "is_error_frame", False):
-            self._push("error", None, note=tr("Кадр ошибки на шине", "Error frame on the bus"))
+            self._push("error", None, note=tr("ui.can_session.error_frame_bus"))
             return
         self._push(kind, msg.arbitration_id, bytes(msg.data), ascii_preview(bytes(msg.data)), msg.is_extended_id)
 
@@ -157,10 +160,16 @@ class CanSession(QThread):
         try:
             link = J533CanLink(self._port, interface=self._interface, bitrate=self._bitrate, bus=self._bus)
         except Exception as exc:  # adapter missing, port busy, driver not installed…
-            self.closed.emit(str(exc) or type(exc).__name__)
+            err_msg = str(exc) or type(exc).__name__
+            session_log.record_event(
+                "TERM",
+                f"Connect failed ({self._interface} {self._port or '-'} @ {self._bitrate}): {err_msg}",
+            )
+            self.closed.emit(err_msg)
             return
         link.bus = _Tap(link.bus, self._record)
         self._t0 = time.monotonic()
+        session_log.record_event("TERM", f"Connected ({self._interface} {self._port or '-'} @ {self._bitrate})")
         self.opened.emit()
         error = ""
         try:
@@ -173,34 +182,67 @@ class CanSession(QThread):
                 try:
                     self._run_command(link, cmd)
                 except Exception as exc:  # one bad request must not end the session
-                    self._push("error", None, note=str(exc) or type(exc).__name__)
+                    err_msg = str(exc) or type(exc).__name__
+                    session_log.record_event("TERM", f"Command error: {err_msg}")
+                    self._push("error", None, note=err_msg)
         except Exception as exc:  # the bus itself failed (adapter unplugged)
             error = str(exc) or type(exc).__name__
+            session_log.record_event("TERM", f"Bus error: {error}")
         finally:
             link.close()
+            session_log.record_event("TERM", f"Disconnected{f' ({error})' if error else ''}")
         self.closed.emit(error)
+
+    @staticmethod
+    def _term_head_hex(payload: bytes) -> str:
+        """Keep only the service/DID header (<=3 B) in `session.log`; full raw bytes stay in `can_trace.jsonl`."""
+        head = payload[:3].hex(" ").upper()
+        return f"{head} …" if len(payload) > 3 else head
 
     def _run_command(self, link: J533CanLink, cmd: tuple[Any, ...]) -> None:
         if cmd[0] == "frame":
             import can
 
             _, arb_id, data, extended = cmd
+            session_log.record_event(
+                "TERM",
+                f"TX frame {'EXT ' if extended else ''}0x{arb_id:X} [{len(data)}]",
+            )
             link.bus.send(can.Message(arbitration_id=arb_id, data=data, is_extended_id=extended), timeout=1.0)
             return
 
         _, tx_id, rx_id, payload, timeout = cmd
         link.UDS_TX_ID, link.UDS_RX_ID = tx_id, rx_id
+        session_log.record_event(
+            "TERM",
+            f"UDS TX 0x{tx_id:X}->0x{rx_id:X} [{len(payload)}] {self._term_head_hex(payload)}",
+        )
         self._push("uds-req", tx_id, payload)
         retried_fallback = False
         while not self._stop.is_set():
             if getattr(link.bus, "uds_only", False):
-                if (tx_id, rx_id) != (0x710, 0x77A):
-                    raise RuntimeError(tr(
-                        "Этот адаптер D-PDU работает только по UDS ISO-TP на 0x710 / 0x77A",
-                        "This D-PDU adapter works only over UDS ISO-TP on 0x710 / 0x77A",
-                    ))
-                resp = link.bus.request_uds(payload, timeout=timeout, allow_pending=True)
-                self._push("uds-resp", rx_id, resp, describe_uds(resp))
+                if callable(getattr(link.bus, "uds_session", None)):
+                    with link.uds_session() as hw_ok:
+                        if not hw_ok:
+                            reason = getattr(link.bus, "uds_refusal", "") or ""
+                            detail = f": {reason}" if reason else ""
+                            raise RuntimeError(tr(
+                                "ui.can_session.could_not_open_uds_iso_tp_0x",
+                                tx_id=f'{tx_id:X}',
+                                rx_id=f'{rx_id:X}',
+                                detail=detail,
+                            ))
+                        resp = link.bus.request_uds(payload, timeout=timeout, allow_pending=True)
+                elif (tx_id, rx_id) == (0x710, 0x77A):
+                    resp = link.bus.request_uds(payload, timeout=timeout, allow_pending=True)
+                else:
+                    raise RuntimeError(tr("ui.can_session.d_pdu_adapter_works_only_over_uds"))
+                desc = describe_uds(resp)
+                session_log.record_event(
+                    "TERM",
+                    f"UDS RX 0x{rx_id:X} [{len(resp)}] {self._term_head_hex(resp)}{f' ({desc})' if desc else ''}",
+                )
+                self._push("uds-resp", rx_id, resp, desc)
                 return
             link.drain_rx()
             try:
@@ -210,7 +252,11 @@ class CanSession(QThread):
                 if (tx_id, rx_id) == (0x710, 0x77A) and callable(fb) and fb():
                     retried_fallback = True
                     continue
-                raise TimeoutError(tr(f"Нет ответа от 0x{rx_id:X} за {timeout:g} с", f"No reply from 0x{rx_id:X} within {timeout:g} s")) from None
+                raise TimeoutError(tr(
+                    "ui.can_session.no_reply_0x_rx_id_within_timeout",
+                    rx_id=f'{rx_id:X}',
+                    timeout=f'{timeout:g}',
+                )) from None
             deadline = time.monotonic() + timeout
             while not self._stop.is_set():  # a 7F xx 78 chain must not keep a disconnect waiting
                 left = deadline - time.monotonic()
@@ -219,7 +265,11 @@ class CanSession(QThread):
                     if (tx_id, rx_id) == (0x710, 0x77A) and callable(fb) and fb():
                         retried_fallback = True
                         break
-                    raise TimeoutError(tr(f"Нет ответа от 0x{rx_id:X} за {timeout:g} с", f"No reply from 0x{rx_id:X} within {timeout:g} s"))
+                    raise TimeoutError(tr(
+                        "ui.can_session.no_reply_0x_rx_id_within_timeout",
+                        rx_id=f'{rx_id:X}',
+                        timeout=f'{timeout:g}',
+                    ))
                 try:
                     resp = link.receive_uds(timeout=left)
                 except TimeoutError:
@@ -227,5 +277,10 @@ class CanSession(QThread):
                 if len(resp) >= 3 and resp[0] == 0x7F and resp[2] == 0x78:
                     deadline = time.monotonic() + P2_STAR_WAIT  # a 7F xx 78 extends the wait by P2*
                     continue
-                self._push("uds-resp", rx_id, resp, describe_uds(resp))
+                desc = describe_uds(resp)
+                session_log.record_event(
+                    "TERM",
+                    f"UDS RX 0x{rx_id:X} [{len(resp)}] {self._term_head_hex(resp)}{f' ({desc})' if desc else ''}",
+                )
+                self._push("uds-resp", rx_id, resp, desc)
                 return

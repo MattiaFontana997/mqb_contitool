@@ -28,7 +28,8 @@ It is built for legitimate independent automotive diagnostics, ECU bench repair/
     turns dump analysis into the state lines it shows) and the CAN terminal (`terminal.py`, backed by
     `can_session.py`: one thread owns the bus and records every frame, the GUI polls); `dialogs/` has one dialog
     per task; `widgets/execution_panel.py` is the log (short summary / detailed) plus the status-bar progress;
-    plus `app.py`, `main_window.py`, `worker.py`, `theme.py`.
+    plus `app.py`, `main_window.py`, `worker.py`, `theme.py`. `preferences.py` reads saved settings (a damaged value
+    reads as its default) and applies the working folder chosen in `dialogs/settings.py` through `storage.py`.
 - `scripts/build_release.py` — Cross-platform `PyInstaller` release packager (`.exe`, `.app`/`.dmg`, Linux archive).
 - `docs/` — Detailed hardware & ECU protocol reference for human engineers (**DO NOT READ `docs/` UNLESS SPECIFICALLY ASKED TO!**).
 - `tests/` — Deterministic `pytest` suite covering checksums, image roundtrips, ISO-TP transport, headless Qt 6 GUI smoke tests, and repository hygiene.
@@ -50,4 +51,4 @@ QT_QPA_PLATFORM=offscreen ./.venv/bin/pytest -v
 
 1. **Preserve Hardware-Verified Protocols & Checksums**: Never alter verified `CRC-16` / `CRC-32` polynomials, cryptographic primitives, binary offsets, or CAN / ISO-TP frame sequences in `src/contitool/core/` and `src/contitool/can/`.
 2. **Real-Time User Feedback**: Every long-running operation must accept an `OperationReporter` and run on a background worker in the GUI so the main Qt event loop never blocks.
-3. **Bilingual Parity**: All user-facing GUI and CLI strings must provide both Russian and English translations via `tr(ru, en)`.
+3. **Translation parity**. Keep Russian and English complete for every user-facing GUI and CLI message. Use `tr("stable.message_key")` and update all bundled catalogs in `src/contitool/locales/`. See [the translation guide](TRANSLATING.en.md).

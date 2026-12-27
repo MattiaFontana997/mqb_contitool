@@ -6,6 +6,7 @@ import ctypes as C
 from pathlib import Path
 import threading
 import time
+from collections import defaultdict
 
 import can
 import pytest
@@ -63,7 +64,7 @@ class FakePduApi:
         self.extra_rx: list[tuple[int, bytes, bytes]] = []  # (id, data, flags) injected by a test
         self.destructed = False
         self.next_cop = 1
-        self.tx_open: list[int] = []  # send primitives the "VCI" has not finished yet
+        self.tx_open: dict[int, list[int]] = defaultdict(list)  # pending send primitives per logical link
         self.max_open = 0
         self.fail_next_send = False
         self.fail_connects = 0  # PDUConnect calls that answer PDU_ERR_COMM_PC_TO_VCI_FAILED
@@ -181,9 +182,13 @@ class FakePduApi:
         if hcll in self.nonraw_links:  # fixed-id link: the payload travels alone, the ids come from its URID table
             hcop._obj.value = self.next_cop
             self.next_cop += 1
+            if cop == COPT_STOPCOMM:
+                # The fixed-ID fake must complete STOPCOMM on its own link,
+                # just as the raw and ISO-TP fakes already do.
+                self._queue_status(hcll, hcop._obj.value, dpdu.COPST_DONE[0])
             if cop != COPT_SENDRECV or not size:
                 return 0  # STARTCOMM/STOPCOMM and the receive-only primitive
-            self.tx_open.append(hcop._obj.value)
+            self.tx_open[hcll].append(hcop._obj.value)
             if self.nonraw_silent:
                 return 0
             ids = self.nonraw_links[hcll]
@@ -203,13 +208,13 @@ class FakePduApi:
             self.calls.append(("stopcomm" if cop == COPT_STOPCOMM else "startcomm", hcll))
             if cop == COPT_STOPCOMM:
                 hcop._obj.value = self.next_cop
-                self.tx_open.append(self.next_cop)
+                self.tx_open[hcll].append(self.next_cop)
                 self.next_cop += 1
                 return 0
         else:
             hcop._obj.value = self.next_cop
-            self.tx_open.append(self.next_cop)
-            self.max_open = max(self.max_open, len(self.tx_open))
+            self.tx_open[hcll].append(self.next_cop)
+            self.max_open = max(self.max_open, len(self.tx_open[hcll]))
             self.next_cop += 1
             raw = bytes(data[:size])
             self._result(raw, b"\x00\x00\x00\x01")  # echo of our own frame
@@ -219,6 +224,11 @@ class FakePduApi:
             return 0
         hcop._obj.value = 0
         return 0
+
+    def _queue_status(self, link: int, operation: int, status: int) -> None:
+        st = C.c_uint32(status)
+        self.keep.append(st)
+        self.events.setdefault(link, []).append(EventItem(IT_STATUS, operation, None, 0, C.cast(C.pointer(st), C.c_void_p)))
 
     def _result(self, raw: bytes, flags: bytes, link: int | None = None) -> None:
         with self._lock:
@@ -233,16 +243,14 @@ class FakePduApi:
             return self._get_event(*args)
 
     def _get_event(self, _hmod, hcll, out) -> int:
-        if hcll != self.monitor and self.tx_open and not self.events[hcll]:
+        if hcll != self.monitor and self.tx_open[hcll] and not self.events[hcll]:
             # the VCI finishes one send primitive per poll (it really takes ~3.5 ms each)
-            cop = self.tx_open.pop(0)
+            cop = self.tx_open[hcll].pop(0)
             if self.fail_next_send:
                 self.fail_next_send = False
                 self.events[hcll].append(EventItem(IT_ERROR, cop, None, 0, None))
             else:
-                st = C.c_uint32(0x8012)  # COPST_FINISHED
-                self.keep.append(st)
-                self.events[hcll].append(EventItem(IT_STATUS, cop, None, 0, C.cast(C.pointer(st), C.c_void_p)))
+                self._queue_status(hcll, cop, dpdu.COPST_DONE[0])
         for cid, data, flags in self.extra_rx:
             self._result(cid.to_bytes(4, "big") + data, flags)
         self.extra_rx.clear()
@@ -254,9 +262,9 @@ class FakePduApi:
     def PDUCancelComPrimitive(self, _hmod, hcll, hcop) -> int:  # noqa: N802
         self.calls.append(("cancel", hcll, hcop))
         with self._lock:  # as the driver does: the cancelled primitive reports PDU_COPST_CANCELLED on its link
-            st = C.c_uint32(0x8013)
-            self.keep.append(st)
-            self.events.setdefault(hcll, []).append(EventItem(IT_STATUS, hcop, None, 0, C.cast(C.pointer(st), C.c_void_p)))
+            if hcop in self.tx_open[hcll]:
+                self.tx_open[hcll].remove(hcop)
+            self._queue_status(hcll, hcop, dpdu.COPST_DONE[1])
         return 0
 
     def PDUDisconnect(self, _hmod, hcll) -> int:  # noqa: N802
@@ -296,6 +304,50 @@ def test_monitor_frames_keep_their_29_bit_flag_and_own_echoes_are_dropped() -> N
     msg = bus.recv(0.1)
     assert (msg.arbitration_id, msg.is_extended_id, bytes(msg.data)) == (0x17F00010, True, bytes.fromhex("2010000000000080"))
     assert bus.recv(0.01) is None
+    bus.shutdown()
+
+
+def test_only_a_rawmode_vci_that_hears_every_id_can_carry_the_j533_bridge() -> None:
+    from contitool.can.bridge import bridge_bus_ok
+
+    bus = DPduBus(dll=FakePduApi())
+    assert bridge_bus_ok("dpdu", bus)
+    bus._raw_needs_prime = True  # its monitor now passes only the priming link's response id
+    assert not bridge_bus_ok("dpdu", bus)
+    bus.shutdown()
+    api = FakePduApi()
+    api.rawmode_ok = False
+    bus = DPduBus(dll=api)
+    assert bus.nonraw and not bridge_bus_ok("dpdu", bus)
+    bus.shutdown()
+    assert bridge_bus_ok("slcan") and not bridge_bus_ok("dpdu") and not bridge_bus_ok("j2534")
+
+
+def test_a_vnci_found_to_need_can1_primed_in_the_loader_does_not_start_the_bridge(monkeypatch) -> None:
+    from contitool.can import workflows
+    from contitool.can.bridge import j533_can_bridge
+
+    set_lang("en")
+    api = FakePduApi()
+    sent: list[can.Message] = []
+    gw_send = api.gw.send
+    api.gw.send = lambda msg, timeout=None: (sent.append(msg), gw_send(msg, timeout))  # type: ignore[method-assign]
+    bus = DPduBus(dll=api)
+    monkeypatch.setattr(dpdu, "open_session", lambda *a, **k: bus)
+    monkeypatch.setattr(dpdu, "release_session", lambda *a, **k: None)
+    resets: list[object] = []
+
+    def enter_loader(link, **kw):
+        bus._raw_needs_prime = True  # entering the loader showed CAN1 must be started by an ISO-TP link
+        return {"loader_ready": True}
+
+    monkeypatch.setattr(workflows, "enter_ram_loader", enter_loader)
+    monkeypatch.setattr(workflows, "_reset_to_application", lambda link, **kw: resets.append(link))
+    bridge = j533_can_bridge("VAS6154", interface="dpdu")
+    with pytest.raises(RuntimeError, match="arbitrary raw CAN"):
+        bridge.start()
+    assert not bridge.active and len(resets) == 1  # the gateway sat in the RAM loader: sent back to its application
+    assert not [m for m in sent if m.arbitration_id == 0x6F0]  # no applet byte went out
     bus.shutdown()
 
 
@@ -461,6 +513,7 @@ def test_a_module_without_the_raw_can_resource_says_so() -> None:
 
 def test_one_link_serves_every_operation_and_only_one_at_a_time(monkeypatch) -> None:
     """Reopening asks for the module list again, so the link is opened once and handed back, not closed."""
+    set_lang("en")
     api = FakePduApi()
     monkeypatch.setattr(dpdu, "DPduBus", lambda channel, bitrate: DPduBus(channel, bitrate, dll=api))
     first = dpdu.open_session("VW_D_PDU_API_OE")
@@ -528,7 +581,9 @@ def test_the_monitor_link_stays_drained_while_no_operation_runs(monkeypatch) -> 
     assert len(bus._pending) == 3 and not api.events[api.monitor]  # taken with nobody polling
 
     assert dpdu.open_session("") is bus and not bus._pending  # and the next operation starts on a clean queue
+    dpdu.release_session(bus)
     dpdu.close_session()
+    assert api.destructed
 
 
 def test_a_module_failing_in_an_unexpected_way_does_not_hide_the_vci_behind_it() -> None:
@@ -639,8 +694,11 @@ def test_a_link_that_saw_a_vci_error_is_not_handed_out_again(monkeypatch) -> Non
     bus = dpdu.open_session("")
     bus.spent = True  # set wherever the VCI drops a link or refuses a frame
     dpdu.release_session(bus)
-    assert dpdu.open_session("") is not bus
+    fresh = dpdu.open_session("")
+    assert fresh is not bus
+    dpdu.release_session(fresh)
     dpdu.close_session()
+    assert fresh._rx_thread is None
 
 
 class UdsCapablePduApi(FakePduApi):
@@ -1458,6 +1516,13 @@ class UnstartedCan1PduApi(UdsCapablePduApi):
         self.filtered = 0
         self.loader_running = False  # in the RAM-Loader: the sync on 0x6F0 is answered on 0x6F1, 0x710 is ignored
 
+    def PDUSetUniqueRespIdTable(self, hmod, hcll, table) -> int:  # noqa: N802
+        if hcll in self.uds_links:
+            t = table._obj if hasattr(table, "_obj") else table.contents
+            if t.NumEntries > 1:
+                return 0x50  # single-URID-only VCI refuses multi-entry tables
+        return super().PDUSetUniqueRespIdTable(hmod, hcll, table)
+
     def PDUCreateComLogicalLink(self, hmod, rsc, resource, tag, phcll, flag) -> int:  # noqa: N802
         rc = super().PDUCreateComLogicalLink(hmod, rsc, resource, tag, phcll, flag)
         if rc == 0 and rsc is None and resource == RAWCAN_OBD6_14:
@@ -1473,7 +1538,7 @@ class UnstartedCan1PduApi(UdsCapablePduApi):
             raw = bytes(data[:size])
             if self.can1_started or not self.needs_start:
                 hcop._obj.value = self.next_cop
-                self.tx_open.append(self.next_cop)
+                self.tx_open[hcll].append(self.next_cop)
                 self.next_cop += 1
                 self._result(raw, b"\x00\x00\x00\x01")
                 if raw[:4] == (0x6F0).to_bytes(4, "big") and raw[4:] == LOADER_SYNC:
@@ -1487,7 +1552,7 @@ class UnstartedCan1PduApi(UdsCapablePduApi):
             return 0
         if raw_tx and self.needs_start and not self.can1_started:
             hcop._obj.value = self.next_cop
-            self.tx_open.append(self.next_cop)
+            self.tx_open[hcll].append(self.next_cop)
             self.next_cop += 1
             self._result(bytes(data[:size]), b"\x00\x00\x00\x01")  # echoed, never on the bus
             self.lost_frames += 1
@@ -1559,6 +1624,7 @@ def test_a_vci_whose_rawmode_already_reaches_the_bus_is_never_primed() -> None:
 
 def test_a_vci_proven_to_need_priming_starts_primed_on_every_later_link_of_the_process(monkeypatch) -> None:
     """A rebuilt link must not depend on the ECU confirming it again: it may be sitting in the RAM-Loader by then."""
+    set_lang("en")
     monkeypatch.setattr(dpdu, "NONRAW_VERIFY_WAIT", 0.5)
     first = DPduBus(dll=UnstartedCan1PduApi())
     can_identify("", bus=first)
@@ -1987,8 +2053,8 @@ def test_slow_rawmode_vci_raises_tx_window_and_drops_back_on_queue_full(monkeypa
                 self.queue_full_once = False
                 return dpdu.ERR_TX_QUEUE_FULL
             rc = super()._start_cop(hmod, hcll, cop, size, data, ctrl, tag, hcop)
-            if rc == 0 and hcll != self.monitor and cop == COPT_SENDRECV and self.tx_open:
-                self.pending_due.append((self.tx_open.pop(), clock[0] + self.delay))
+            if rc == 0 and hcll != self.monitor and cop == COPT_SENDRECV and self.tx_open[hcll]:
+                self.pending_due.append((self.tx_open[hcll].pop(), clock[0] + self.delay))
                 self.max_open = max(self.max_open, len(self.pending_due))
             return rc
 
@@ -2085,3 +2151,479 @@ def test_transient_hw_isotp_0x105_on_transfer_data_retries_without_dropping_hw_u
     assert not any("software path" in w for w in warnings)
     assert bytes(api.flashed_app) == app_image
     bus.shutdown()
+
+
+def test_primed_vnci_switches_filter_for_slave_uds_pairs_during_bus_scan(monkeypatch) -> None:
+    """H4: PRIME_PAIRS includes slave diagnostic pairs (0x714/0x77E, 0x70E/0x778, 0x757/0x7C1) so a primed VNCI
+    re-primes CAN1's RX filter per slave instead of silently dropping slave UDS answers during can_scan_bus."""
+    from contitool.can.ecus import can_scan_bus
+    from test_gateway_bridge_and_bus_scan import FakeMultiEcuBus
+
+    set_lang("en")
+    monkeypatch.setattr(dpdu, "NONRAW_VERIFY_WAIT", 0.5)
+    assert dpdu.PRIME_PAIRS[0x714] == (0x714, 0x77E)
+    assert dpdu.PRIME_PAIRS[0x70E] == (0x70E, 0x778)
+    assert dpdu.PRIME_PAIRS[0x757] == (0x757, 0x7C1)
+
+    class MultiSlavePrimedApi(UnstartedCan1PduApi):
+        def __init__(self) -> None:
+            super().__init__()
+            self.gw = FakeMultiEcuBus(has_j533=True, has_fpke=True, has_bcm=True)
+            self.seen_filters: list[int] = []
+
+        def _start_cop(self, hmod, hcll, cop, size, data, ctrl, tag, hcop) -> int:
+            rc = super()._start_cop(hmod, hcll, cop, size, data, ctrl, tag, hcop)
+            if hcll in self.uds_links and cop == COPT_STARTCOMM and self.rx_filter is not None:
+                self.seen_filters.append(self.rx_filter)
+            return rc
+
+    api = MultiSlavePrimedApi()
+    # FakeMultiEcuBus needs to answer 3E 00 for _raw_answers_after_prime
+    orig_send = api.gw.send
+
+    def send_with_3e(msg: can.Message, timeout: float | None = None) -> None:
+        if msg.arbitration_id == 0x710 and bytes(msg.data[:3]) == b"\x02\x3e\x00":
+            api.gw._enqueue_isotp(0x77A, b"\x7e\x00")
+            return
+        orig_send(msg, timeout=timeout)
+
+    api.gw.send = send_with_3e  # type: ignore[method-assign]
+    bus = DPduBus(dll=api)
+    try:
+        scan = can_scan_bus("VAS6154", interface="dpdu", targets=("j533", "fpke", "bcm"), bus=bus)
+        assert bus._raw_needs_prime is True
+        assert scan.gateway_bridge_capable is False
+        assert [e.kind for e in scan.ecus] == ["j533", "fpke", "bcm"]
+        assert 0x77A in api.seen_filters and 0x77E in api.seen_filters and 0x778 in api.seen_filters
+        assert not bus.spent
+    finally:
+        bus.shutdown()
+
+
+def test_uds_only_and_nonraw_dpdu_scan_slaves_via_uds_session_and_restore_primary_link(monkeypatch) -> None:
+    """H4: When a D-PDU adapter runs in uds_only or nonraw mode, can_scan_bus opens temporary ISO_15765 uds_session
+    links for slave ECUs and cleanly restores the primary 0x710/0x77A link afterwards."""
+    from contitool.can.ecus import can_scan_bus
+
+    set_lang("en")
+    monkeypatch.setattr(dpdu, "NONRAW_VERIFY_WAIT", 0.3)
+
+    slave_idents = {
+        0x710: {0xF187: b"3Q0907530AR", 0xF189: b"5388", 0xF197: b"GW MQB High", 0xF19E: b"EV_GatewConti"},
+        0x70E: {0xF187: b"5Q0937084CG", 0xF189: b"0253", 0xF197: b"BCM MQBAB H", 0xF19E: b"EV_BCMMQB"},
+    }
+
+    class MultiSlaveUdsOnlyApi(UdsCapablePduApi):
+        def __init__(self, *, nonraw_ok: bool) -> None:
+            super().__init__()
+            self.nonraw_ok = nonraw_ok
+
+        def _result(self, raw: bytes, flags: bytes, link: int | None = None) -> None:
+            if link is None and not (len(flags) >= 4 and flags[3] & 0x01):
+                return  # RawMode monitor is deaf
+            super()._result(raw, flags, link=link)
+
+        def _start_cop(self, hmod, hcll, cop, size, data, ctrl, tag, hcop) -> int:
+            if hcll in self.uds_links and cop == COPT_SENDRECV and size:
+                tx_id = self.uds_urid.get(hcll, {}).get(0x1A, 0)
+                req = bytes(data[:size])
+                if tx_id not in slave_idents:
+                    # Unconnected slave (e.g. 0x714): time out on 3E 00
+                    cid = self.next_cop
+                    self.next_cop += 1
+                    hcop._obj.value = cid
+                    err = dpdu.ErrorData(dpdu.ERR_EVT_RX_TIMEOUT, 0)
+                    ev = EventItem(IT_ERROR, cid, None, 0, C.cast(C.pointer(err), C.c_void_p))
+                    self.keep += [err, ev]
+                    self.events[hcll].append(ev)
+                    self._queue_uds_done(hcll, cid)
+                    return 0
+                cid = self.next_cop
+                self.next_cop += 1
+                hcop._obj.value = cid
+                if req == b"\x3e\x00":
+                    ans = b"\x7e\x00"
+                elif req == b"\x10\x03":
+                    ans = b"\x50\x03\x00\x32\x01\xf4"
+                elif req[0] == 0x22 and len(req) == 3:
+                    did = int.from_bytes(req[1:3], "big")
+                    dmap = slave_idents[tx_id]
+                    ans = (b"\x62" + req[1:3] + dmap[did]) if did in dmap else b"\x7f\x22\x31"
+                else:
+                    ans = bytes([0x7F, req[0], 0x11])
+                self._queue_uds_result(hcll, cid, ans)
+                self._queue_uds_done(hcll, cid)
+                return 0
+            return super()._start_cop(hmod, hcll, cop, size, data, ctrl, tag, hcop)
+
+    # 1. uds_only mode: discovers J533 + BCM (0x70E), skips absent FPK_E (0x714), restores 0x710/0x77A
+    api_uds = MultiSlaveUdsOnlyApi(nonraw_ok=False)
+    bus_uds = DPduBus(dll=api_uds)
+    try:
+        scan_uds = can_scan_bus("VAS6154", interface="dpdu", targets=("j533", "fpke", "bcm"), bus=bus_uds)
+        assert bus_uds.uds_only is True
+        assert [e.kind for e in scan_uds.ecus] == ["j533", "bcm"]
+        assert scan_uds.find("bcm").part_number == "5Q0937084CG"
+        assert bus_uds._uds_ids == (0x710, 0x77A) and bus_uds._uds_link != 0 and not bus_uds.spent
+        assert scan_uds.gateway_bridge_capable is False
+    finally:
+        bus_uds.shutdown()
+
+    # 2. nonraw mode: discovers J533 + BCM (0x70E) via uds_session and restores nonraw links afterwards
+    api_nr = MultiSlaveUdsOnlyApi(nonraw_ok=True)
+    bus_nr = DPduBus(dll=api_nr)
+    try:
+        scan_nr = can_scan_bus("VAS6154", interface="dpdu", targets=("j533", "bcm"), bus=bus_nr)
+        assert bool(bus_nr.nonraw) is True and not bus_nr.uds_only
+        assert [e.kind for e in scan_nr.ecus] == ["j533", "bcm"]
+        assert scan_nr.find("bcm").part_number == "5Q0937084CG"
+        assert sorted(bus_nr.nonraw) == [0x6F0, 0x710] and not bus_nr.spent
+    finally:
+        bus_nr.shutdown()
+
+
+def test_j533_bridge_checks_dpdu_priming_before_entering_ram_loader(monkeypatch) -> None:
+    """M5a: A fresh D-PDU RawMode session on a VNCI needing CAN1 priming must fail fast BEFORE entering 10 02 /
+    RAM-Loader, without disturbing the gateway."""
+    from contitool.can import workflows
+    from contitool.can.bridge import j533_can_bridge
+
+    set_lang("en")
+    monkeypatch.setattr(dpdu, "NONRAW_VERIFY_WAIT", 0.3)
+    api = UnstartedCan1PduApi()
+    bus = DPduBus(dll=api)
+    monkeypatch.setattr(dpdu, "open_session", lambda *a, **k: bus)
+    monkeypatch.setattr(dpdu, "release_session", lambda *a, **k: None)
+
+    loader_called: list[bool] = []
+    resets: list[bool] = []
+    monkeypatch.setattr(workflows, "enter_ram_loader", lambda *_a, **_k: loader_called.append(True) or {"loader_ready": True})
+    monkeypatch.setattr(workflows, "_reset_to_application", lambda *_a, **_k: resets.append(True))
+
+    bridge = j533_can_bridge("VAS6154", interface="dpdu")
+    try:
+        with pytest.raises(RuntimeError, match="arbitrary raw CAN"):
+            bridge.start()
+        assert bus._raw_needs_prime is True
+        assert loader_called == []  # refused before 10 02 / RAM-Loader was ever attempted
+        assert resets == []  # gateway was never disturbed
+        assert bridge.active is False
+    finally:
+        bus.shutdown()
+
+
+class MultiUridCan1PduApi(UnstartedCan1PduApi):
+    """Simulates a VAS6154A whose ISO_15765 priming link programs a multi-entry RX allowlist (verified on 27.2)."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.rx_allowlist: set[int] = set()
+        self.uds_urids_multi: dict[int, list[dict[int, int]]] = {}
+
+    def PDUSetUniqueRespIdTable(self, hmod, hcll, table) -> int:  # noqa: N802
+        if hcll not in self.uds_links:
+            return super().PDUSetUniqueRespIdTable(hmod, hcll, table)
+        t = table._obj if hasattr(table, "_obj") else table.contents
+        entries: list[dict[int, int]] = []
+        for idx in range(t.NumEntries):
+            e = t.pUniqueData[idx]
+            entries.append({
+                e.pParams[i].ComParamId: C.cast(e.pParams[i].pComParamData, C.POINTER(C.c_uint32)).contents.value
+                for i in range(e.NumParamItems)
+            })
+        self.uds_urids_multi[hcll] = entries
+        self.uds_urid[hcll] = entries[0]
+        return 0
+
+    def _start_cop(self, hmod, hcll, cop, size, data, ctrl, tag, hcop) -> int:
+        if hcll in self.uds_links and cop == COPT_STARTCOMM and self.raw_links:
+            entries = self.uds_urids_multi.get(hcll, [])
+            if entries:
+                self.can1_started = True
+                self.primes += 1
+                self.rx_allowlist = {e[0x1D] for e in entries if 0x1D in e}
+                self.rx_filter = None
+                return super(UnstartedCan1PduApi, self)._start_cop(hmod, hcll, cop, size, data, ctrl, tag, hcop)
+        return super()._start_cop(hmod, hcll, cop, size, data, ctrl, tag, hcop)
+
+    def _result(self, raw: bytes, flags: bytes, link: int | None = None) -> None:
+        received = len(flags) >= 4 and not flags[3] & 0x01 and link is None and len(raw) >= 4
+        if received and self.rx_allowlist and self.raw_links:
+            if int.from_bytes(raw[:4], "big") not in self.rx_allowlist:
+                self.filtered += 1
+                return
+            super(UnstartedCan1PduApi, self)._result(raw, flags, link)
+            return
+        super()._result(raw, flags, link)
+
+    def PDUDestroyComLogicalLink(self, _hmod, hcll, *_a) -> int:  # noqa: N802
+        self.raw_links.discard(hcll)
+        if not self.raw_links:
+            self.can1_started = False
+            self.rx_allowlist = set()
+            self.rx_filter = None
+        return 0
+
+
+def test_multi_urid_primed_vci_allows_all_configured_ids_without_repriming(monkeypatch) -> None:
+    """Verified on VAS6154A (VW_PDUAPI_27.2): a multi-entry URID prime programs an RX allowlist covering
+    gateway (0x77A), loader/stream (0x6F1), and slave UDS ids simultaneously with no re-priming."""
+    from contitool.can.bridge import bridge_bus_ok
+
+    monkeypatch.setattr(dpdu, "NONRAW_VERIFY_WAIT", 0.5)
+    api = MultiUridCan1PduApi()
+    bus = DPduBus(dll=api)
+    try:
+        can_identify("", bus=bus)
+        assert bus._raw_needs_prime is True
+        assert api.primes == 1
+        assert {0x77A, 0x6F1, 0x77E, 0x778, 0x7C1, 0x79B, 0x01A}.issubset(bus._prime_allowlist)
+        assert bus._prime_allowlist == api.rx_allowlist
+        assert bus.every_id_raw is False
+        assert bridge_bus_ok("dpdu", bus) is True
+
+        fpke_filter = ((0x77E, False), (0x6F1, False), (0x1BFCA2EE, True), (0x17FA0E14, True))
+        assert bridge_bus_ok("dpdu", bus, fpke_filter) is False
+
+        api.loader_running = True
+        bus.send(can.Message(arbitration_id=0x6F0, is_extended_id=False, data=LOADER_SYNC))
+        msg = bus.recv(1.0)
+        assert msg is not None and (msg.arbitration_id, bytes(msg.data)) == (0x6F1, b"\x84\x00")
+        assert api.primes == 1
+
+        assert bus.prime_allowlist(fpke_filter) is True
+        assert api.primes == 2
+        assert bridge_bus_ok("dpdu", bus, fpke_filter) is True
+        assert {0x1BFCA2EE, 0x17FA0E14}.issubset(api.rx_allowlist)
+        last_entries = list(api.uds_urids_multi.values())[-1]
+        fmts = {e[0x1D]: e.get(0x1C) for e in last_entries}
+        assert fmts[0x77A] == 5 and fmts[0x6F1] == 5 and fmts[0x77E] == 5
+        assert fmts[0x1BFCA2EE] == dpdu.PRIME_EXT29_FORMAT
+        assert fmts[0x17FA0E14] == dpdu.PRIME_EXT29_FORMAT
+
+        bus._pause_raw()
+        assert bus._prime_allowlist == frozenset()
+        bus._resume_raw()
+        assert {0x77A, 0x6F1, 0x77E}.issubset(bus._prime_allowlist)
+    finally:
+        bus.shutdown()
+
+
+def test_j533_bridge_upgrades_multi_urid_allowlist_for_target_rx_filter(monkeypatch) -> None:
+    """When J533CanBridge starts on a multi-URID primed DPduBus with 29-bit target_rx_filter ids, it upgrades
+    the allowlist to cover those ids before entering the loader."""
+    from contitool.can import workflows
+    from contitool.can.bridge import j533_can_bridge
+
+    monkeypatch.setattr(dpdu, "NONRAW_VERIFY_WAIT", 0.3)
+    api = MultiUridCan1PduApi()
+    bus = DPduBus(dll=api)
+    monkeypatch.setattr(dpdu, "open_session", lambda *a, **k: bus)
+    monkeypatch.setattr(dpdu, "release_session", lambda *a, **k: None)
+    seen_before_loader: list[frozenset[int]] = []
+
+    def _enter_loader(_link, **_kw):
+        seen_before_loader.append(bus._prime_allowlist)
+        raise RuntimeError("stop-after-check")
+
+    monkeypatch.setattr(workflows, "enter_ram_loader", _enter_loader)
+    monkeypatch.setattr(workflows, "_reset_to_application", lambda *_a, **_k: None)
+
+    fpke_filter = ((0x77E, False), (0x6F1, False), (0x1BFCA2EE, True), (0x17FA0E14, True))
+    bridge = j533_can_bridge("VAS6154", interface="dpdu", target_rx_filter=fpke_filter)
+    try:
+        with pytest.raises(RuntimeError, match="stop-after-check"):
+            bridge.start()
+        assert seen_before_loader
+        assert {0x77A, 0x6F1, 0x77E, 0x1BFCA2EE, 0x17FA0E14}.issubset(seen_before_loader[0])
+    finally:
+        bus.shutdown()
+
+
+def test_primed_allowlist_re_primes_after_tx_recycle_and_long_idle(monkeypatch) -> None:
+    """After 5,000+ TX frames maybe_recycle_tx() drops and recreates h_tx, which can wipe CAN1's prime on
+    VAS6154A (VW_PDUAPI_27.2). Both maybe_recycle_tx() and claim() after >=30s idle must re-prime and preserve
+    the full allowlist (including 29-bit ids)."""
+    monkeypatch.setattr(dpdu, "NONRAW_VERIFY_WAIT", 0.3)
+    api = MultiUridCan1PduApi()
+    bus = DPduBus(dll=api)
+    try:
+        can_identify("", bus=bus)
+        fpke_filter = ((0x77E, False), (0x6F1, False), (0x1BFCA2EE, True), (0x17FA0E14, True))
+        assert bus.prime_allowlist(fpke_filter) is True
+        primes_before = api.primes
+
+        bus._tx_cop_count = dpdu.RAW_TX_IDLE_RECYCLE_THRESHOLD
+        bus.maybe_recycle_tx(dpdu.RAW_TX_IDLE_RECYCLE_THRESHOLD)
+        assert api.primes == primes_before + 1
+        assert {0x77A, 0x6F1, 0x77E, 0x1BFCA2EE, 0x17FA0E14}.issubset(bus._prime_allowlist)
+
+        bus.claimed = False
+        bus._idle_since = time.monotonic() - 45.0
+        bus.claim()
+        assert api.primes == primes_before + 2
+        assert {0x77A, 0x6F1, 0x77E, 0x1BFCA2EE, 0x17FA0E14}.issubset(bus._prime_allowlist)
+    finally:
+        bus.shutdown()
+
+
+def test_claim_and_recycle_reprime_guards_and_failure_handling(monkeypatch) -> None:
+    """claim() must skip re-priming on nonraw / uds_only links even if _raw_needs_prime was cached,
+    and re-prime failures on RawMode must mark the bus spent (and release claim in claim())."""
+    monkeypatch.setattr(dpdu, "NONRAW_VERIFY_WAIT", 0.3)
+    api = MultiUridCan1PduApi()
+    bus = DPduBus(dll=api)
+    try:
+        can_identify("", bus=bus)
+        assert bus._raw_needs_prime is True
+        primes_before = api.primes
+
+        bus.uds_only = True
+        bus.claimed = False
+        bus._idle_since = time.monotonic() - 45.0
+        bus.claim()
+        assert api.primes == primes_before
+        bus.uds_only = False
+
+        bus.nonraw = {0x710: 1}
+        bus.claimed = False
+        bus._idle_since = time.monotonic() - 45.0
+        bus.claim()
+        assert api.primes == primes_before
+        bus.nonraw.clear()
+
+        monkeypatch.setattr(bus, "prime_allowlist", lambda *_a, **_k: False)
+        bus.claimed = False
+        bus._idle_since = time.monotonic() - 45.0
+        with pytest.raises(can.CanOperationError):
+            bus.claim()
+        assert bus.spent is True
+        assert bus.claimed is False
+
+        bus.spent = False
+        bus._tx_cop_count = dpdu.RAW_TX_IDLE_RECYCLE_THRESHOLD
+        bus.maybe_recycle_tx(dpdu.RAW_TX_IDLE_RECYCLE_THRESHOLD)
+        assert bus.spent is True
+    finally:
+        bus.shutdown()
+
+
+def test_set_uds_urids_rejects_missing_required_comparams_and_empty_entries(monkeypatch) -> None:
+    """_set_uds_urids() must fail cleanly when entries are empty or a required ComParam id is missing."""
+    api = MultiUridCan1PduApi()
+    bus = DPduBus(dll=api)
+    try:
+        api.uds_links.add(99)
+        entries = ((0x710, 0x77A, 5), (0x714, 0x77E, 5))
+        assert bus._set_uds_urids(99, ()) is False
+
+        assert bus._set_uds_urids(99, entries) is True
+        assert 99 in api.uds_urids_multi
+
+        orig_object_id = bus._object_id
+
+        def _missing_resp_id(kind, name):
+            if kind == dpdu.OBJT_COMPARAM and name == "CP_CanRespUSDTId":
+                return None
+            return orig_object_id(kind, name)
+
+        monkeypatch.setattr(bus, "_object_id", _missing_resp_id)
+        api.uds_urids_multi.clear()
+        assert bus._set_uds_urids(99, entries) is False
+        assert 99 not in api.uds_urids_multi
+    finally:
+        bus.shutdown()
+
+
+def test_raw_answers_after_prime_restarts_rx_thread_once(monkeypatch) -> None:
+    """When a single-URID VCI refuses multi-URID, _raw_answers_after_prime() stops RX once and restarts it."""
+    monkeypatch.setattr(dpdu, "NONRAW_VERIFY_WAIT", 0.3)
+    api = UnstartedCan1PduApi()
+    bus = DPduBus(dll=api)
+    try:
+        stop_calls: list[int] = []
+        orig_stop = bus._stop_receiver
+
+        def _counted_stop() -> bool:
+            stop_calls.append(1)
+            return orig_stop()
+
+        monkeypatch.setattr(bus, "_stop_receiver", _counted_stop)
+        bus._stop_receiver()
+        assert bus._rx_thread is None
+        stop_calls.clear()
+
+        assert bus._raw_answers_after_prime() is True
+        assert len(stop_calls) == 1
+        assert bus._rx_thread is not None and bus._rx_thread.is_alive()
+    finally:
+        bus.shutdown()
+
+
+def test_fpke_cold_dpdu_session_probes_gateway_not_cluster(monkeypatch) -> None:
+    """On a fresh D-PDU session with an awake gateway (0x710) and silent cluster (0x714), _managed_fpke_session()
+    must verify RawMode against 0x710 so healthy RawMode VCIs are never falsely primed."""
+    from contitool.can import fpke, transport
+
+    sent_ids: list[int] = []
+
+    class _HealthyRawBus:
+        _raw_rx_verified = False
+        fallback_calls = 0
+
+        def fallback_from_silent_raw(self) -> bool:
+            self.fallback_calls += 1
+            return False
+
+    fake_bus = _HealthyRawBus()
+
+    class _FakeFpkeLink:
+        def __init__(self, *_a, **_k) -> None:
+            self.bus = fake_bus
+            self.is_closed = False
+
+        def request_uds(self, *_a, **_k) -> bytes:
+            sent_ids.append(0x714)
+            raise TimeoutError("cluster silent")
+
+        def close(self) -> None:
+            self.is_closed = True
+
+    class _FakeGwLink:
+        UDS_TX_ID = 0x710
+        UDS_RX_ID = 0x77A
+
+        def __init__(self, *_a, **kw) -> None:
+            assert kw.get("bus") is fake_bus
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_a) -> None:
+            return None
+
+        def request_uds(self, req: bytes, expected_sid: int | None = None, **_k) -> bytes:
+            sent_ids.append(0x710)
+            assert req == b"\x10\x03" and expected_sid == 0x50
+            fake_bus._raw_rx_verified = True
+            return b"\x50\x03"
+
+    monkeypatch.setattr(fpke, "close_active_fpke_link", lambda: None)
+    monkeypatch.setattr(fpke, "FpkeCanLink", _FakeFpkeLink)
+    monkeypatch.setattr(fpke, "fpke_check_level8", lambda *_a, **_k: None)
+    monkeypatch.setattr(fpke, "_read_sw_profile", lambda *_a, **_k: None)
+    monkeypatch.setattr(fpke, "_check_fpke_link_support", lambda *_a, **_k: {})
+    monkeypatch.setattr(transport, "J533CanLink", _FakeGwLink)
+
+    with pytest.raises(RuntimeError):
+        with fpke._managed_fpke_session(
+            "VW_PDUAPI_27.2",
+            interface="dpdu",
+            via_gateway=True,
+            gateway_bridge=True,
+        ):
+            pass
+
+    assert sent_ids == [0x710]
+    assert fake_bus._raw_rx_verified is True
+    assert fake_bus.fallback_calls == 0

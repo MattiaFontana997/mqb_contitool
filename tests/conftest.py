@@ -126,12 +126,36 @@ def make_synthetic_uflash() -> bytes:
 
 
 @pytest.fixture(autouse=True, scope="session")
-def _isolated_qsettings(tmp_path_factory: pytest.TempPathFactory) -> None:
-    """Keep GUI tests away from real ContiTool settings (recent folders, adapter, history)."""
+def _isolated_translations(tmp_path_factory: pytest.TempPathFactory):
+    """Test with bundled languages only, regardless of packs installed by the developer."""
+    from contitool.i18n import reload_languages
+    from contitool.localization.catalog import PACK_DIRECTORY_ENV
+
+    with pytest.MonkeyPatch.context() as environment:
+        environment.setenv(PACK_DIRECTORY_ENV, str(tmp_path_factory.mktemp("translations")))
+        environment.delenv("CONTI_CP_LANG", raising=False)
+        reload_languages()
+        yield
+
+
+@pytest.fixture(autouse=True)
+def _initial_language() -> None:
+    """A test must not inherit the language selected by a previous test on this worker."""
+    from contitool.i18n import set_lang
+
+    set_lang("ru")
+
+
+@pytest.fixture(autouse=True)
+def _isolated_qsettings(tmp_path: Path) -> None:
+    """Keep GUI tests away from real ContiTool settings and prevent QSettings leakage across tests."""
     from PySide6.QtCore import QSettings
 
     QSettings.setDefaultFormat(QSettings.Format.IniFormat)
-    QSettings.setPath(QSettings.Format.IniFormat, QSettings.Scope.UserScope, str(tmp_path_factory.mktemp("qsettings")))
+    QSettings.setPath(QSettings.Format.IniFormat, QSettings.Scope.UserScope, str(tmp_path / "qsettings"))
+    s = QSettings()
+    s.clear()
+    s.sync()
 
 
 @pytest.fixture(autouse=True)
@@ -142,6 +166,7 @@ def _runs_in_tmp(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.M
     launcher = tmp_path_factory.mktemp("app") / "conti_cp_tool.py"
     launcher.touch()
     monkeypatch.setattr(sys, "argv", [str(launcher)])
+    monkeypatch.setattr("contitool.storage._CUSTOM_ROOT", None)
 
 
 @pytest.fixture(autouse=True)

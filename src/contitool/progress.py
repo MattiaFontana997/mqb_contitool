@@ -14,6 +14,7 @@ import threading
 import time
 from typing import Literal
 
+from contitool import session_log as _session_log
 from contitool.i18n import tr
 
 LogLevel = Literal["info", "success", "warning", "error", "step", "can"]
@@ -94,12 +95,9 @@ class OperationReporter:
         if self._writing:
             if not self._cancel_deferred:
                 self._cancel_deferred = True
-                self.warning(tr("Идёт запись — прервать её на середине нельзя. Операция остановится, как только "
-                                "запись закончится.",
-                                "A write is in progress and cannot be stopped halfway. The operation stops as soon "
-                                "as the write is done."))
+                self.warning(tr("progress.write_progress_cannot_be_stopped_halfway_operation"))
             return
-        raise OperationCancelledError("Операция остановлена пользователем / Operation cancelled by user")
+        raise OperationCancelledError(tr("common.cancelled_by_user"))
 
     @contextlib.contextmanager
     def uninterruptible(self) -> Iterator[None]:
@@ -160,6 +158,7 @@ class OperationReporter:
 
     def log(self, message: str, *, level: LogLevel = "info") -> None:
         entry = LogEntry(timestamp=time.time(), level=level, message=message)
+        _session_log.record_log(entry)
         if self._on_log is not None:
             self._on_log(entry)
 
