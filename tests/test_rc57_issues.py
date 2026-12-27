@@ -991,7 +991,7 @@ def test_issue_455_gs_usb_suppresses_tx_echoes_and_mrr_uses_acked_sram_staging_p
                 self.usb_in.append(can.Message(arbitration_id=MRR_FAST_CAN_ID, is_extended_id=False, data=ready, is_rx=True))
                 return
             if msg.arbitration_id == MRR_XCP_TX_ID:
-                now = time.monotonic()
+                now = time.perf_counter()  # monotonic() moves in 15.6 ms steps on Windows before Python 3.13
                 if self.tx_times and (self.stream_rx_count % 8) != 0 and (now - self.tx_times[-1]) < 0.0005:
                     # Simulate candleLight / FlexCAN MB[30] dropping unpaced <0.5 ms back-to-back burst frames (#455)
                     return
