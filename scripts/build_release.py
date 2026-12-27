@@ -97,6 +97,13 @@ def _zip_directory(source_dir: Path, zip_path: Path, arc_prefix: str = "") -> No
 def build(*, clean: bool = False) -> None:
     import PyInstaller.__main__
 
+    from contitool.can.ports import find_bundled_libusb_path
+
+    libusb_bin = find_bundled_libusb_path()
+    if libusb_bin is None and platform.system() == "Windows":
+        # The package would build and start, but could not reach gs_usb adapters.
+        raise RuntimeError("libusb-1.0.dll not found: run pip install -r requirements-dev.txt")
+
     # Only PyInstaller's work area belongs to this build. In particular,
     # build/reskin previews and dist/*.whl must survive a desktop rebuild.
     build_dir = ROOT_DIR / "build" / "standalone"
@@ -127,9 +134,6 @@ def build(*, clean: bool = False) -> None:
         "--hidden-import=usb",
         "--hidden-import=gs_usb",
     ]
-    from contitool.can.ports import find_bundled_libusb_path
-
-    libusb_bin = find_bundled_libusb_path()
     if libusb_bin is not None:
         pyi_args.append(f"--add-binary={libusb_bin}{os.pathsep}.")
     if clean:

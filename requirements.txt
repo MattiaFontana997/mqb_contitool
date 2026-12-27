@@ -3,3 +3,4 @@ python-can>=4.3.0
 pyserial>=3.5
 pyusb>=1.2.1
 gs_usb>=0.3.0
+libusb1>=3.1.0; sys_platform == 'win32'

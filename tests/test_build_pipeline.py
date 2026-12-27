@@ -6,6 +6,7 @@ import io
 import runpy
 import subprocess
 import sys
+import tomllib
 import types
 import zipfile
 from pathlib import Path
@@ -81,6 +82,28 @@ def test_translation_kit_runs_without_the_app_and_matches_both_guides(tmp_path: 
             cwd=root,
             check=True,
         )
+
+
+def test_requirements_file_matches_the_package_dependencies() -> None:
+    """The README builds from requirements-dev.txt and the release workflow from pyproject.toml."""
+    root = SCRIPTS.parent
+    project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    listed = (root / "requirements.txt").read_text(encoding="utf-8").splitlines()
+    assert sorted(filter(None, listed)) == sorted(project["dependencies"])
+
+
+def test_windows_build_stops_without_libusb(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sys, "path", sys.path.copy())
+    build = runpy.run_path(str(SCRIPTS / "build_release.py"))["build"]
+    installer = types.ModuleType("PyInstaller")
+    entry = types.ModuleType("PyInstaller.__main__")
+    monkeypatch.setattr(installer, "__main__", entry, raising=False)
+    monkeypatch.setitem(sys.modules, "PyInstaller", installer)
+    monkeypatch.setitem(sys.modules, "PyInstaller.__main__", entry)
+    monkeypatch.setattr("contitool.can.ports.find_bundled_libusb_path", lambda: None)
+    monkeypatch.setitem(build.__globals__, "platform", types.SimpleNamespace(system=lambda: "Windows"))
+    with pytest.raises(RuntimeError, match="requirements-dev"):
+        build()
 
 
 def test_build_isolates_pyinstaller_work_and_keeps_other_outputs(
