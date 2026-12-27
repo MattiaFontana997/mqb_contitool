@@ -13,6 +13,7 @@ from functools import cache
 from pathlib import Path
 
 from contitool.localization.catalog import (
+    Catalog,
     Library,
     bundled,
     canonical_code,
@@ -49,6 +50,16 @@ def language_coverage(code: str) -> tuple[int, int]:
     """Translated messages in this pack and total English reference messages."""
     catalogs = _library().catalogs
     return len(catalogs[code].messages), len(catalogs["en"].messages)
+
+
+def language_updates(code: str) -> int:
+    """Texts of a bundled language that a user file currently replaces."""
+    return len(_library().updates.get(code, ()))
+
+
+def language_catalog(code: str) -> Catalog:
+    """The texts in use, including a user update of a bundled language."""
+    return _library().catalogs[code]
 
 
 def language_directory() -> Path:
@@ -186,16 +197,18 @@ def _pair_keys() -> dict[tuple[str, str], str]:
 def localized(ru: str, en: str) -> str:
     """Resolve a bilingual label from a data record, including legacy reports."""
     language = _LANG
-    if language == "ru":
-        return ru
-    if language == "en":
-        return en
+    own = {"ru": ru, "en": en}.get(language)
+    # The record already holds these texts, unless the user has updated that language.
+    if own is not None and language not in _library().updates:
+        return own
     if not isinstance(ru, str) or not isinstance(en, str):
-        return en
+        return en if own is None else own
     if isinstance(en, _FormattedLabel):
         return _lookup(en.key, language).format_map(en.fields)
     key = _pair_keys().get((ru, en))
-    return _lookup(key, language) if key else en
+    if key:
+        return _lookup(key, language)
+    return en if own is None else own
 
 
 def tr(ru: str, en: str | None = None, **fields: object) -> str:

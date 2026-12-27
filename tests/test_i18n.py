@@ -17,6 +17,7 @@ from contitool.localization.catalog import (
     bundled,
     canonical_code,
     check_message,
+    fingerprint,
     is_technical,
     prose_words,
     read_catalog,
@@ -143,7 +144,7 @@ def test_listener_registration_is_safe_during_notification(packs: Path) -> None:
             cleanup()
 
 
-def test_broken_packs_do_not_mask_good_messages_or_replace_builtins(packs: Path) -> None:
+def test_broken_packs_do_not_mask_good_messages_or_other_languages(packs: Path) -> None:
     invalid = install(
         packs,
         "fr",
@@ -155,7 +156,8 @@ def test_broken_packs_do_not_mask_good_messages_or_replace_builtins(packs: Path)
             "common.new_key": "Test",
         },
     )
-    duplicate = install(packs, "en", **{"common.file": "Bad override"})
+    duplicate = packs / "en.json"
+    duplicate.write_text('{"version": 1, "language": "en", "name": "English", "messages": {', encoding="utf-8")
     malformed = packs / "es.json"
     malformed.write_text("bad JSON", encoding="utf-8")
     empty = install(packs, "nl", **{"common.file": ""})
@@ -169,6 +171,82 @@ def test_broken_packs_do_not_mask_good_messages_or_replace_builtins(packs: Path)
     assert i18n.tr("ui.start.scan_bus") == "Scan CAN bus"
     i18n.set_lang("en")
     assert i18n.tr("common.file") == "File"
+
+
+def test_update_lies_over_a_bundled_language_and_leaves_the_original_alone(packs: Path) -> None:
+    original = (BUNDLED_DIR / "tr.json").read_bytes()
+    path = install(
+        packs,
+        "tr",
+        **{
+            "common.file": "Belge",
+            "common.cancel": "",
+            "ui.start.open_recent": "Aç {wrong}",
+            "ui.start.scan_bus": bundled()["tr"].messages["ui.start.scan_bus"],
+            "obsolete.key": "x",
+        },
+    )
+    assert i18n.reload_languages()["tr"] == "Türkçe"
+    assert i18n.language_updates("tr") == 1 and i18n.language_updates("zh") == 0
+    assert len(i18n.language_problems()[path]) == 2
+    i18n.set_lang("tr")
+    assert i18n.tr("common.file") == "Belge"
+    for key in ("common.cancel", "ui.start.open_recent", "ui.start.scan_bus"):
+        assert i18n.tr(key) == bundled()["tr"].messages[key]
+    assert bundled()["tr"].messages["common.file"] == "Dosya"
+    assert (BUNDLED_DIR / "tr.json").read_bytes() == original
+    for broken in (b"{", b"\xff\xfe{\x00", b'{"version": 9}'):
+        path.write_bytes(broken)
+        i18n.reload_languages()
+        assert i18n.get_lang() == "tr" and i18n.tr("common.file") == "Dosya"
+        assert path in i18n.language_problems()
+    path.unlink()
+    i18n.reload_languages()
+    assert not i18n.language_problems() and not i18n.language_updates("tr")
+
+
+def test_update_made_from_older_english_text_returns_to_the_original(packs: Path) -> None:
+    update = Catalog(
+        "tr",
+        "Türkçe",
+        {"common.file": "Belge", "common.cancel": "İptal et"},
+        source={"common.file": "00000000", "common.cancel": fingerprint(bundled()["en"].messages["common.cancel"])},
+    )
+    path = packs / "tr.json"
+    path.write_text(serialize(update), encoding="utf-8")
+    i18n.reload_languages()
+    i18n.set_lang("tr")
+    assert (i18n.tr("common.file"), i18n.tr("common.cancel")) == ("Dosya", "İptal et")
+    assert ["common.file" in problem for problem in i18n.language_problems()[path]] == [True]
+
+
+def test_english_update_is_the_fallback_but_never_the_reference(packs: Path) -> None:
+    install(packs, "en", **{"common.file": "Document", "ui.start.open_recent": "Show {folder}"})
+    install(packs, "fr", **{"common.cancel": "Annuler", "ui.start.open_recent": "Ouvrir {folder}"})
+    i18n.reload_languages()
+    assert not i18n.language_problems()
+    i18n.set_lang("fr")
+    assert i18n.tr("common.file") == "Document"
+    assert i18n.tr("ui.start.open_recent", folder="x") == "Ouvrir x"
+
+
+def test_updates_reach_bilingual_labels_but_not_exported_records(packs: Path) -> None:
+    key = "labels.can.ecus.j533_gateway"
+    pair = i18n.source_pair(key)
+    templated = next(k for k, v in bundled()["en"].messages.items() if v.count("{") == 1 and "{code}" in v)
+    label = i18n.source_pair(templated, code="7")
+    install(packs, "ru", **{key: "Шлюз новый", templated: "Код {code}"})
+    install(packs, "en", **{key: "New gateway"})
+    i18n.reload_languages()
+    for code, expected in (("ru", "Шлюз новый"), ("en", "New gateway")):
+        i18n.set_lang(code)
+        assert i18n.localized(*pair) == expected
+        assert i18n.source_pair(key) == pair and i18n.source_text(key, code) in pair
+        assert i18n.localized("нет в каталоге", "not in the catalog") == {
+            "ru": "нет в каталоге", "en": "not in the catalog"
+        }[code]
+    i18n.set_lang("ru")
+    assert i18n.localized(*label) == "Код 7"
 
 
 def test_language_specific_display_preserves_exported_records_and_codes(packs: Path) -> None:

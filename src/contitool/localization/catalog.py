@@ -42,6 +42,8 @@ class Validation:
     errors: list[str] = field(default_factory=list)
     unknown: list[str] = field(default_factory=list)
     missing: list[str] = field(default_factory=list)
+    # Only for updates of a bundled language: the original is newer than these translations.
+    outdated: list[str] = field(default_factory=list)
 
 
 @dataclass(slots=True)
@@ -49,6 +51,8 @@ class Library:
     catalogs: dict[str, Catalog]
     problems: dict[Path, list[str]] = field(default_factory=dict)
     signature: tuple[tuple[str, int, int], ...] = ()
+    # Keys of each bundled language whose text currently comes from a user file.
+    updates: dict[str, frozenset[str]] = field(default_factory=dict)
 
 
 def user_directory() -> Path:
@@ -244,6 +248,20 @@ def outdated_messages(catalog: Catalog, reference: Catalog) -> list[str]:
     )
 
 
+def updated_catalog(update: Catalog, original: Catalog, reference: Catalog) -> tuple[Catalog, frozenset[str], Validation]:
+    """Lay a user file over a bundled language in memory. The original supplies every text the file cannot.
+
+    Unlike a user language, which would otherwise show English, a bundled one always has a
+    reviewed text to return to. A translation of English wording that has since changed is not used.
+    """
+    usable, issues = validate_catalog(update, reference)
+    different = {key: text for key, text in usable.messages.items() if text != original.messages.get(key)}
+    issues.outdated = [key for key in outdated_messages(usable, reference) if key in different]
+    for key in issues.outdated:
+        del different[key]
+    return replace(original, messages={**original.messages, **different}), frozenset(different), issues
+
+
 def _discover(root: Path, result: Library) -> None:
     try:
         paths = sorted(root.glob("*.json"))
@@ -255,11 +273,21 @@ def _discover(root: Path, result: Library) -> None:
             continue
         try:
             candidate = read_catalog(path)
-            if candidate.language in result.catalogs:
-                raise ValueError(f"language {candidate.language!r} is already installed")
-            valid, issues = validate_catalog(candidate, result.catalogs["en"])
-            if issues.errors or issues.unknown:
-                result.problems[path] = [*issues.errors, *(f"unknown message {key}" for key in issues.unknown)]
+            code = candidate.language
+            original = bundled().get(code) if root != BUNDLED_DIR else None
+            if code in result.updates or (code in result.catalogs and original is None):
+                raise ValueError(f"language {code!r} is already installed")
+            if original is None:
+                reference = result.catalogs["en"] if root == BUNDLED_DIR else bundled()["en"]
+                valid, issues = validate_catalog(candidate, reference)
+            else:
+                valid, result.updates[code], issues = updated_catalog(candidate, original, bundled()["en"])
+            if issues.errors or issues.unknown or issues.outdated:
+                result.problems[path] = [
+                    *issues.errors,
+                    *(f"unknown message {key}" for key in issues.unknown),
+                    *(f"{key}: the English text has changed, the original translation is used" for key in issues.outdated),
+                ]
             if valid.messages:
                 result.catalogs[valid.language] = valid
             else:
