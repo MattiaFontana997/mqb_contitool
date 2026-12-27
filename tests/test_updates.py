@@ -2,14 +2,25 @@
 
 from __future__ import annotations
 
+import json
+import types
+
+import pytest
+from PySide6.QtCore import QByteArray, QObject, QSettings, QTimer, Signal
+from PySide6.QtNetwork import QNetworkReply
+from PySide6.QtWidgets import QLabel
+
+from contitool.gui import preferences
 from contitool.updates import (
     CHANNEL_CANDIDATE,
     CHANNEL_STABLE,
+    FORK_RELEASES_PAGE,
     RELEASES_API,
     RELEASES_LIST_API,
     RELEASES_PAGE,
     default_channel,
     is_candidate_version,
+    is_fork_version,
     newer_release,
     normalize_channel,
     releases_api_url,
@@ -206,3 +217,162 @@ def test_settings_dialog_persists_update_channel_and_resets_skip() -> None:
                 qs.setValue(key, val)
         win.close()
         app.processEvents()
+
+
+# ────────────────────────────── custom version ──────────────────────────────
+
+
+def test_custom_version_is_distinct_and_names_its_official_base() -> None:
+    import tomllib
+    from pathlib import Path
+
+    from contitool import FORK_BUILD, UPSTREAM_VERSION, __version__
+
+    assert __version__ == f"{UPSTREAM_VERSION}-fork.{FORK_BUILD}"
+    assert is_fork_version(__version__) and not is_fork_version(UPSTREAM_VERSION)
+    assert version_key(UPSTREAM_VERSION) and is_candidate_version(__version__) == is_candidate_version(UPSTREAM_VERSION)
+    project = tomllib.loads((Path(__file__).parents[1] / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    assert project["version"] == f"{UPSTREAM_VERSION.replace('-rc', 'rc')}+fork.{FORK_BUILD}"
+    assert (
+        version_key("2.3.0-rc60")
+        < version_key("2.3.0-rc60-fork.1")
+        < version_key("v2.3.0-rc60-fork.10")
+        < version_key("2.3.0-rc61")
+        < version_key("2.3.0")
+        < version_key("2.3.0-fork.1")
+        < version_key("2.3.0a")
+    )
+
+
+def test_custom_and_official_releases_never_mix() -> None:
+    mixed = [_release(t, prerelease=True) for t in ("v2.3.0-rc62", "v2.3.0-rc61-fork.1", "v2.3.0-rc60-fork.2")]
+    options = {"platform": "win32", "channel": CHANNEL_CANDIDATE}
+    own = newer_release(mixed, "2.3.0-rc60-fork.1", fork=True, **options)
+    assert own is not None and own.version == "2.3.0-rc61-fork.1" and "rc61-fork.1" in own.download
+    official = newer_release(mixed, "2.3.0-rc60-fork.1", **options)
+    assert official is not None and official.version == "2.3.0-rc62"
+    # The official release this version already contains is not news, and official builds ignore ours.
+    assert newer_release([_release("v2.3.0-rc60", prerelease=True)], "2.3.0-rc60-fork.1", **options) is None
+    assert newer_release(mixed[1:], "2.3.0-rc60", **options) is None
+    # The list is used for both channels; a repository without releases is not an error.
+    assert newer_release([], "2.3.0-rc60-fork.1", fork=True, channel=CHANNEL_STABLE) is None
+    assert newer_release(mixed, "2.3.0-rc60-fork.1", fork=True, channel=CHANNEL_STABLE) is None
+    stable = newer_release([*mixed, _release("v2.3.0-fork.1")], "2.3.0-rc60-fork.1", fork=True, channel=CHANNEL_STABLE)
+    assert stable is not None and stable.version == "2.3.0-fork.1"
+    for channel in (CHANNEL_STABLE, CHANNEL_CANDIDATE):
+        assert "/MattiaFontana997/" in releases_api_url(channel, fork=True)
+        assert "/perkthefox/" in releases_api_url(channel)
+    bare = {"tag_name": "v2.3.0-rc60-fork.2", "html_url": "http://x"}
+    assert newer_release([bare], "2.3.0-rc60-fork.1", fork=True, channel=CHANNEL_CANDIDATE).page == FORK_RELEASES_PAGE
+
+
+class _Reply(QObject):
+    """An answer from GitHub that arrives on the next turn of the event loop."""
+
+    finished = Signal()
+
+    def __init__(self, data: object) -> None:
+        super().__init__()
+        self._data = data
+        QTimer.singleShot(0, self.finished.emit)
+
+    def error(self) -> QNetworkReply.NetworkError:
+        errors = QNetworkReply.NetworkError
+        return errors.HostNotFoundError if self._data is None else errors.NoError
+
+    def errorString(self) -> str:  # noqa: N802 - Qt name
+        return "offline"
+
+    def readAll(self) -> QByteArray:  # noqa: N802 - Qt name
+        return QByteArray(json.dumps(self._data).encode())
+
+
+@pytest.fixture
+def checker(monkeypatch: pytest.MonkeyPatch):
+    from contitool.gui import update_check
+    from contitool.gui.app import create_window
+
+    app, win = create_window()
+    keys = [update_check.OFFICIAL_UPDATES, update_check._CHANNEL]
+    keys += [key for source in (update_check.FORK, update_check.OFFICIAL) for key in (source.last, source.skip)]
+    settings = QSettings()
+    saved = {key: settings.value(key) for key in keys}
+    for key in keys:
+        settings.remove(key)
+    monkeypatch.setattr(update_check, "__version__", "2.3.0-rc60-fork.1")
+    asked: list[str] = []
+    boxes: list[tuple[str, str]] = []
+    answers: dict[str, object] = {"MattiaFontana997": [], "perkthefox": []}
+
+    def get(request: object) -> _Reply:
+        owner = request.url().path().split("/")[2]
+        asked.append(owner)
+        return _Reply(answers[owner])
+
+    monkeypatch.setattr(win.updates, "_net", types.SimpleNamespace(get=get))
+    monkeypatch.setattr(win.updates, "_offer", lambda release, source: boxes.append((release.version, source.last)))
+    for kind in ("information", "warning"):
+        monkeypatch.setattr(update_check.QMessageBox, kind, lambda *args, k=kind: boxes.append((k, args[2])))
+
+    def run(*, manual: bool) -> tuple[list[str], list[tuple[str, str]]]:
+        asked.clear()
+        boxes.clear()
+        win.updates.check(manual=manual)
+        for _ in range(200):
+            app.processEvents()
+            if not win.updates._busy:
+                break
+        assert not win.updates._busy
+        return list(asked), list(boxes)
+
+    yield types.SimpleNamespace(run=run, answers=answers, module=update_check, win=win)
+    for key, value in saved.items():
+        settings.remove(key) if value is None else settings.setValue(key, value)
+    win.close()
+    app.processEvents()
+
+
+def test_official_releases_are_asked_only_on_request_and_reported_apart(checker) -> None:
+    module = checker.module
+    checker.answers["perkthefox"] = [_release("v2.3.0-rc61", prerelease=True)]
+    asked, boxes = checker.run(manual=True)
+    assert asked == ["MattiaFontana997"] and [kind for kind, _ in boxes] == ["information"]
+
+    preferences.store({module.OFFICIAL_UPDATES: True})
+    asked, boxes = checker.run(manual=False)  # the custom list was asked a moment ago, the official one never
+    assert asked == ["perkthefox"] and boxes == [("2.3.0-rc61", module.OFFICIAL.last)]
+    assert checker.run(manual=False) == ([], [])
+
+    checker.answers["MattiaFontana997"] = [_release("v2.3.0-rc60-fork.2", prerelease=True)]
+    asked, boxes = checker.run(manual=True)
+    assert asked == ["MattiaFontana997", "perkthefox"]
+    assert boxes == [("2.3.0-rc60-fork.2", module.FORK.last), ("2.3.0-rc61", module.OFFICIAL.last)]
+
+    # Skipping an official release does not hide ours.
+    preferences.store({module.OFFICIAL.skip: "2.3.0-rc61", module.FORK.last: 0, module.OFFICIAL.last: 0})
+    assert checker.run(manual=False)[1] == [("2.3.0-rc60-fork.2", module.FORK.last)]
+
+
+def test_one_unreachable_source_does_not_hide_the_other(checker) -> None:
+    preferences.store({checker.module.OFFICIAL_UPDATES: True})
+    checker.answers["MattiaFontana997"] = None
+    checker.answers["perkthefox"] = [_release("v2.3.0-rc61", prerelease=True)]
+    _asked, boxes = checker.run(manual=True)
+    assert boxes[0] == ("2.3.0-rc61", checker.module.OFFICIAL.last)
+    assert boxes[1][0] == "warning" and "offline" in boxes[1][1]
+
+
+def test_settings_show_the_custom_version_and_keep_official_updates_optional(checker) -> None:
+    from contitool import UPSTREAM_VERSION
+    from contitool.gui.dialogs.settings import SettingsDialog
+
+    dialog = SettingsDialog(checker.win)
+    assert any(UPSTREAM_VERSION in label.text() and "\n" in label.text() for label in dialog.findChildren(QLabel))
+    assert not dialog.official.isChecked()
+    dialog.official.setChecked(True)
+    dialog.reject()
+    assert not checker.module.official_updates()
+    dialog = SettingsDialog(checker.win)
+    dialog.official.setChecked(True)
+    dialog._save_only()
+    assert checker.module.official_updates()

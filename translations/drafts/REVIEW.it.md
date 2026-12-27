@@ -1,18 +1,18 @@
 # Voci italiane da revisionare separatamente
 
-1797 voci non tradotte: l'app le mostra in inglese. Quasi tutte riguardano antifurto, protezione componenti, firme, livelli di accesso, contachilometri o il trasferimento di dati tra unità. La selezione è prudente e per parole chiave, quindi può includere anche qualche testo ordinario. Vanno tradotte e verificate da chi conosce la procedura, perché un errore può cambiare il senso di un'operazione sulla centralina.
+1809 voci non tradotte: l'app le mostra in inglese. Quasi tutte riguardano antifurto, protezione componenti, firme, livelli di accesso, contachilometri o il trasferimento di dati tra unità. La selezione è prudente e per parole chiave, quindi può includere anche qualche testo ordinario. Vanno tradotte e verificate da chi conosce la procedura, perché un errore può cambiare il senso di un'operazione sulla centralina.
 
 I gruppi sono assegnati per parole chiave: una voce può riguardare più di un tema.
 
 | Gruppo | Voci |
 |---|---:|
-| Sblocchi, livelli di accesso e avvio | 420 |
-| Firme, certificati e attivazione funzioni | 454 |
+| Sblocchi, livelli di accesso e avvio | 422 |
+| Firme, certificati e attivazione funzioni | 455 |
 | Protezione componenti (CP, IKA, GFA) | 254 |
-| Chiavi, immobilizer e bloccasterzo | 541 |
+| Chiavi, immobilizer e bloccasterzo | 542 |
 | Contachilometri | 12 |
 | Trasferimento dati tra unità | 31 |
-| Altre voci tecniche | 85 |
+| Altre voci tecniche | 93 |
 
 ## Sblocchi, livelli di accesso e avvio
 
@@ -207,6 +207,7 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 - `cli.main.embed_rsa_1024_e_3_public_modulus`
 - `cli.main.enable_95640_mask_bypass_turnkey`
 - `cli.main.engineering_mode_rsa_free_uflash_feature_0x80`
+- `cli.main.fpke_derive_profile_header`
 - `cli.main.include_xcp_permitted_sram_in_bcm_read_nvm`
 - `cli.main.known_16_byte_fd11_key_32_hex`
 - `cli.main.mrr_generate_rsa_key_help`
@@ -248,6 +249,7 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 - `core.fpke.unit_fpk_basic_entry_not_supported`
 - `core.kombi.continental_vendor_access_fd11_eel_0x63_0x64`
 - `core.kombi.data_migration_plan_b_kombi_vdd_v850e2`
+- `core.kombi.kombi_unit_sa1_0x23_blocked_warning`
 - `core.kombi.kombi_unit_unit_id_not_officially_verified`
 - `core.kombi.kombi_v850e2_dataflash_tot_ids_eel_blocks`
 - `core.kombi.recipient_b_hardware_metadata_0x45_dataset_0x46`
@@ -489,6 +491,7 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 - `cli.main.expected_4_gen_2_swap_group_variants`
 - `cli.main.fec_codes_disable`
 - `cli.main.fec_codes_enable_e_g_10000100_10000300`
+- `cli.main.fpke_derive_profile_level_not_found`
 - `cli.main.gen_1_swap_package_index_0130_0196`
 - `cli.main.gen_2_swap_4_group_variants_g0`
 - `cli.main.generate_rsa_1024_e_3_keypair_json`
@@ -1154,6 +1157,7 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 ## Chiavi, immobilizer e bloccasterzo
 
 - `can.ecus.via_j533_gateway_ram_bridge_ch_ch_5`
+- `can.ecus.via_j533_gateway_ram_bridge_ch_ch_5_64k`
 - `can.elv.22_02f9_mac_mismatch_expected_expected_mac`
 - `can.elv.29_bit_d_pdu_rawmode_2b_elv`
 - `can.elv.2b_elv_unit_unit_returned_all_zeros`
@@ -1769,6 +1773,14 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 - `cli.formatting.stock_factory_kschutz_0x40`
 - `cli.formatting.stock_factory_locked`
 - `cli.main.can_read_mode_default_report_extra_area`
+- `cli.main.fpke_derive_profile_block_buffer`
+- `cli.main.fpke_derive_profile_block_buffer_not_found`
+- `cli.main.fpke_derive_profile_known_profiles`
+- `cli.main.fpke_derive_profile_level_address`
+- `cli.main.fpke_derive_profile_no_known_profiles`
+- `cli.main.fpke_derive_profile_other_candidates`
+- `cli.main.fpke_derive_profile_requires_cflash`
+- `cli.main.fpke_derive_profile_template_note`
 - `cli.main.path_17_fpk_e_cluster_dflash_bin_2`
 - `cli.main.vehicle_powerclass_byte_hex_e_g_6f`
 - `cli.main.wfs5_brand_byte_hex_e_g_01`

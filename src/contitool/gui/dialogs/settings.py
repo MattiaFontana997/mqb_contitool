@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from contitool import __version__, storage
+from contitool import UPSTREAM_VERSION, __version__, storage
 from contitool.gui import motion, preferences
 from contitool.gui.connection import CanConnection
 from contitool.gui.dialogs.languages import LanguagesDialog
@@ -27,7 +27,7 @@ from contitool.gui.language import (
     follow_system_lang,
     save_ui_lang,
 )
-from contitool.gui.update_check import get_update_channel, set_update_channel
+from contitool.gui.update_check import OFFICIAL_UPDATES, get_update_channel, official_updates, set_update_channel
 from contitool.gui.widgets.fields import WrappingComboBox
 from contitool.gui.widgets.labels import PathLabel
 from contitool.gui.widgets.page import Callout, Dialog, Section, button, group_label, hint, row, run_dialog
@@ -46,7 +46,9 @@ class SettingsDialog(Dialog):
         super().__init__(
             parent,
             tr("common.settings_2"),
-            tr("ui.dialog.settings.installed_version_contitool_version", version=__version__),
+            tr("ui.dialog.settings.installed_version_contitool_version", version=__version__)
+            + "\n"
+            + tr("ui.dialog.settings.custom_version", version=UPSTREAM_VERSION),
             width=600,
         )
         self.conn = conn
@@ -246,6 +248,13 @@ class SettingsDialog(Dialog):
         box_lay.addSpacing(6)
         box_lay.addWidget(self.rb_candidate)
         box_lay.addWidget(lbl_cand)
+        self.official = QCheckBox(tr("ui.dialog.settings.official_updates"))
+        self.official.setChecked(official_updates())
+        lbl_official = hint(tr("ui.dialog.settings.official_updates_hint"))
+        lbl_official.setContentsMargins(24, 0, 0, 2)
+        box_lay.addSpacing(6)
+        box_lay.addWidget(self.official)
+        box_lay.addWidget(lbl_official)
         sec.body.addLayout(box_lay)
         self.body.addWidget(sec)
 
@@ -282,6 +291,7 @@ class SettingsDialog(Dialog):
         if self.btn_automatic.isEnabled():
             self._use_automatic()
         self._select_channel(normalize_channel("", current=__version__))
+        self.official.setChecked(False)
 
     def _save_only(self) -> None:
         self._save(check_now=False)
@@ -298,7 +308,7 @@ class SettingsDialog(Dialog):
                 self._show_folder("err", tr("ui.dialog.settings.folder_error", reason=exc))
                 self._scroll.ensureWidgetVisible(self.folder_status)
                 return
-        values: dict[str, object] = {}
+        values: dict[str, object] = {OFFICIAL_UPDATES: self.official.isChecked()}
         if self.animations.isEnabled():
             values[motion.SETTING] = self.animations.isChecked()
         if folder_changed:

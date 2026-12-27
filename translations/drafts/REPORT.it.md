@@ -1,25 +1,25 @@
 # Bozza italiana: stato e revisione
 
-Catalogo: `translations/drafts/it.json`. Chiavi inglesi di riferimento: 8788.
+Catalogo: `translations/drafts/it.json`. Chiavi inglesi di riferimento: 8813.
 
 | Tappa | Voci | Completamento |
 |---|---:|---:|
 | Prima della revisione | 5889 | 67,47% |
 | Dopo la revisione | 6000 | 68,74% |
-| Traduzione delle voci ordinarie | 6991 | 79,55% |
+| Traduzione delle voci ordinarie | 7004 | 79,47% |
 
-Dei 6991 testi presenti, 177 sono uguali all'inglese perché tecnici. Le 1797 voci mancanti sono in inglese e richiedono una revisione separata: vedere [REVIEW.it.md](REVIEW.it.md). Finché mancano, il catalogo resta una bozza e non è incluso nel programma.
+Dei 7004 testi presenti, 177 sono uguali all'inglese perché tecnici. Le 1809 voci mancanti sono in inglese e richiedono una revisione separata: vedere [REVIEW.it.md](REVIEW.it.md). Finché mancano, il catalogo resta una bozza e non è incluso nel programma.
 
 ## Completamento per area
 
 | Area | Tradotte | Totale | |
 |---|---:|---:|---:|
-| Interfaccia grafica | 1764 | 2728 | 65% |
+| Interfaccia grafica | 1770 | 2734 | 65% |
 | Testi comuni | 191 | 230 | 83% |
 | Etichette | 378 | 406 | 93% |
-| Operazioni e connessione | 806 | 1148 | 70% |
-| CLI | 262 | 454 | 58% |
-| Analisi di file e dump | 281 | 513 | 55% |
+| Operazioni e connessione | 813 | 1156 | 70% |
+| CLI | 262 | 464 | 56% |
+| Analisi di file e dump | 281 | 514 | 55% |
 | Codici guasto | 3305 | 3305 | 100% |
 | Rapporto problema | 3 | 3 | 100% |
 | Avanzamento | 1 | 1 | 100% |
@@ -29,11 +29,11 @@ Dei 6991 testi presenti, 177 sono uguali all'inglese perché tecnici. Le 1797 vo
 | Sezione | Mancanti | Totale |
 |---|---:|---:|
 | `ui.mrr` | 183 | 334 |
+| `cli.main` | 171 | 382 |
 | `ui.elv` | 171 | 331 |
-| `cli.main` | 161 | 372 |
 | `ui.cluster` | 152 | 359 |
 | `ui.ars4b` | 130 | 282 |
-| `ui.dialog` | 117 | 429 |
+| `ui.dialog` | 117 | 432 |
 | `ui.bcm` | 105 | 177 |
 | `can.elv` | 90 | 129 |
 | `can.fpke` | 78 | 141 |
@@ -48,11 +48,11 @@ Dei 6991 testi presenti, 177 sono uguali all'inglese perché tecnici. Le 1797 vo
 | `core.ars4b` | 29 | 59 |
 | `core.crypto` | 23 | 27 |
 | `labels.core` | 22 | 281 |
-| `core.kombi` | 18 | 22 |
+| `core.kombi` | 19 | 23 |
 | `core.mrr` | 18 | 44 |
 | `ui.status` | 14 | 55 |
+| `can.ecus` | 9 | 63 |
 | `core.analyzer` | 9 | 25 |
-| `can.ecus` | 8 | 59 |
 | `core.elv` | 7 | 19 |
 | `ui.fpke` | 7 | 16 |
 | `ui.ars4b_overview` | 4 | 21 |

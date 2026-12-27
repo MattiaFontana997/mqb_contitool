@@ -11,4 +11,10 @@ FREE COMMUNITY RESEARCH TOOL — STRICTLY NOT FOR SALE! (БЕСПЛАТНО • 
 from __future__ import annotations
 
 __version__ = "2.3.0-rc60"
+
+# This is a custom version. The line above stays exactly as in the official release it is based on, so that
+# later releases merge without a conflict; raise FORK_BUILD for every build of our own on the same base.
+UPSTREAM_VERSION = __version__
+FORK_BUILD = 1
+__version__ = f"{UPSTREAM_VERSION}-fork.{FORK_BUILD}"
 __author__ = "PerkTheFox"

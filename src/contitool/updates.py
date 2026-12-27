@@ -1,4 +1,7 @@
-"""Is there a newer ContiTool on GitHub? Only the public release list is asked; nothing about this PC is sent."""
+"""Is there a newer ContiTool on GitHub? Only the public release list is asked; nothing about this PC is sent.
+
+This custom version (`2.3.0-rc60-fork.1`) is updated from its own repository. Official releases are looked up
+separately, and neither list can ever offer a release of the other kind."""
 
 from __future__ import annotations
 
@@ -16,9 +19,11 @@ RELEASES_API = "https://api.github.com/repos/perkthefox/mqb_contitool/releases/l
 RELEASES_LIST_API = "https://api.github.com/repos/perkthefox/mqb_contitool/releases?per_page=20"
 RELEASES_PAGE = "https://github.com/perkthefox/mqb_contitool/releases/latest"
 RELEASES_ALL_PAGE = "https://github.com/perkthefox/mqb_contitool/releases"
+FORK_RELEASES_API = "https://api.github.com/repos/MattiaFontana997/mqb_contitool/releases?per_page=20"
+FORK_RELEASES_PAGE = "https://github.com/MattiaFontana997/mqb_contitool/releases"
 CHECK_EVERY = 20 * 3600  # seconds between automatic checks
 
-_VERSION_RE = re.compile(r"v?(\d+)\.(\d+)(?:\.(\d+))?([a-z]?)(?:-rc(\d+)([a-z]?))?")
+_VERSION_RE = re.compile(r"v?(\d+)\.(\d+)(?:\.(\d+))?([a-z]?)(?:-rc(\d+)([a-z]?))?(?:-fork\.(\d+))?")
 
 
 @dataclasses.dataclass(frozen=True)
@@ -35,6 +40,12 @@ def is_candidate_version(version: str) -> bool:
     return bool(m and m[5] is not None)
 
 
+def is_fork_version(version: str) -> bool:
+    """True for a build of this custom version (`2.3.0-rc60-fork.1`), False for an official release."""
+    m = _VERSION_RE.fullmatch(version.strip().lower())
+    return bool(m and m[7] is not None)
+
+
 def default_channel(current: str = "") -> str:
     """Candidate builds default to `candidate`; stable builds default to `stable`."""
     return CHANNEL_CANDIDATE if is_candidate_version(current) else CHANNEL_STABLE
@@ -48,8 +59,11 @@ def normalize_channel(value: Any, *, current: str = "") -> str:
     return default_channel(current)
 
 
-def releases_api_url(channel: str) -> str:
-    """Endpoint for the selected channel: `/releases/latest` for stable, `/releases` list for candidate."""
+def releases_api_url(channel: str, *, fork: bool = False) -> str:
+    """Endpoint for the selected channel: `/releases/latest` for stable, `/releases` list for candidate.
+    The custom version always asks for the list: `/latest` is an error until it has a stable release."""
+    if fork:
+        return FORK_RELEASES_API
     return RELEASES_LIST_API if normalize_channel(channel) == CHANNEL_CANDIDATE else RELEASES_API
 
 
@@ -57,6 +71,7 @@ def version_key(version: str) -> tuple[int, ...]:
     """Parse a release version into a comparable tuple.
 
     `2.0.1` < `2.0.1a` < `2.0.1e` < `2.0.2` < `2.3.0-rc1` < `2.3.0-rc1a` < `2.3.0-rc2` < `2.3.0-rc10` < `2.3.0`.
+    `2.3.0-rc60` < `2.3.0-rc60-fork.1` < `2.3.0-rc60-fork.2` < `2.3.0-rc61`.
     `2.1` is `2.1.0`. Anything else (e.g. `nightly`, `2.0.3-dev`, `2.0.3rc1`) gives `()`, which is never newer.
     """
     m = _VERSION_RE.fullmatch(version.strip().lower())
@@ -64,10 +79,11 @@ def version_key(version: str) -> tuple[int, ...]:
         return ()
     major, minor, patch = int(m[1]), int(m[2]), int(m[3] or 0)
     letter = (ord(m[4]) - 96) if m[4] else 0
+    fork = (int(m[7]),) if m[7] is not None else ()
     if m[5] is not None:
         rc_letter = (ord(m[6]) - 96) if m[6] else 0
-        return major, minor, patch, letter, 0, int(m[5]), rc_letter
-    return major, minor, patch, letter, 1, 0, 0
+        return major, minor, patch, letter, 0, int(m[5]), rc_letter, *fork
+    return major, minor, patch, letter, 1, 0, 0, *fork
 
 
 def _arch_tokens(machine: str) -> tuple[str, ...]:
@@ -109,6 +125,7 @@ def newer_release(
     *,
     machine: str | None = None,
     channel: str = CHANNEL_STABLE,
+    fork: bool = False,
 ) -> Release | None:
     """Pick the newest eligible GitHub release strictly newer than `current` for `channel`.
 
@@ -116,12 +133,13 @@ def newer_release(
     - `channel="candidate"` accepts `-rcN` candidates as well as newer final stable releases (so RC users
       automatically upgrade once the corresponding final release ships), while still skipping drafts and
       non-RC pre-releases.
+    - `fork` selects releases of the custom version; otherwise only official ones are considered.
     """
     chan = normalize_channel(channel, current=current)
     cur_key = version_key(current)
     if not cur_key:
         return None
-    if chan == CHANNEL_STABLE:
+    if chan == CHANNEL_STABLE and not fork:
         if not isinstance(data, dict):
             return None
         entries: list[Any] = [data]
@@ -140,7 +158,7 @@ def newer_release(
             continue
         tag = str(item.get("tag_name") or "")
         tag_key = version_key(tag)
-        if not tag_key or tag_key <= cur_key:
+        if not tag_key or tag_key <= cur_key or is_fork_version(tag) != fork:
             continue
         flagged_pre = bool(item.get("prerelease"))
         tag_rc = is_candidate_version(tag)
@@ -160,7 +178,7 @@ def newer_release(
     if best_item is None:
         return None
     tag = str(best_item.get("tag_name") or "")
-    fallback_page = RELEASES_ALL_PAGE if best_is_pre else RELEASES_PAGE
+    fallback_page = FORK_RELEASES_PAGE if fork else RELEASES_ALL_PAGE if best_is_pre else RELEASES_PAGE
     raw_page = str(best_item.get("html_url") or "").strip()
     page = raw_page if raw_page.startswith("https://") else fallback_page
     dl = _download(list(best_item.get("assets") or []), platform, machine=machine)
