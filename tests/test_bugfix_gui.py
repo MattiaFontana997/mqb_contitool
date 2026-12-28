@@ -1115,7 +1115,8 @@ def test_mrr_elv_ecu_start_problem_report_fixes(
     all_pr_texts = " ".join(lbl.text() for lbl in pr_dlg.findChildren(QLabel))
     assert "stripped/masked" in all_pr_texts
     evil_dest = tmp_path / "<b>dir&1<x>.zip"
-    monkeypatch.setattr(pr_mod, "build_report_zip", lambda dest, *_a, **_k: dest)
+    monkeypatch.setattr(pr_mod, "write_report_zip", lambda dest, *_a, **_k: dest)
+    monkeypatch.setattr(pr_mod, "collect_report", lambda *_a, **_k: SimpleNamespace(entries=[], omitted=[]))
     with monkeypatch.context() as mp:
         mp.setattr(Path, "stat", lambda _self, *_a, **_k: SimpleNamespace(st_size=22))
         pr_dlg.create(dest=evil_dest, open_browser=False)

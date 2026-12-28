@@ -49,8 +49,8 @@ body:
     attributes:
       label: Архив / Archive
       description: |
-        Перетащите сюда contitool_report_*.zip. В сырых журналах могут быть идентификаторы блока и автомобиля — просмотрите архив перед публикацией.
-        Drag the contitool_report_*.zip here. Raw logs may contain ECU and vehicle identifiers — review the archive before publishing it.
+        Перетащите сюда contitool_report_*.zip. По умолчанию в архиве нет сырых трасс CAN и журналов D-PDU: в них могут быть ключи автомобиля. Не прикладывайте их здесь.
+        Drag the contitool_report_*.zip here. By default the archive has no raw CAN traces or D-PDU logs: they may contain vehicle keys. Do not attach them here.
   - type: checkboxes
     id: checks
     attributes:

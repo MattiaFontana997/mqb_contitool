@@ -136,6 +136,9 @@ def test_default_issue_and_zip_keep_diagnostics_without_raw_session_data(tmp_pat
     assert marker[:8] not in url and "CAN | tx=2 rx=3" in url
     archive = report.build_report_zip(tmp_path / "out.zip", failure, {}, log, folder, driver_dirs=[])
     with zipfile.ZipFile(archive) as z:
+        assert not any(n.endswith(".jsonl") for n in z.namelist())
+    archive = report.build_report_zip(tmp_path / "traces.zip", failure, {}, log, folder, driver_dirs=[], traces=True)
+    with zipfile.ZipFile(archive) as z:
         assert not any(n.endswith(("renamed.json", "example_immo_passport.json", "elv_report.json")) for n in z.namelist())
         assert all(marker.encode() not in z.read(n) for n in z.namelist())
         assert all(b"A1 " * 16 not in z.read(n) for n in z.namelist())

@@ -243,11 +243,13 @@ def _dialogs(win, folder: Path, dflash: bytes) -> dict[str, Callable[[], QWidget
     from contitool.gui.dialogs.cp import CpBindDialog
     from contitool.gui.dialogs.fpke_dataset import FpkeFuelTankDialog
     from contitool.gui.dialogs.guide import GuideDialog
+    from contitool.gui.dialogs.problem_report import ReportPreviewDialog
     from contitool.gui.dialogs.restore import RestoreDialog
     from contitool.gui.dialogs.settings import SettingsDialog
     from contitool.gui.dialogs.sync_calculator import ClusterSyncCalculatorDialog
     from contitool.gui.screens import bcm, elv
     from contitool.gui.screens.fpke import FpkeCanDialog, FpkeCoilKeyLearnDialog
+    from contitool.report import ReportContents, ReportEntry
 
     cluster_dump = build_synthetic_fpke_dflash()
     info = analyze_fpke_dflash(cluster_dump)
@@ -291,6 +293,8 @@ def _dialogs(win, folder: Path, dflash: bytes) -> dict[str, Callable[[], QWidget
         "BCM keys": lambda: bcm.BcmReadKeysDialog(parent=win),
         "BCM repair": lambda: bcm.BcmRepairNvmDialog(cp_active=True, parent=win),
         "BCM NvM": lambda: bcm.BcmWriteNvmDialog(folder / "nvm.bin", block_count=3, dataset_count=1, parent=win),
+        "report preview": lambda: ReportPreviewDialog(win, ReportContents(
+            [ReportEntry("issue.md", ""), ReportEntry("dumps/Dflash.bin", b"1")], ["can.jsonl"])),
         "ELV IDp": lambda: elv.ElvReadIdpDialog(idac_locked=True, parent=win),
     }
 

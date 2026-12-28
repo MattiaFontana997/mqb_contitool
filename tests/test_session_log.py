@@ -415,7 +415,7 @@ def test_reentrant_session_scope_preserves_outer_session(tmp_path: Path) -> None
     assert "still alive after nested scope" in (outer_dir / "session.log").read_text(encoding="utf-8")
 
 
-def test_report_zip_excludes_raw_can_trace_without_dumps_and_includes_with_dumps(
+def test_report_zip_excludes_raw_can_trace_by_default_and_includes_it_when_asked(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     set_lang("en")
@@ -444,7 +444,7 @@ def test_report_zip_excludes_raw_can_trace_without_dumps_and_includes_with_dumps
             driver_dirs=[],
             dumps=None,
         )
-        # 2) Report WITH dumps explicitly attached: raw can_trace.jsonl IS included!
+        # 2) Raw traces explicitly attached: can_trace.jsonl IS included!
         full_zip = report.build_report_zip(
             tmp_path / "full.zip",
             failure,
@@ -453,6 +453,7 @@ def test_report_zip_excludes_raw_can_trace_without_dumps_and_includes_with_dumps
             tmp_path,
             driver_dirs=[],
             dumps={},
+            traces=True,
         )
         # 3) Custom out_dir different from session_dir still pulls active session's session.log + meta.json
         other_out = tmp_path / "custom_out"

@@ -12,7 +12,7 @@ Design invariants:
 - Zero overhead when no session is active (e.g. unit tests that do not launch GUI/CLI): a single global
   `None` check returns immediately.
 - Local session logs on disk stay full-fidelity for owner diagnostics (just like `contitool_runs/<unit>/`),
-  while `contitool.report.build_report_zip()` flushes, excludes raw `can_trace*.jsonl` unless dumps are
+  while `contitool.report.build_report_zip()` flushes, excludes raw `can_trace*.jsonl` unless traces are
   explicitly attached, and masks identifiers/secrets in `session.log` and `meta.json`.
 """
 

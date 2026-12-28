@@ -42,7 +42,9 @@ def test_report_zip_holds_logs_but_no_dumps_and_masks_ids(tmp_path: Path) -> Non
     failure = report.Failure("Reading the ECU memory", "No CAN frame from 0x6F1 within 1.5s", "Traceback …", started)
     env = report.environment("dpdu", "VW_D_PDU_API_OE", "VAS 6154 / VNCI")
     log = f"F190 VIN: {VIN}\nF17C FAZIT: {FAZIT}\nERR No CAN frame from 0x6F1 within 1.5s\n"
-    dest = report.build_report_zip(tmp_path / "r.zip", failure, env, log, out_dir, driver_dirs=[drv])
+    with zipfile.ZipFile(report.build_report_zip(tmp_path / "public.zip", failure, env, log, out_dir, driver_dirs=[drv])) as z:
+        assert not any(n.endswith((".jsonl", ".bin")) or n.startswith("driver_logs/") for n in z.namelist())
+    dest = report.build_report_zip(tmp_path / "r.zip", failure, env, log, out_dir, driver_dirs=[drv], traces=True)
 
     with zipfile.ZipFile(dest) as z:
         names = set(z.namelist())
@@ -180,11 +182,11 @@ def test_an_oversized_driver_log_goes_in_as_its_tail(tmp_path: Path, monkeypatch
     (drv / "PDUAPI_VW_#9.log").write_bytes(b"old frames" * 100 + b"\nPDUModuleConnect FAILED\n")
     failure = report.Failure("Reading the ECU memory", "boom", "Traceback …", time.time() - 1)
     dest = report.build_report_zip(tmp_path / "r.zip", failure, report.environment("dpdu", "x", "y"),
-                                   "log\n", tmp_path / "runs", driver_dirs=[drv])
+                                   "log\n", tmp_path / "runs", driver_dirs=[drv], traces=True)
 
     with zipfile.ZipFile(dest) as z:
         kept = z.read("driver_logs/VW_D_PDU_API_OE/PDUAPI_VW_#9.log")
-    assert len(kept) == 64 and kept.endswith(b"PDUModuleConnect FAILED\n")
+    assert kept == b"PDUModuleConnect FAILED\n"  # without the line that was cut: half a key is not recognized
 
 
 def test_driver_logs_come_from_the_driver_the_operation_ran_on(tmp_path: Path) -> None:
@@ -204,7 +206,7 @@ def test_driver_logs_come_from_the_driver_the_operation_ran_on(tmp_path: Path) -
     failure = report.Failure("Writing to ECU: CodeFlash", "boom", "Traceback …", started)
     env = report.environment("dpdu", "VW_D_PDU_API_OS", "VAS 6154 / VNCI")
     dest = report.build_report_zip(tmp_path / "r.zip", failure, env, "log\n", tmp_path / "runs",
-                                   driver_dirs=[used, other])
+                                   driver_dirs=[used, other], traces=True)
     with zipfile.ZipFile(dest) as z:
         logs = [n for n in z.namelist() if n.startswith("driver_logs/")]
     assert logs == ["driver_logs/VW_D_PDU_API_OS/PDUAPI_VW_#3.log"]
@@ -310,7 +312,8 @@ def test_secret_session_artifacts_excluded_driver_logs_masked_and_dumps_sanitize
     failure = report.Failure("Read", "err", "tb", started)
     env = report.environment("dpdu", "VW_D_PDU_API_OE", "VNCI")
 
-    plain = report.build_report_zip(tmp_path / "plain.zip", failure, env, "log\n", tmp_path / "runs", driver_dirs=[drv])
+    plain = report.build_report_zip(tmp_path / "plain.zip", failure, env, "log\n", tmp_path / "runs", driver_dirs=[drv],
+                                    traces=True)
     with zipfile.ZipFile(plain) as z:
         names = set(z.namelist())
         for fname in (
@@ -319,7 +322,6 @@ def test_secret_session_artifacts_excluded_driver_logs_masked_and_dumps_sanitize
             "bcm_keys.json",
             "bcm_ffb_backup.json",
             "elv_backup_report.json",
-            "mrr_read.can.log",
         ):
             assert not any(n.endswith(f"/{fname}") for n in names), fname
         rep_body = z.read("sessions/sess/fpke_read_report.json").decode("utf-8")
@@ -358,14 +360,14 @@ def test_can_log_excerpt_streams_oversized_and_survives_disappearing_files(tmp_p
     # TOCTOU: a file whose stat() raises OSError is skipped cleanly rather than aborting report creation
     runs = tmp_path / "runs"
     runs.mkdir()
-    good = runs / "ok.txt"
-    vanished = runs / "vanished.txt"
+    good = runs / "session.log"
+    vanished = runs / "session.1.log"
     good.write_text("hello\n", encoding="utf-8")
     vanished.write_text("bye\n", encoding="utf-8")
     orig_stat = Path.stat
 
     def flaky_stat(self: Path, *a, **k):
-        if self.name == "vanished.txt":
+        if self.name == "session.1.log":
             raise FileNotFoundError(self)
         return orig_stat(self, *a, **k)
 
@@ -379,5 +381,5 @@ def test_can_log_excerpt_streams_oversized_and_survives_disappearing_files(tmp_p
         driver_dirs=[],
     )
     with zipfile.ZipFile(out_zip) as z:
-        assert "sessions/ok.txt" in z.namelist()
-        assert "sessions/vanished.txt" not in z.namelist()
+        assert "sessions/session.log" in z.namelist()
+        assert "sessions/session.1.log" not in z.namelist()

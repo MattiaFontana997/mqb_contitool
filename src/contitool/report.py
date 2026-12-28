@@ -17,6 +17,7 @@ from pathlib import Path
 
 from contitool import __version__, session_log
 from contitool.i18n import get_lang, tr
+from contitool.privacy import mask_frames, mask_private, mask_private_keys
 
 ISSUES_PAGE = "https://github.com/perkthefox/mqb_contitool/issues"
 ISSUES_URL = f"{ISSUES_PAGE}/new"
@@ -131,6 +132,12 @@ _SECRET_SESSION_FILENAMES = frozenset({
     "elv_spc_backup_report.json",
     "elv_spc_report.json",
 })
+# JSON fields that identify a person, a car key or one unit; VIN and FAZIT keep their readable first part instead.
+_PRIVATE_FIELD = re.compile(
+    r"passw|passphrase|token|credential|user_?name|host_?name|e?mail|transponder|key_?ids?(?:_|$)|vcrn"
+    r"|serial(?:_?(?:number|no|id|hex))?$|ffb_serials",
+    re.IGNORECASE,
+)
 _SESSION_TEXT_TYPES = frozenset({".json", ".txt", ".log", ".jsonl", ".md"})
 
 
@@ -165,21 +172,40 @@ class Failure:
     finished: float = dataclasses.field(default_factory=time.time)
 
 
+_MASK_PIECE = 64 * 1024  # characters
+
+
 def mask_ids(text: str) -> str:
-    """Hide the serial part of VINs and FAZIT IDs, cryptographic vehicle secrets, and the user's home folder
-    (its name is the OS user name) in text that may end up in a public issue."""
+    """Hide everything private; see `_mask_lines`. A long log goes in pieces of whole lines, so that the window
+    stays alive while another thread masks it."""
+    text = mask_private_keys(text)
+    if len(text) <= _MASK_PIECE:
+        return _mask_lines(text)
+    out, start = [], 0
+    while start < len(text):
+        end = text.find("\n", start + _MASK_PIECE)
+        end = len(text) if end < 0 else end + 1
+        out.append(_mask_lines(text[start:end]))
+        start = end
+    return "".join(out)
+
+
+def _mask_lines(text: str) -> str:
+    """Hide the serial part of VINs and FAZIT IDs, cryptographic vehicle secrets, credentials, and what names the
+    user or the PC (see `contitool.privacy`) in text that may end up in a public issue."""
     home = os.path.expanduser("~")
     posix_home = home.replace("\\", "/").rstrip("/")
     if len([p for p in posix_home.split("/") if p and p != "~"]) > 1:  # "~", "/", "C:/": nothing to hide
         variants = {home, posix_home, posix_home.replace("/", "\\"), posix_home.replace("/", "\\\\")}
         for h in sorted(variants, key=len, reverse=True):
             text = re.sub(re.escape(h) + r"(?![\w.-])", "~", text, flags=re.I)
+    text = mask_private(text)
     text = _JSON_SECRET_KV.sub(r"\1[REDACTED]\3", text)
     text = _JSON_HEX_SECRET.sub(_mask_json_hex_secret, text)
     text = _LABELED_SECRET.sub(r"\1[REDACTED]", text)
     text = _MARKED_SECRET.sub(r"\1\2[REDACTED]", text)
     text = _KEY_SHAPED.sub("[REDACTED]", text)
-    return _FAZIT.sub(r"\1********", _VIN.sub(_mask_vin_match, text))
+    return mask_frames(_FAZIT.sub(r"\1********", _VIN.sub(_mask_vin_match, text)))
 
 
 def environment(interface: str = "", port: str = "", adapter: str = "") -> dict[str, str]:
@@ -255,9 +281,25 @@ def driver_logs(since: float, dirs: list[Path] | None = None, *, fallback: bool 
     return [e[0] for e in sorted(picked, key=lambda e: e[1])]
 
 
-def session_files(out_dir: Path, since: float, *, with_dumps: bool = False) -> list[Path]:
-    """Files ContiTool wrote during the operation (logs, JSON results); memory dumps (*.bin) and secret-bearing
-    artifacts only `with_dumps`, never archives (*.zip — the report itself is saved into the same folder by default),
+def _is_journal(name: str) -> bool:
+    """session.log and its rotated segments: messages of the program, without bus traffic."""
+    return name == "session.log" or (name.startswith("session.") and name.endswith(".log"))
+
+
+def is_raw_trace(path: Path) -> bool:
+    """Recorded bus traffic. Keys, VIN and FAZIT travel in it split over frames, with nothing to recognize them by."""
+    name = path.name.lower()
+    return (
+        path.suffix.lower() in (".jsonl", ".asc", ".blf", ".trc", ".csv")
+        or name.startswith("can_trace")
+        or (path.suffix.lower() == ".log" and not _is_journal(name))
+    )
+
+
+def session_files(out_dir: Path, since: float, *, with_dumps: bool = False, with_traces: bool = False) -> list[Path]:
+    """Files ContiTool wrote during the operation. By default only those whose text can be masked with certainty:
+    the session journal and JSON results. Raw bus traffic only `with_traces`; memory dumps (*.bin), text exports and
+    secret-bearing artifacts only `with_dumps`, never archives (*.zip — the report itself is saved into the same folder by default),
     never key material (ContiTool_keys, *.pem — a new key pair is saved next to the dumps, and the report is meant for
     a public issue)."""
     try:
@@ -275,14 +317,13 @@ def session_files(out_dir: Path, since: float, *, with_dumps: bool = False) -> l
             if p.name.startswith(".") or p.suffix.lower() in skip:
                 continue
             name_lc = p.name.lower()
-            is_raw_session_can_trace = name_lc == "can_trace.jsonl" or (
-                name_lc.startswith("can_trace.") and name_lc.endswith(".jsonl")
-            )
-            if not with_dumps and (
-                p.suffix.lower() not in _SESSION_TEXT_TYPES
+            if is_raw_trace(p):
+                if not with_traces:
+                    continue
+            elif not with_dumps and (
+                not (p.suffix.lower() == ".json" or _is_journal(name_lc))
                 or name_lc in _SECRET_SESSION_FILENAMES
-                or is_raw_session_can_trace
-                or name_lc.endswith((".can.log", "_immo_passport.json", "_transfer_plan.json"))
+                or name_lc.endswith(("_immo_passport.json", "_transfer_plan.json"))
                 or name_lc.startswith("[sync]_")
                 or name_lc == "mqb_dealer_sync.txt"
             ):
@@ -447,7 +488,8 @@ def _session_json(text: str) -> str | None:
         ):
             exclude = True
         for key in record:
-            if key.lower() in sections:
+            private = _PRIVATE_FIELD.search(key) and not isinstance(record[key], bool | None)
+            if key.lower() in sections or private:
                 record[key] = "[REDACTED]"
                 changed = True
         return record
@@ -462,6 +504,165 @@ def _session_json(text: str) -> str | None:
         return None
 
 
+@dataclasses.dataclass(frozen=True)
+class ReportEntry:
+    """One file of the archive, exactly as it will be written."""
+
+    name: str
+    payload: str | bytes
+
+    @property
+    def size(self) -> int:
+        return len(self.payload.encode("utf-8")) if isinstance(self.payload, str) else len(self.payload)
+
+
+@dataclasses.dataclass(frozen=True)
+class ReportContents:
+    entries: list[ReportEntry]
+    omitted: list[str]  # raw traces, driver logs and dumps of the operation that stay on this PC
+
+
+def _text_tail(path: Path) -> str:
+    """The end of a log. The first line is dropped when cut: half a key would not be recognized."""
+    with path.open("rb") as fh:
+        size = fh.seek(0, os.SEEK_END)
+        start = max(0, size - DRIVER_LOG_TAIL)
+        fh.seek(start)
+        if start:
+            fh.readline()
+        return fh.read().decode("utf-8", errors="replace")
+
+
+def collect_report(
+    failure: Failure,
+    env: dict[str, str],
+    log_text: str,
+    out_dir: Path,
+    *,
+    driver_dirs: list[Path] | None = None,
+    dumps: dict[str, Path] | None = None,
+    traces: bool = False,
+) -> ReportContents:
+    """Everything the archive will hold, already masked, for a preview. The files on disk are only read.
+
+    `dumps` (None = no dumps at all): the dumps loaded in the program, by name inside dumps/ — with them also the
+    memory dumps the operation itself wrote (backups before a write, readbacks), up to DUMP_BUDGET.
+    `traces`: recorded CAN traffic and D-PDU driver logs. Masking cannot find everything in them."""
+    session_log.flush_active_session()
+    entries: list[ReportEntry] = []
+    omitted: list[str] = []
+
+    def add(name: str, payload: str | bytes) -> None:
+        entries.append(ReportEntry(name, payload))
+
+    add("README.txt", tr(
+        "report.readme",
+        traces=tr("report.readme_traces") if traces else "",
+        dumps=tr("report.dumps_memory_dumps_loaded_program_sessions_also") if dumps is not None else "",
+    ))
+    add("issue.md", issue_body(failure, env, log_text))
+    add("contitool_log.txt", mask_ids(log_text))
+    add("traceback.txt", mask_ids(failure.traceback or failure.message))
+    for name, p in (dumps or {}).items():
+        try:
+            if not p.is_file():
+                continue
+            arc = _safe_dump_arcname(name, p.name)
+            raw_dump = p.read_bytes()
+        except OSError:
+            continue
+        add(arc, raw_dump)
+    budget = DUMP_BUDGET
+    logs_budget = SESSION_LOG_BUDGET
+
+    # (folder, name in the archive, inside _logs/)
+    sources: list[tuple[Path, str, bool]] = [(out_dir, "sessions", False)]
+    active_sess_dir = session_log.active_session_dir()
+    if active_sess_dir is not None and active_sess_dir.is_dir():
+        try:
+            inside = out_dir.is_dir() and active_sess_dir.resolve().is_relative_to(out_dir.resolve())
+        except OSError:
+            inside = False
+        if not inside:
+            sources.append((active_sess_dir, f"sessions/_logs/{active_sess_dir.name}", True))
+    session_entries: dict[str, tuple[Path, bool]] = {}
+    for folder, prefix, is_logs in sources:
+        chosen = set(session_files(folder, failure.started, with_dumps=dumps is not None, with_traces=traces))
+        for p in session_files(folder, failure.started, with_dumps=True, with_traces=True):
+            rel = p.relative_to(folder)
+            arc = mask_ids(f"{prefix}/{rel.as_posix()}")
+            if p in chosen:
+                session_entries.setdefault(arc, (p, is_logs or "_logs" in (part.lower() for part in rel.parts)))
+            else:
+                omitted.append(arc)
+
+    # Within `_logs/`, prioritize meta.json and active session.log / can_trace.jsonl before rotated segments.
+    def _entry_priority(item: tuple[str, tuple[Path, bool]]) -> tuple[int, int, str]:
+        arc, (p, in_logs) = item
+        if not in_logs:
+            return (0, 0, arc)
+        rank = {"meta.json": 0, "session.log": 1, "can_trace.jsonl": 2}.get(p.name.lower(), 3)
+        return (1, rank, arc)
+
+    for arc, (p, in_logs) in sorted(session_entries.items(), key=_entry_priority):
+        payload: str | bytes | None = None
+        try:
+            st_size = p.stat().st_size
+            if p.suffix.lower() == ".bin":
+                if st_size <= budget:
+                    payload = p.read_bytes()
+                    budget -= len(payload)
+            elif p.suffix.lower() == ".jsonl":
+                payload = mask_ids(_can_log_excerpt(p))
+            elif p.suffix.lower() == ".log" and st_size > DRIVER_LOG_TAIL:
+                payload = mask_ids(_text_tail(p))
+            elif st_size <= 20 * 1024 * 1024:
+                if p.suffix.lower() in _SESSION_TEXT_TYPES:
+                    text: str | None = p.read_text(encoding="utf-8", errors="replace")
+                    if dumps is None and p.suffix.lower() == ".json":
+                        text = _session_json(text or "")
+                    payload = None if text is None else mask_ids(text)
+                else:
+                    payload = p.read_bytes()
+        except OSError:
+            continue
+        if payload is not None and in_logs:
+            size = ReportEntry(arc, payload).size
+            if size > logs_budget:
+                payload = None
+            else:
+                logs_budget -= size
+        if payload is None:
+            omitted.append(arc)
+        else:
+            add(arc, payload)
+
+    dirs = driver_log_dirs() if driver_dirs is None else driver_dirs
+    # Only the driver this operation ran on: another one's logs mislead. A 2.0.1c report for a run on the
+    # ODIS-S driver came with VCTool driver logs from an hour earlier, because "the newest two anywhere" was
+    # the fallback. The newest of the right driver are still taken when none falls inside the window.
+    own = [d for d in dirs if d.parent.name and d.parent.name in env.get("Adapter", "")]
+    for p in driver_logs(failure.started, own or dirs, fallback=bool(own)):
+        arc = mask_ids(f"driver_logs/{p.parent.parent.name}/{p.name}")
+        if not traces:
+            omitted.append(arc)
+            continue
+        try:
+            add(arc, mask_ids(_text_tail(p)))  # one log covers a whole run: keep its end, the error is there
+        except OSError:
+            continue
+    return ReportContents(entries, omitted)
+
+
+def write_report_zip(dest: Path, entries: list[ReportEntry]) -> Path:
+    """Write what the preview showed, nothing else; returns the path."""
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(dest, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as z:
+        for entry in entries:
+            z.writestr(entry.name, entry.payload)
+    return dest
+
+
 def build_report_zip(
     dest: Path,
     failure: Failure,
@@ -471,134 +672,11 @@ def build_report_zip(
     *,
     driver_dirs: list[Path] | None = None,
     dumps: dict[str, Path] | None = None,
+    traces: bool = False,
 ) -> Path:
-    """Write the report archive; returns its path.
-
-    `dumps` (None = no dumps at all): the dumps loaded in the program, by name inside dumps/ — with them also the
-    memory dumps the operation itself wrote (backups before a write, readbacks), up to DUMP_BUDGET."""
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    session_log.flush_active_session()
-    readme = tr(
-        "report.contitool_problem_report_issue_md_text_github",
-        state=(tr("report.dumps_memory_dumps_loaded_program_sessions_also") if dumps is not None else ''),
-    )
-    with zipfile.ZipFile(dest, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as z:
-        z.writestr("README.txt", readme)
-        z.writestr("issue.md", issue_body(failure, env, log_text))
-        z.writestr("contitool_log.txt", mask_ids(log_text))
-        z.writestr("traceback.txt", mask_ids(failure.traceback or failure.message))
-        for name, p in (dumps or {}).items():
-            try:
-                if not p.is_file():
-                    continue
-                arc = _safe_dump_arcname(name, p.name)
-                raw_dump = p.read_bytes()
-            except OSError:
-                continue
-            z.writestr(arc, raw_dump)
-        budget = DUMP_BUDGET
-        logs_budget = SESSION_LOG_BUDGET
-        session_entries: list[tuple[str, Path, bool]] = [
-            (
-                mask_ids("sessions/" + p.relative_to(out_dir).as_posix()),
-                p,
-                "_logs" in (part.lower() for part in p.relative_to(out_dir).parts),
-            )
-            for p in session_files(out_dir, failure.started, with_dumps=dumps is not None)
-        ]
-        active_sess_dir = session_log.active_session_dir()
-        if active_sess_dir is not None and active_sess_dir.is_dir():
-            in_out_dir = False
-            try:
-                in_out_dir = out_dir.is_dir() and active_sess_dir.resolve().is_relative_to(out_dir.resolve())
-            except OSError:
-                in_out_dir = False
-            if not in_out_dir:
-                seen_arcs = {arc for arc, _, _ in session_entries}
-                for p in session_files(active_sess_dir, failure.started, with_dumps=dumps is not None):
-                    arc = mask_ids(f"sessions/_logs/{active_sess_dir.name}/{p.relative_to(active_sess_dir).as_posix()}")
-                    if arc not in seen_arcs:
-                        session_entries.append((arc, p, True))
-                        seen_arcs.add(arc)
-
-        # Within `_logs/`, prioritize meta.json and active session.log / can_trace.jsonl before rotated segments.
-        def _entry_priority(item: tuple[str, Path, bool]) -> tuple[int, int, str]:
-            arc, p, in_logs = item
-            if not in_logs:
-                return (0, 0, arc)
-            nm = p.name.lower()
-            if nm == "meta.json":
-                rank = 0
-            elif nm == "session.log":
-                rank = 1
-            elif nm == "can_trace.jsonl":
-                rank = 2
-            else:
-                rank = 3
-            return (1, rank, arc)
-
-        for arc, p, in_logs in sorted(session_entries, key=_entry_priority):
-            try:
-                st_size = p.stat().st_size
-                if p.suffix.lower() == ".bin":
-                    if st_size > budget:
-                        continue
-                    payload: str | bytes = p.read_bytes()
-                    budget -= len(payload)
-                elif p.suffix.lower() == ".jsonl":
-                    payload = mask_ids(_can_log_excerpt(p))
-                elif p.suffix.lower() == ".log" and st_size > DRIVER_LOG_TAIL:
-                    with p.open("rb") as fh:
-                        fh.seek(-DRIVER_LOG_TAIL, os.SEEK_END)
-                        fh.readline()  # discard partial first line so split secrets cannot bypass masking
-                        raw_tail = fh.read()
-                    payload = mask_ids(raw_tail.decode("utf-8", errors="replace"))
-                elif st_size <= 20 * 1024 * 1024:
-                    if p.suffix.lower() in _SESSION_TEXT_TYPES:
-                        text = p.read_text(encoding="utf-8", errors="replace")
-                        is_session_journal = in_logs and p.suffix.lower() == ".log" and p.name.lower().startswith("session.")
-                        if dumps is None and not is_session_journal and (
-                            ("Sync (32 B)" in text and "Sync0 (P7)" in text)
-                            or ("S0 (16 B)" in text and "Slot A" in text)
-                        ):
-                            continue
-                        if dumps is None and p.suffix.lower() == ".json":
-                            safe = _session_json(text)
-                            if safe is None:
-                                continue
-                            text = safe
-                        payload = mask_ids(text)
-                    else:
-                        payload = p.read_bytes()
-                else:
-                    continue
-            except OSError:
-                continue
-            if in_logs:
-                payload_len = len(payload.encode("utf-8")) if isinstance(payload, str) else len(payload)
-                if payload_len > logs_budget:
-                    continue
-                logs_budget -= payload_len
-            z.writestr(arc, payload)
-        dirs = driver_log_dirs() if driver_dirs is None else driver_dirs
-        # Only the driver this operation ran on: another one's logs mislead. A 2.0.1c report for a run on the
-        # ODIS-S driver came with VCTool driver logs from an hour earlier, because "the newest two anywhere" was
-        # the fallback. The newest of the right driver are still taken when none falls inside the window.
-        own = [d for d in dirs if d.parent.name and d.parent.name in env.get("Adapter", "")]
-        for p in driver_logs(failure.started, own or dirs, fallback=bool(own)):
-            arc = mask_ids(f"driver_logs/{p.parent.parent.name}/{p.name}")
-            try:
-                st_size = p.stat().st_size
-                if st_size > DRIVER_LOG_TAIL:  # one log now covers a whole run: keep its end, the error is there
-                    with p.open("rb") as fh:
-                        fh.seek(-DRIVER_LOG_TAIL, os.SEEK_END)
-                        raw_log = fh.read()
-                else:
-                    raw_log = p.read_bytes()
-            except OSError:
-                continue
-            z.writestr(arc, mask_ids(raw_log.decode("utf-8", errors="replace")))
-    return dest
+    """collect_report() and write_report_zip() in one step."""
+    contents = collect_report(failure, env, log_text, out_dir, driver_dirs=driver_dirs, dumps=dumps, traces=traces)
+    return write_report_zip(dest, contents.entries)
 
 
 def failure_from_exception(exc_type: type[BaseException], exc: BaseException, tb: object, started: float) -> Failure:
