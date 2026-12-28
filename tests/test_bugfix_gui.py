@@ -793,13 +793,14 @@ def test_main_window_cluster_provider_close_guard_kombi_symmetry_and_frf(
     assert not win.bcm_screen.is_open
     assert win._active_screen in ("fpke", "kombi")
 
-    # Opening J533 without bus scan must close BOTH fpke_screen and kombi_screen symmetrically
+    # Opening J533 without bus scan must keep BOTH fpke_screen and kombi_screen open, with their own data
     j533_dir = _dumps(tmp_path / "j533", synth_cflash, synth_dflash, synth_uflash)
     win.open_folder(str(j533_dir))
     app.processEvents()
     assert win.ws.is_open
-    assert not win.fpke_screen.is_open
-    assert not win.kombi_screen.is_open
+    assert win._active_screen == "j533"
+    assert win.fpke_screen.is_open and win.fpke_screen.document.working_dflash_bytes == fpke_df
+    assert win.kombi_screen.is_open and win.kombi_screen.document.working_dflash_bytes == kombi_df
 
     # offer_problem_report must NOT attach J533 dumps when BCM or MRR is active
     captured_dumps: list[dict] = []
