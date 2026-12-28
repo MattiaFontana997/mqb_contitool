@@ -14,6 +14,7 @@ from contitool.can.hw_applets import (
     EEPROM_M95640_READER_STUB,
     EXPECTED_CFLASH_FACI_STUB_SHA256,
     EXPECTED_EEPROM_READER_STUB_SHA256,
+    EXPECTED_EEPROM_WRITER_SHA256,
     EXPECTED_OPBT_READER_STUB_SHA256,
     EXPECTED_UFLASH_FACI_STUB_SHA256,
     OPBT_READER_STUB,
@@ -21,6 +22,7 @@ from contitool.can.hw_applets import (
     UFLASH_STUB_PAGES_IMM_OFFSET,
     build_cflash_faci_stub,
     build_m95640_reader_payload,
+    build_m95640_writer_payload,
     build_opbt_reader_payload,
     build_uflash_faci_stub,
 )
@@ -491,15 +493,57 @@ def build_service_loader_uds_steps() -> tuple[bytes, bytes, bytes]:
     return _did_req(stage1), _did_req(stage2), trigger
 
 
-def fbl_sa2(seed: int) -> int:
-    """Compute Continental J533 FBL SecurityAccess Level 0x11/0x12 key via exact VAG SA2 VM algorithm."""
+# The FBL's own SA2 script in CodeFlash. Everything but its loop count is the same on every unit seen so far:
+# 11 on 3Q0907530E (key accepted 2026-12-01), 12 on 3Q0907530D HW 621, which answers a key of 11 with `7F 27 35`.
+FBL_SA2_SCRIPT_OFFSET = 0x0000A377
+FBL_SA2_DEFAULT_ROUNDS = 11
+_SA2_STEP_CLEAR = bytes.fromhex("814a0a8400000001871edc6f41")
+_SA2_STEP_SET = bytes.fromhex("814a07871edc6f416b059300000001")
+_FBL_SA2_SCRIPT_HEAD = _SA2_STEP_CLEAR * 2 + _SA2_STEP_SET + _SA2_STEP_CLEAR * 4 + _SA2_STEP_SET + b"\x68"
+_FBL_SA2_SCRIPT_TAIL = bytes.fromhex("84803614234a058704000200494c")
+
+
+def fbl_sa2_rounds(cflash: bytes | None) -> int | None:
+    """Loop count of the SA2 script in this ECU's CodeFlash; `None` without a boot area or for an unknown script."""
+    if not cflash:
+        return None
+    head_len, tail_len = len(_FBL_SA2_SCRIPT_HEAD), len(_FBL_SA2_SCRIPT_TAIL)
+    pos = FBL_SA2_SCRIPT_OFFSET + head_len
+    if (
+        bytes(cflash[FBL_SA2_SCRIPT_OFFSET:pos]) == _FBL_SA2_SCRIPT_HEAD
+        and bytes(cflash[pos + 1 : pos + 1 + tail_len]) == _FBL_SA2_SCRIPT_TAIL
+    ):
+        return cflash[pos] or None
+    boot = bytes(cflash[:0xC200])
+    hits: list[int] = []
+    search_from = 0
+    while True:
+        idx = boot.find(_FBL_SA2_SCRIPT_HEAD, search_from)
+        if idx == -1:
+            break
+        r_pos = idx + head_len
+        if boot[r_pos + 1 : r_pos + 1 + tail_len] == _FBL_SA2_SCRIPT_TAIL and boot[r_pos]:
+            hits.append(boot[r_pos])
+        search_from = idx + 1
+    return hits[0] if len(hits) == 1 else None
+
+
+def fbl_sa2_rounds_by_sw(sw_ver: str) -> int:
+    """Loop count to assume when this ECU's CodeFlash was never read: 12 for SW 6xxx (e-Golf, seen on 6383), else 11."""
+    return 12 if len(sw_ver) == 4 and sw_ver.isdigit() and sw_ver[0] == "6" else FBL_SA2_DEFAULT_ROUNDS
+
+
+def fbl_sa2(seed: int, rounds: int = FBL_SA2_DEFAULT_ROUNDS) -> int:
+    """Compute Continental J533 FBL SecurityAccess Level 0x11/0x12 key via exact VAG SA2 VM algorithm.
+
+    `rounds` is the loop count of the unit's own script (`fbl_sa2_rounds`)."""
     x = seed & 0xFFFFFFFF
     for step in range(8):
         msb = (x >> 31) & 1
         x = ((x << 1) | (1 if step in (2, 7) else 0)) & 0xFFFFFFFF
         if msb:
             x ^= 0x1EDC6F41
-    for _ in range(11):
+    for _ in range(rounds):
         borrow = x < 0x80361423
         x = (x - 0x80361423) & 0xFFFFFFFF
         if borrow:
@@ -536,6 +580,8 @@ def verify_payload_self_tests() -> None:
         raise RuntimeError("Embedded OPBT_READER_STUB SHA-256 self-test failed")
     if hashlib.sha256(EEPROM_M95640_READER_STUB).hexdigest() != EXPECTED_EEPROM_READER_STUB_SHA256:
         raise RuntimeError("Embedded EEPROM_M95640_READER_STUB SHA-256 self-test failed")
+    if hashlib.sha256(build_m95640_writer_payload([(0, bytes(32))])).hexdigest() != EXPECTED_EEPROM_WRITER_SHA256:
+        raise RuntimeError("M95640 writer SHA-256 self-test failed")
     sa2_vectors = {
         0x00000001: 0x7DAD27A0,
         0x12345678: 0x7CA16271,

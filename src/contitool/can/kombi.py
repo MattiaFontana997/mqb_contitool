@@ -28,6 +28,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from contitool.can.diag_filter import read_diag_filter_status, report_diag_filter_status
 from contitool.can.fpke import (
     FpkeCanLink,
     _is_broken_serial_bus_error,
@@ -219,6 +220,9 @@ KOMBI_KNOWN_STAGING_ADDRS: tuple[int, ...] = (
     KOMBI_RAM_STAGING_ADDR,       # 0xFEDD5508 (5NA920740B / 5NA920850B SW 0310)
     KOMBI_0312_RAM_STAGING_ADDR,  # 0xFEDD6138 (5F0920750E SW 0310 / 5F0920759E SW 0312)
     0xFEDDC3E0,                   # 0xFEDDC3E0 (5G1920895B SW 4191)
+    0xFEDDC1D4,                   # 0xFEDDC1D4 (3G0920798A SW 0480)
+    0xFEDCD7B8,                   # 0xFEDCD7B8 (5GE920870 SW 2300)
+    0xFEDD60D8,                   # 0xFEDD60D8 (5E0920751D SW 8311)
     0xFEDD5708,                   # 0xFEDD5708 (3V0920711 SW 6421 / 5F0920863 SW 6420 / 5G1920958A SW 4090/6420)
     0xFEDD4AE8,                   # 0xFEDD4AE8 (5G1920840A SW 6420)
     0xFEDD46A8,                   # 0xFEDD46A8 (5G1920658 / 5E0920951 SW 4270)
@@ -2004,6 +2008,16 @@ def kombi_read_all_eel_in_session(
                             )
                             verified_id = getattr(link, "_kombi_fd11_id_15b", None)
                             break
+        if verified_id is None and not saw_blank_20_ff:
+            # SL 7 can still be open from before a restart of this program. Then nobody has searched the staging
+            # buffer of unknown firmware yet. Search for the SL 7 record staged above, then stage the ID there:
+            # only an ID record with a valid CRC proves the address.
+            hit = _scan_ram_for_sl7_key(link, reporter=reporter)
+            for cand_stg in (hit[2], hit[2] - 0x28) if hit is not None else ():
+                with contextlib.suppress(UdsNegativeResponse, RuntimeError, OSError):
+                    link.request_uds(b"\x2e\xfd\x11\x0a\x00", 0x6E, timeout=1.5)
+                    if _accept_staged_id20(fpke_read_memory_0x23(link, cand_stg, 20, timeout=1.5), cand_stg):
+                        break
         if isinstance(verified_id, bytes) and len(verified_id) == 15:
             if verified_id == b"\xff" * 15:
                 blank_fd11_id = True
@@ -2248,30 +2262,42 @@ def kombi_read_all_eel_in_session(
     return dflash_64k, eel_logical_bytes, meta
 
 
-# Engine-bonnet (hood) contact DID on the MQB BCM (09). The cluster can withhold the SL 7
-# SecurityAccess seed (27 03) while the bonnet is closed, causing a bonnet-closed Kombi read
-# to time out without an NRC. Not absolute: opening the bonnet latches the tamper-unlock for
-# the session. Measured live on 565920790F: open = 0xF1 (bit 0 = 1), closed = 0xF0 (bit 0 = 0).
+# Engine-bonnet (hood) contact DID on the MQB BCM (09): the fallback when the gateway does not report its diagnostic
+# filter (DID 0x539B). Measured live on 565920790F: open = 0xF1 (bit 0 = 1), closed = 0xF0 (bit 0 = 0).
 KOMBI_BCM_BONNET_DID = 0x1961
+_GW_UDS_TX_ID = 0x710
+_GW_UDS_RX_ID = 0x77A
 _BCM_UDS_TX_ID = 0x70E
 _BCM_UDS_RX_ID = 0x778
 
 
-def _preflight_warn_bonnet_closed(link: Any, *, reporter: OperationReporter = NULL_REPORTER) -> None:
-    """Best-effort check of the BCM (09) engine-bonnet contact before an SL 7 read in-car (`via_gateway=True`).
+def _preflight_warn_diag_filter(link: Any, *, reporter: OperationReporter = NULL_REPORTER) -> None:
+    """Best-effort check, before an SL 7 read in-car (`via_gateway=True`), that the gateway lets `27 03` through.
 
-    Skipped on direct bench links (`via_gateway=False`, where no BCM is attached) and on hardware-bound
-    `uds_only` D-PDU channels (where mutating `UDS_TX_ID`/`UDS_RX_ID` does not retarget 09; in that case
-    `_read_ident_dids` during scan and the `27 03` timeout hint cover the advisory). No reply / NRC / any
-    error is ignored silently and link addressing is always restored.
+    Asks the gateway for its diagnostic filter status; only if it does not report one, falls back to the BCM (09)
+    engine-bonnet contact. Skipped on direct bench links and on hardware ISO-TP / `uds_only` channels, which stay
+    bound to the cluster whatever `UDS_TX_ID`/`UDS_RX_ID` say (the bus scan and the `27 03` timeout hint cover
+    those). No reply / NRC / any error is ignored silently and link addressing is always restored.
     """
-    if not getattr(link, "via_gateway", False) or getattr(link, "uds_only", False):
+    if (
+        not getattr(link, "via_gateway", False)
+        or getattr(link, "uds_only", False)
+        or _link_uses_hw_uds(link)
+    ):
         return
     tx0 = getattr(link, "UDS_TX_ID", None)
     rx0 = getattr(link, "UDS_RX_ID", None)
     pad0 = getattr(link, "UDS_FC_PAD", None)
     did_req = bytes([0x22, KOMBI_BCM_BONNET_DID >> 8, KOMBI_BCM_BONNET_DID & 0xFF])
     try:
+        link.UDS_TX_ID = _GW_UDS_TX_ID
+        link.UDS_RX_ID = _GW_UDS_RX_ID
+        with contextlib.suppress(Exception):
+            link.UDS_FC_PAD = 0x55
+        status = read_diag_filter_status(link, timeout=0.5)
+        if status is not None:
+            report_diag_filter_status(status, reporter=reporter)
+            return
         link.UDS_TX_ID = _BCM_UDS_TX_ID
         link.UDS_RX_ID = _BCM_UDS_RX_ID
         with contextlib.suppress(Exception):
@@ -2355,7 +2381,7 @@ def can_kombi_full_read(
                 total_steps,
                 tr("can.kombi.establishing_fd11_supplier_level_7_sl_7"),
             )
-            _preflight_warn_bonnet_closed(link, reporter=reporter)
+            _preflight_warn_diag_filter(link, reporter=reporter)
             try:
                 sl7_info = kombi_ensure_sl7(link, wake_seconds=wake_seconds, reporter=reporter)
             except TimeoutError as exc:
