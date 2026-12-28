@@ -1,0 +1,11 @@
+{
+ "demo": "DEMO-NOT-REAL",
+ "unit": "kombi",
+ "address": "17",
+ "dtcs": [
+  {
+   "code": "C10000",
+   "status": 8
+  }
+ ]
+}

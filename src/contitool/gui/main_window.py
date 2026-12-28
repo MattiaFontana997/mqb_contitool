@@ -20,7 +20,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from contitool import __version__, session_log
+from contitool import __version__, demo, session_log
 from contitool.can import (
     BusScanResult,
     DiscoveredEcu,
@@ -94,7 +94,7 @@ from contitool.core.frf import (
 )
 from contitool.core.kombi import detect_kombi_files, is_kombi_ident
 from contitool.core.mrr import MRR_DFLASH_SIZE, mrr_detect_profile, mrr_parse_dflash_fee
-from contitool.gui import motion, preferences
+from contitool.gui import demo_mode, motion, preferences
 from contitool.gui.connection import CanConnection, ConnectionDialog, ensure_ready
 from contitool.gui.dialogs.guide import GuideDialog
 from contitool.gui.dialogs.identified import EcuFoundDialog
@@ -161,6 +161,11 @@ class MainWindow(QMainWindow):
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(0)
         lay.addWidget(self._build_header())
+        self.demo_bar = demo_mode.DemoBar() if demo.is_active() else None
+        if self.demo_bar is not None:
+            lay.addWidget(self.demo_bar)
+            self.demo_bar.sample_requested.connect(lambda kind: demo_mode.open_unit(self, kind))
+            demo_mode.connect_demo_adapter(self.conn)
 
         self.vnci_banner_wrap = QWidget()
         vb_lay = QVBoxLayout(self.vnci_banner_wrap)
@@ -431,6 +436,10 @@ class MainWindow(QMainWindow):
         self.menu_help.addAction(self.act_guide)
         self.menu_help.addAction(self.act_problem)
         self.menu_help.addAction(self.act_open_logs)
+        self.act_demo = act(lambda: demo_mode.start_separate_demo(self))
+        self.act_demo.setVisible(not demo.is_active())
+        self.act_updates.setVisible(not demo.is_active())
+        self.menu_help.addAction(self.act_demo)
         self.menu_help.addAction(self.act_updates)
         self.menu_help.addAction(self.act_about)
 
@@ -824,7 +833,7 @@ class MainWindow(QMainWindow):
         chosen = folder or QFileDialog.getExistingDirectory(
             self, tr("ui.main_window.folder_ecu_dumps"), str(Path.cwd())
         )
-        if chosen:
+        if chosen and not demo_mode.refused(self, chosen):
             folder_path = Path(chosen)
             kombi_files = detect_kombi_files([folder_path])
             fpke_files = detect_fpke_files([folder_path])
@@ -935,6 +944,8 @@ class MainWindow(QMainWindow):
     def _load_paths(self, paths: list[Path]) -> None:
         if len(paths) == 1 and paths[0].is_dir():
             self.open_folder(str(paths[0]))
+            return
+        if demo_mode.refused(self, *paths):
             return
         file_list = [p for p in paths if p.is_file()]
         kombi_files = detect_kombi_files(file_list)
@@ -2302,6 +2313,9 @@ class MainWindow(QMainWindow):
     # ────────────────────────────── misc ──────────────────────────────
     def retranslate_ui(self) -> None:
         self.setWindowTitle(f"ContiTool {__version__}")
+        self.act_demo.setText(tr("demo.menu.start"))
+        if self.demo_bar is not None:
+            self.demo_bar.retranslate_ui()
         self.menu_file.setTitle(tr("common.file"))
         self.act_scan.setText(tr("ui.main_window.scan_can_bus"))
         self.act_read.setText(tr("ui.main_window.read_ecu_over_can"))

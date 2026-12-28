@@ -1,0 +1,67 @@
+{
+ "demo": true,
+ "kind": "elv",
+ "address": "2B",
+ "tx_id": 1841,
+ "rx_id": 1947,
+ "ident": [
+  {
+   "did": "F187",
+   "label_ru": "Номер детали",
+   "label_en": "Part number",
+   "value": "3Q0905861"
+  },
+  {
+   "did": "F189",
+   "label_ru": "Версия ПО",
+   "label_en": "Software version",
+   "value": "0032"
+  },
+  {
+   "did": "F191",
+   "label_ru": "Номер оборудования",
+   "label_en": "Hardware number",
+   "value": "3Q0905861"
+  },
+  {
+   "did": "F1A3",
+   "label_ru": "Версия оборудования",
+   "label_en": "Hardware version",
+   "value": "H05"
+  },
+  {
+   "did": "F197",
+   "label_ru": "Имя системы",
+   "label_en": "System name",
+   "value": "DEMO ELV-MQBB"
+  },
+  {
+   "did": "F17C",
+   "label_ru": "FAZIT",
+   "label_en": "FAZIT",
+   "value": "TST-DEM01.01.2400000001"
+  },
+  {
+   "did": "F190",
+   "label_ru": "VIN",
+   "label_en": "VIN",
+   "value": "WVWZZZAUZNW000001"
+  },
+  {
+   "did": "F19E",
+   "label_ru": "ODX",
+   "label_en": "ODX",
+   "value": "EV_ELVMarquMQBB"
+  }
+ ],
+ "dtcs": [
+  {
+   "code": "100100",
+   "status": 9
+  },
+  {
+   "code": "C14000",
+   "status": 8
+  }
+ ]
+}

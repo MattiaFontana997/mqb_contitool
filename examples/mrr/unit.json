@@ -1,0 +1,63 @@
+{
+ "demo": true,
+ "kind": "mrr",
+ "address": "13",
+ "tx_id": 1879,
+ "rx_id": 1985,
+ "ident": [
+  {
+   "did": "F187",
+   "label_ru": "Номер детали",
+   "label_en": "Part number",
+   "value": "3QF907561D"
+  },
+  {
+   "did": "F189",
+   "label_ru": "Версия ПО",
+   "label_en": "Software version",
+   "value": "0682"
+  },
+  {
+   "did": "F191",
+   "label_ru": "Номер оборудования",
+   "label_en": "Hardware number",
+   "value": "3QF907561A"
+  },
+  {
+   "did": "F1A3",
+   "label_ru": "Версия оборудования",
+   "label_en": "Hardware version",
+   "value": "H10"
+  },
+  {
+   "did": "F197",
+   "label_ru": "Имя системы",
+   "label_en": "System name",
+   "value": "DEMO MRRevo14F"
+  },
+  {
+   "did": "F17C",
+   "label_ru": "FAZIT",
+   "label_en": "FAZIT",
+   "value": "TST-DEM01.01.2400000001"
+  },
+  {
+   "did": "F190",
+   "label_ru": "VIN",
+   "label_en": "VIN",
+   "value": "WVWZZZAUZNW000001"
+  },
+  {
+   "did": "F19E",
+   "label_ru": "ODX",
+   "label_en": "ODX",
+   "value": "EV_ACCBOSCHVW416"
+  }
+ ],
+ "dtcs": [
+  {
+   "code": "D01100",
+   "status": 8
+  }
+ ]
+}

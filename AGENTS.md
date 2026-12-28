@@ -31,6 +31,10 @@ It is built for legitimate independent automotive diagnostics, ECU bench repair/
     per task; `widgets/execution_panel.py` is the log (short summary / detailed) plus the status-bar progress;
     plus `app.py`, `main_window.py`, `worker.py`, `theme.py`. `preferences.py` reads saved settings (a damaged value
     reads as its default) and applies the working folder chosen in `dialogs/settings.py` through `storage.py`.
+- `src/contitool/demo/` + `gui/demo_mode.py` — demo mode (`conti_cp_tool.py demo`): `guard.py` blocks every adapter,
+  `engine.py` replaces the public functions of `can/` with simulations (a new one without a result in
+  `examples/<unit>/results.json` is refused), `samples.py` reads `examples/`. The engine itself does not know about it.
+- `scripts/build_examples.py` — writes `examples/`; `scripts/demo_screens.py` — screenshots and layout check in every language.
 - `scripts/build_release.py` — Cross-platform `PyInstaller` release packager (`.exe`, `.app`/`.dmg`, Linux archive).
 - `docs/` — Detailed hardware & ECU protocol reference for human engineers (**DO NOT READ `docs/` UNLESS SPECIFICALLY ASKED TO!**).
 - `tests/` — Deterministic `pytest` suite covering checksums, image roundtrips, ISO-TP transport, headless Qt 6 GUI smoke tests, and repository hygiene.

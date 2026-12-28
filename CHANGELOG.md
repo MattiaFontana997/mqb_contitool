@@ -1,5 +1,19 @@
 # Changelog / История изменений
 
+## Non pubblicato / Unreleased
+
+### 🇮🇹 Italiano
+
+- **Modalità demo:** `ContiTool.exe demo`, o la voce nel menu Guida, apre tutte le sezioni con sette centraline inventate. Nessun comando CAN, nessuna scrittura. Si possono simulare errore, timeout e perdita di connessione. Vedi [`examples/`](examples/README.md#italiano).
+- **Separazione:** la demo ha impostazioni e cartella proprie. Il programma reale rifiuta i file dimostrativi.
+- **Grafica:** nell'editor del serbatoio le righe non si coprono più e non serve scorrere di lato. Allargati i campi dei FEC aggiuntivi e della Power Class; i valori lunghi di FBL e ELV hanno un suggerimento con il testo intero.
+
+### 🇬🇧 English
+
+- **Demo mode:** `ContiTool.exe demo`, or the entry in the Help menu, opens every section with seven made-up control units. No CAN command, no write. Error, timeout and lost connection can be simulated. See [`examples/`](examples/README.md#english).
+- **Separation:** the demo has its own settings and folder. The real program refuses the demo files.
+- **Layout:** rows of the fuel tank editor no longer cover each other and need no sideways scrolling. The fields for additional FeCs and Power Class are wider; long FBL and ELV values have a tooltip with the full text.
+
 ## 2.3.0-rc63-fork.3 — 2026-12-28
 
 > [!NOTE]

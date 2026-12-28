@@ -1,0 +1,1049 @@
+{
+ "can_elv_adapt": {
+  "ok": true,
+  "operation": "adapt",
+  "used_bridge": false,
+  "profile": {
+   "verified": true,
+   "part_number": "3Q0905861",
+   "sw_version": "0031",
+   "warning": null,
+   "tone": "ok"
+  },
+  "officially_supported": true,
+  "support_warning": null,
+  "new_vin": "WVWZZZAUZNW000001",
+  "new_k5_hex": "44454D4F2D4B45593031383539353432",
+  "new_power_class": 111,
+  "idp_hex": "A956",
+  "idp_source": "wfs5_01b_casc_learn_restore",
+  "post_passport": {
+   "in_bootloader": false,
+   "uds_tx_id": "0x731",
+   "uds_rx_id": "0x79B",
+   "part_number": "2Q0905861B",
+   "sw_version": "0040",
+   "hw_part_number": "2Q0905861B",
+   "hw_version": "H09",
+   "fazit": "TST-DEM01.01.2400000001",
+   "serial": "21000000000001",
+   "system_name": "ELV-MQBB",
+   "asam_odx": "EV_ELVMarqMQBA0",
+   "asam_version": "002004",
+   "vin": "WVWZZZAUZNW000001",
+   "coding_hex": "0800000000000000",
+   "f1df_hex": "40"
+  },
+  "post_status": {
+   "raw_dids": {
+    "02E0": "11223344",
+    "02ED": "0201036F000000000000",
+    "02EE": "00800000000000000000",
+    "02EF": "000000000000",
+    "02F9": "8221A98D54",
+    "0600": "0800000000000000",
+    "1105": "02",
+    "1108": "00FF",
+    "1109": "0018001C",
+    "2C8B": "1320",
+    "F17C": "5453542D53504332322E30362E32313030303030303031",
+    "F187": "3251303930353836314220",
+    "F189": "30303430",
+    "F18C": "3231303030303030303030303031",
+    "F190": "5756575A5A5A41555A4A57303030303032",
+    "F191": "3251303930353836314220",
+    "F197": "454C562D4D514242",
+    "F19E": "45565F454C564D6172714D51424130",
+    "F1A2": "303032303034",
+    "F1A3": "483039",
+    "F1DF": "40"
+   },
+   "mode": 2,
+   "mode_hex": "0x02",
+   "mode_label": {
+    "$tr": "labels.core.elv.adapted_mode_2"
+   },
+   "virgin_opens_left": 255,
+   "did_02ed_hex": "0201036F000000000000",
+   "wfs_mode_02ed": 2,
+   "brand": 1,
+   "brand_hex": "0x01",
+   "wfs_version": 3,
+   "power_class": 111,
+   "power_class_hex": "0x6F",
+   "did_02ee_hex": "00800000000000000000",
+   "wfs_status_b0": 0,
+   "wfs_status_b1": 128,
+   "config_bit7": true,
+   "idac_locked": false,
+   "did_02ef_hex": "000000000000",
+   "lockout_02e2_timer": 0,
+   "lockout_02e1_timer": 0,
+   "c_diag_hex": "11223344",
+   "did_02f9_hex": "8221A98D54",
+   "did_02f9_status": 130,
+   "did_02f9_mac_hex": "21A98D54",
+   "lock_cycles": 4896,
+   "unlock_time_ms": 120,
+   "lock_time_ms": 140,
+   "coding_hex": "0800000000000000",
+   "f1df_hex": "0x40",
+   "in_bootloader": false
+  },
+  "verify_02f9": {
+   "match": true,
+   "status_byte": 130,
+   "expected_hex": "8221A98D54",
+   "actual_hex": "8221A98D54",
+   "expected_mac_hex": "21A98D54",
+   "actual_mac_hex": "21A98D54",
+   "verified": true,
+   "c_diag_hex": "11223344"
+  },
+  "saved_files": {
+   "backup_dflash": "$file:elv_dflash_spc64k_backup.bin",
+   "backup_report": "$file:elv_spc_backup_report.json"
+  }
+ },
+ "can_elv_check_bootloader": {
+  "preconditions_ok": true,
+  "preconditions_raw_hex": "",
+  "preconditions_reasons": [],
+  "wfs5_handshake_ok": true,
+  "programming_session_ok": true,
+  "security_access_ok": true,
+  "returned_to_app": true,
+  "used_bridge": false,
+  "initially_in_bootloader": false,
+  "mode": 2,
+  "officially_supported": true,
+  "support_warning": null,
+  "wfs5_handshake": {
+   "p_challenge_hex": "A1B2C3D4",
+   "r_challenge_hex": "2C5DB72C",
+   "type1_replies": 1,
+   "type": 1,
+   "auth_granted": true
+  },
+  "bootloader_seed_hex": "12345678",
+  "bootloader_key_hex": "D82DBEFF"
+ },
+ "can_elv_clear_dtc": {
+  "cleared": true,
+  "remaining_count": 4,
+  "dtcs": [
+   {
+    "code": 12,
+    "code_hex": "00000C",
+    "display": "B200000",
+    "description": {
+     "$tr": "dtc.elv.00000c"
+    },
+    "status": 137,
+    "status_hex": "0x89",
+    "group": "active",
+    "status_text": {
+     "$tr": "demo.result.done"
+    }
+   },
+   {
+    "code": 1048848,
+    "code_hex": "100110",
+    "display": "B11F711",
+    "description": {
+     "$tr": "dtc.elv.100110"
+    },
+    "status": 137,
+    "status_hex": "0x89",
+    "group": "active",
+    "status_text": {
+     "$tr": "demo.result.done"
+    }
+   },
+   {
+    "code": 10,
+    "code_hex": "00000A",
+    "display": "B200000",
+    "description": {
+     "$tr": "dtc.elv.00000a"
+    },
+    "status": 137,
+    "status_hex": "0x89",
+    "group": "active",
+    "status_text": {
+     "$tr": "demo.result.done"
+    }
+   },
+   {
+    "code": 12666387,
+    "code_hex": "C14613",
+    "display": "U014613",
+    "description": {
+     "$tr": "dtc.elv.c14613"
+    },
+    "status": 9,
+    "status_hex": "0x09",
+    "group": "active",
+    "status_text": {
+     "$tr": "demo.result.done"
+    }
+   }
+  ]
+ },
+ "can_elv_read_dflash": {
+  "ecu_kind": "elv",
+  "diag_addr": "2B",
+  "via_gateway": false,
+  "used_bridge": false,
+  "elapsed_sec": 1.31,
+  "passport": {
+   "in_bootloader": false,
+   "uds_tx_id": "0x731",
+   "uds_rx_id": "0x79B",
+   "part_number": "3Q0905861",
+   "sw_version": "0031",
+   "hw_part_number": "3Q0905861",
+   "hw_version": "H05",
+   "fazit": "TST-DEM01.01.2400000001",
+   "serial": "17000379886018",
+   "system_name": "DEMO ELV-MQBB",
+   "asam_odx": "EV_ELVMarquMQBB",
+   "asam_version": "001007",
+   "vin": "WVWZZZAUZNW000001",
+   "coding_hex": "0800000000000000",
+   "f1df_hex": "40"
+  },
+  "profile": {
+   "verified": true,
+   "part_number": "3Q0905861",
+   "sw_version": "0031",
+   "warning": null,
+   "tone": "ok"
+  },
+  "officially_supported": true,
+  "support_warning": null,
+  "status": {
+   "raw_dids": {
+    "02E0": "11223344",
+    "02ED": "020103A3000000000000",
+    "02EE": "00C00000000000000000",
+    "02EF": "000000000000",
+    "02F9": "82F111A4D5",
+    "0600": "0800000000000000",
+    "1105": "02",
+    "1108": "00FF",
+    "1109": "0018001C",
+    "2C8B": "18DD",
+    "F17C": "5453542D454C5630312E30312E30303030303030303031",
+    "F187": "3351303930353836312020",
+    "F189": "30303331",
+    "F18C": "3137303030333739383836303138",
+    "F190": "5756575A5A5A33435A4750303138323334",
+    "F191": "3351303930353836312020",
+    "F197": "454C562D4D514242",
+    "F19E": "45565F454C564D617271754D514242",
+    "F1A2": "303031303037",
+    "F1A3": "483035",
+    "F1DF": "40"
+   },
+   "mode": 2,
+   "mode_hex": "0x02",
+   "mode_label": {
+    "$tr": "labels.core.elv.adapted_mode_2"
+   },
+   "virgin_opens_left": 255,
+   "did_02ed_hex": "020103A3000000000000",
+   "wfs_mode_02ed": 2,
+   "brand": 1,
+   "brand_hex": "0x01",
+   "wfs_version": 3,
+   "power_class": 163,
+   "power_class_hex": "0xA3",
+   "did_02ee_hex": "00C00000000000000000",
+   "wfs_status_b0": 0,
+   "wfs_status_b1": 192,
+   "config_bit7": true,
+   "idac_locked": true,
+   "did_02ef_hex": "000000000000",
+   "lockout_02e2_timer": 0,
+   "lockout_02e1_timer": 0,
+   "c_diag_hex": "11223344",
+   "did_02f9_hex": "82F111A4D5",
+   "did_02f9_status": 130,
+   "did_02f9_mac_hex": "F111A4D5",
+   "lock_cycles": 6365,
+   "unlock_time_ms": 120,
+   "lock_time_ms": 140,
+   "coding_hex": "0800000000000000",
+   "f1df_hex": "0x40",
+   "in_bootloader": false
+  },
+  "verify_02f9": {
+   "match": true,
+   "status_byte": 130,
+   "expected_hex": "82F111A4D5",
+   "actual_hex": "82F111A4D5",
+   "expected_mac_hex": "F111A4D5",
+   "actual_mac_hex": "F111A4D5",
+   "verified": true,
+   "c_diag_hex": "11223344",
+   "ram_recovered": true
+  },
+  "dtcs": [
+   {
+    "code": 1048832,
+    "code_hex": "100100",
+    "display": "B11F713",
+    "description": {
+     "$tr": "dtc.elv.100100"
+    },
+    "status": 9,
+    "status_hex": "0x09",
+    "group": "active",
+    "status_text": {
+     "$tr": "demo.result.done"
+    }
+   },
+   {
+    "code": 12664832,
+    "code_hex": "C14000",
+    "display": "U014000",
+    "description": {
+     "$tr": "dtc.elv.c14000"
+    },
+    "status": 8,
+    "status_hex": "0x08",
+    "group": "stored",
+    "status_text": {
+     "$tr": "labels.core.dtc.confirmed"
+    }
+   }
+  ],
+  "saved_files": {
+   "dflash": "$file:elv_dflash_32k.bin",
+   "report": "$file:elv_report.json"
+  }
+ },
+ "can_elv_read_dflash_spc": {
+  "ecu_kind": "elv",
+  "variant": "spc560d",
+  "diag_addr": "2B",
+  "via_gateway": false,
+  "used_bridge": false,
+  "elapsed_sec": 3.47,
+  "passport": {
+   "in_bootloader": false,
+   "uds_tx_id": "0x731",
+   "uds_rx_id": "0x79B",
+   "part_number": "3Q0905861",
+   "sw_version": "0031",
+   "hw_part_number": "3Q0905861",
+   "hw_version": "H05",
+   "fazit": "TST-DEM01.01.2400000001",
+   "serial": "17000379886018",
+   "system_name": "DEMO ELV-MQBB",
+   "asam_odx": "EV_ELVMarquMQBB",
+   "asam_version": "001007",
+   "vin": "WVWZZZAUZNW000001",
+   "coding_hex": "0800000000000000",
+   "f1df_hex": "40"
+  },
+  "status": {
+   "raw_dids": {
+    "02E0": "11223344",
+    "02ED": "02010380000000000000",
+    "02EE": "00C00000000000000000",
+    "02EF": "000000000000",
+    "02F9": "827DC3B7E6",
+    "0600": "0800000000000000",
+    "1105": "02",
+    "1108": "00FF",
+    "1109": "0018001C",
+    "2C8B": "1320",
+    "F17C": "5453542D53504332322E30362E32313030303030303031",
+    "F187": "3351303930353836314220",
+    "F189": "30303231",
+    "F18C": "3231303030303030303030303031",
+    "F190": "5756575A5A5A41555A4A57303030303031",
+    "F191": "3351303930353836314220",
+    "F197": "454C562D4D514242",
+    "F19E": "45565F454C564D6172714D51424130",
+    "F1A2": "303032303034",
+    "F1A3": "483035",
+    "F1DF": "40"
+   },
+   "mode": 2,
+   "mode_hex": "0x02",
+   "mode_label": {
+    "$tr": "labels.core.elv.adapted_mode_2"
+   },
+   "virgin_opens_left": 255,
+   "did_02ed_hex": "02010380000000000000",
+   "wfs_mode_02ed": 2,
+   "brand": 1,
+   "brand_hex": "0x01",
+   "wfs_version": 3,
+   "power_class": 128,
+   "power_class_hex": "0x80",
+   "did_02ee_hex": "00C00000000000000000",
+   "wfs_status_b0": 0,
+   "wfs_status_b1": 192,
+   "config_bit7": true,
+   "idac_locked": true,
+   "did_02ef_hex": "000000000000",
+   "lockout_02e2_timer": 0,
+   "lockout_02e1_timer": 0,
+   "c_diag_hex": "11223344",
+   "did_02f9_hex": "827DC3B7E6",
+   "did_02f9_status": 130,
+   "did_02f9_mac_hex": "7DC3B7E6",
+   "lock_cycles": 4896,
+   "unlock_time_ms": 120,
+   "lock_time_ms": 140,
+   "coding_hex": "0800000000000000",
+   "f1df_hex": "0x40",
+   "in_bootloader": false
+  },
+  "variant_verdict": {
+   "variant": "spc560d",
+   "confirmed": true,
+   "evidence": [
+    "ASAM/ODX EV_ELVMarqMQBA0",
+    "part number 3Q0905861B"
+   ],
+   "part_numbers": [
+    "3Q0905861B",
+    "3Q0905861B"
+   ],
+   "sw_versions": [
+    "0021"
+   ],
+   "explicit": false
+  },
+  "verify_02f9": {
+   "match": true,
+   "status_byte": 130,
+   "expected_hex": "827DC3B7E6",
+   "actual_hex": "827DC3B7E6",
+   "expected_mac_hex": "7DC3B7E6",
+   "actual_mac_hex": "7DC3B7E6",
+   "verified": true,
+   "c_diag_hex": "11223344",
+   "ram_recovered": true
+  },
+  "dtcs": [
+   {
+    "code": 12666387,
+    "code_hex": "C14613",
+    "display": "U014613",
+    "description": {
+     "$tr": "dtc.elv.c14613"
+    },
+    "status": 9,
+    "status_hex": "0x09",
+    "group": "active",
+    "status_text": {
+     "$tr": "demo.result.done"
+    }
+   },
+   {
+    "code": 13637393,
+    "code_hex": "D01711",
+    "display": "B201711",
+    "description": {
+     "$tr": "dtc.elv.d01711"
+    },
+    "status": 8,
+    "status_hex": "0x08",
+    "group": "stored",
+    "status_text": {
+     "$tr": "labels.core.dtc.confirmed"
+    }
+   }
+  ],
+  "saved_files": {
+   "dflash": "$file:elv_dflash_spc64k.bin",
+   "report": "$file:elv_spc_report.json"
+  }
+ },
+ "can_elv_read_idp": {
+  "ok": true,
+  "verified": true,
+  "source": "wfs5_01b_casc_learn_restore",
+  "idp_hex": "A956",
+  "idac_hex": "0000",
+  "idac_state": 0,
+  "mutated": true,
+  "reset_idac_before": true,
+  "idac_restored_unlearned": true,
+  "restore_ok": true,
+  "k5_hex": "44454D4F2D4B45593036323239333431",
+  "used_bridge": false,
+  "passport": {
+   "in_bootloader": false,
+   "uds_tx_id": "0x731",
+   "uds_rx_id": "0x79B",
+   "part_number": "3Q0905861",
+   "sw_version": "0031",
+   "hw_part_number": "3Q0905861",
+   "hw_version": "H05",
+   "fazit": "TST-DEM01.01.2400000001",
+   "serial": "17000379886018",
+   "system_name": "DEMO ELV-MQBB",
+   "asam_odx": "EV_ELVMarquMQBB",
+   "asam_version": "001007",
+   "vin": "WVWZZZAUZNW000001",
+   "coding_hex": "0800000000000000",
+   "f1df_hex": "40"
+  },
+  "status": {
+   "raw_dids": {
+    "02E0": "11223344",
+    "02ED": "0201035C000000000000",
+    "02EE": "00800000000000000000",
+    "02EF": "000000000000",
+    "02F9": "8244A975E5",
+    "0600": "0800000000000000",
+    "1105": "02",
+    "1108": "00FF",
+    "1109": "0018001C",
+    "2C8B": "18DD",
+    "F17C": "5453542D454C5630312E30312E30303030303030303031",
+    "F187": "3351303930353836312020",
+    "F189": "30303332",
+    "F18C": "3137303030333739383836303138",
+    "F190": "5756575A5A5A41555A4A57303030303031",
+    "F191": "3351303930353836312020",
+    "F197": "454C562D4D514242",
+    "F19E": "45565F454C564D617271754D514242",
+    "F1A2": "303031303037",
+    "F1A3": "483035",
+    "F1DF": "40"
+   },
+   "mode": 2,
+   "mode_hex": "0x02",
+   "mode_label": {
+    "$tr": "labels.core.elv.adapted_mode_2"
+   },
+   "virgin_opens_left": 255,
+   "did_02ed_hex": "0201035C000000000000",
+   "wfs_mode_02ed": 2,
+   "brand": 1,
+   "brand_hex": "0x01",
+   "wfs_version": 3,
+   "power_class": 92,
+   "power_class_hex": "0x5C",
+   "did_02ee_hex": "00800000000000000000",
+   "wfs_status_b0": 0,
+   "wfs_status_b1": 128,
+   "config_bit7": true,
+   "idac_locked": false,
+   "did_02ef_hex": "000000000000",
+   "lockout_02e2_timer": 0,
+   "lockout_02e1_timer": 0,
+   "c_diag_hex": "11223344",
+   "did_02f9_hex": "8244A975E5",
+   "did_02f9_status": 130,
+   "did_02f9_mac_hex": "44A975E5",
+   "lock_cycles": 6365,
+   "unlock_time_ms": 120,
+   "lock_time_ms": 140,
+   "coding_hex": "0800000000000000",
+   "f1df_hex": "0x40",
+   "in_bootloader": false
+  },
+  "profile": {
+   "verified": true,
+   "part_number": "3Q0905861",
+   "sw_version": "0031",
+   "warning": null,
+   "tone": "ok"
+  }
+ },
+ "can_elv_reset_b2000": {
+  "cleared": true,
+  "b2000_reset": true,
+  "session_4f_accepted": true,
+  "hard_reset_performed": true,
+  "used_bridge": false,
+  "passport": {
+   "in_bootloader": false,
+   "uds_tx_id": "0x731",
+   "uds_rx_id": "0x79B",
+   "part_number": "3Q0905861",
+   "sw_version": "0031",
+   "hw_part_number": "3Q0905861",
+   "hw_version": "H05",
+   "fazit": "TST-DEM01.01.2400000001",
+   "serial": "17000379886018",
+   "system_name": "DEMO ELV-MQBB",
+   "asam_odx": "EV_ELVMarquMQBB",
+   "asam_version": "001007",
+   "vin": "WVWZZZAUZNW000001",
+   "coding_hex": "0800000000000000",
+   "f1df_hex": "40"
+  },
+  "variant": "spc560d",
+  "before_count": 4,
+  "before_dtcs": [
+   {
+    "code": 12,
+    "code_hex": "00000C",
+    "display": "B200000",
+    "description": {
+     "$tr": "dtc.elv.00000c"
+    },
+    "status": 137,
+    "status_hex": "0x89",
+    "group": "active",
+    "status_text": {
+     "$tr": "demo.result.done"
+    }
+   },
+   {
+    "code": 1048848,
+    "code_hex": "100110",
+    "display": "B11F711",
+    "description": {
+     "$tr": "dtc.elv.100110"
+    },
+    "status": 137,
+    "status_hex": "0x89",
+    "group": "active",
+    "status_text": {
+     "$tr": "demo.result.done"
+    }
+   },
+   {
+    "code": 10,
+    "code_hex": "00000A",
+    "display": "B200000",
+    "description": {
+     "$tr": "dtc.elv.00000a"
+    },
+    "status": 137,
+    "status_hex": "0x89",
+    "group": "active",
+    "status_text": {
+     "$tr": "demo.result.done"
+    }
+   },
+   {
+    "code": 12666387,
+    "code_hex": "C14613",
+    "display": "U014613",
+    "description": {
+     "$tr": "dtc.elv.c14613"
+    },
+    "status": 9,
+    "status_hex": "0x09",
+    "group": "active",
+    "status_text": {
+     "$tr": "demo.result.done"
+    }
+   }
+  ],
+  "remaining_count": 0,
+  "b2000_remaining": false,
+  "dtcs": []
+ },
+ "can_elv_reset_idac": {
+  "ok": true,
+  "operation": "reset_idac",
+  "used_bridge": false,
+  "profile": {
+   "verified": true,
+   "part_number": "3Q0905861",
+   "sw_version": "0031",
+   "warning": null,
+   "tone": "ok"
+  },
+  "officially_supported": true,
+  "support_warning": null,
+  "c_diag_hex": "11223344",
+  "payload_02e1_hex": "21AD0480",
+  "idp_hex": "A956",
+  "idp_source": "dflash_block04",
+  "post_passport": {
+   "in_bootloader": false,
+   "uds_tx_id": "0x731",
+   "uds_rx_id": "0x79B",
+   "part_number": "2Q0905861B",
+   "sw_version": "0040",
+   "hw_part_number": "2Q0905861B",
+   "hw_version": "H09",
+   "fazit": "TST-DEM01.01.2400000001",
+   "serial": "21000000000001",
+   "system_name": "ELV-MQBB",
+   "asam_odx": "EV_ELVMarqMQBA0",
+   "asam_version": "002004",
+   "vin": "WVWZZZAUZNW000001",
+   "coding_hex": "8800000000000000",
+   "f1df_hex": "40"
+  },
+  "post_status": {
+   "raw_dids": {
+    "02E0": "11223344",
+    "02ED": "02010380000000000000",
+    "02EE": "00800000000000000000",
+    "02EF": "000000000000",
+    "02F9": "825F9E38C2",
+    "0600": "8800000000000000",
+    "1105": "02",
+    "1108": "00FF",
+    "1109": "0018001C",
+    "2C8B": "1320",
+    "F17C": "5453542D53504332322E30362E32313030303030303031",
+    "F187": "3251303930353836314220",
+    "F189": "30303430",
+    "F18C": "3231303030303030303030303031",
+    "F190": "5756575A5A5A41555A4A57303030303031",
+    "F191": "3251303930353836314220",
+    "F197": "454C562D4D514242",
+    "F19E": "45565F454C564D6172714D51424130",
+    "F1A2": "303032303034",
+    "F1A3": "483039",
+    "F1DF": "40"
+   },
+   "mode": 2,
+   "mode_hex": "0x02",
+   "mode_label": {
+    "$tr": "labels.core.elv.adapted_mode_2"
+   },
+   "virgin_opens_left": 255,
+   "did_02ed_hex": "02010380000000000000",
+   "wfs_mode_02ed": 2,
+   "brand": 1,
+   "brand_hex": "0x01",
+   "wfs_version": 3,
+   "power_class": 128,
+   "power_class_hex": "0x80",
+   "did_02ee_hex": "00800000000000000000",
+   "wfs_status_b0": 0,
+   "wfs_status_b1": 128,
+   "config_bit7": true,
+   "idac_locked": false,
+   "did_02ef_hex": "000000000000",
+   "lockout_02e2_timer": 0,
+   "lockout_02e1_timer": 0,
+   "c_diag_hex": "11223344",
+   "did_02f9_hex": "825F9E38C2",
+   "did_02f9_status": 130,
+   "did_02f9_mac_hex": "5F9E38C2",
+   "lock_cycles": 4896,
+   "unlock_time_ms": 120,
+   "lock_time_ms": 140,
+   "coding_hex": "8800000000000000",
+   "f1df_hex": "0x40",
+   "in_bootloader": false
+  },
+  "saved_files": {
+   "backup_dflash": "$file:elv_dflash_spc64k_backup.bin",
+   "backup_report": "$file:elv_spc_backup_report.json"
+  }
+ },
+ "can_elv_status": {
+  "ecu_kind": "elv",
+  "diag_addr": "2B",
+  "via_gateway": false,
+  "gateway_bridge": false,
+  "passport": {
+   "in_bootloader": false,
+   "uds_tx_id": "0x731",
+   "uds_rx_id": "0x79B",
+   "part_number": "3Q0905861",
+   "sw_version": "0031",
+   "hw_part_number": "3Q0905861",
+   "hw_version": "H05",
+   "fazit": "TST-DEM01.01.2400000001",
+   "serial": "17000379886018",
+   "system_name": "DEMO ELV-MQBB",
+   "asam_odx": "EV_ELVMarquMQBB",
+   "asam_version": "001007",
+   "vin": "WVWZZZAUZNW000001",
+   "coding_hex": "0800000000000000",
+   "f1df_hex": "40"
+  },
+  "status": {
+   "raw_dids": {
+    "02E0": "11223344",
+    "02ED": "0201036F000000000000",
+    "02EE": "00C00000000000000000",
+    "02EF": "000000000000",
+    "02F9": "829AF86C40",
+    "0600": "0800000000000000",
+    "1105": "02",
+    "1108": "00FF",
+    "1109": "0018001C",
+    "2C8B": "18DD",
+    "F17C": "5453542D454C5630312E30312E30303030303030303031",
+    "F187": "3551303930353836314120",
+    "F189": "30303430",
+    "F18C": "3137303030333739383836303138",
+    "F190": "5756575A5A5A41555A4A57303030303031",
+    "F191": "3351303930353836312020",
+    "F197": "454C562D4D514242",
+    "F19E": "45565F454C564D617271754D514242",
+    "F1A2": "303031303037",
+    "F1A3": "483035",
+    "F1DF": "40"
+   },
+   "mode": 2,
+   "mode_hex": "0x02",
+   "mode_label": {
+    "$tr": "labels.core.elv.adapted_mode_2"
+   },
+   "virgin_opens_left": 255,
+   "did_02ed_hex": "0201036F000000000000",
+   "wfs_mode_02ed": 2,
+   "brand": 1,
+   "brand_hex": "0x01",
+   "wfs_version": 3,
+   "power_class": 111,
+   "power_class_hex": "0x6F",
+   "did_02ee_hex": "00C00000000000000000",
+   "wfs_status_b0": 0,
+   "wfs_status_b1": 192,
+   "config_bit7": true,
+   "idac_locked": true,
+   "did_02ef_hex": "000000000000",
+   "lockout_02e2_timer": 0,
+   "lockout_02e1_timer": 0,
+   "c_diag_hex": "11223344",
+   "did_02f9_hex": "829AF86C40",
+   "did_02f9_status": 130,
+   "did_02f9_mac_hex": "9AF86C40",
+   "lock_cycles": 6365,
+   "unlock_time_ms": 120,
+   "lock_time_ms": 140,
+   "coding_hex": "0800000000000000",
+   "f1df_hex": "0x40",
+   "in_bootloader": false
+  },
+  "dtcs": [
+   {
+    "code": 1048832,
+    "code_hex": "100100",
+    "display": "B11F713",
+    "description": {
+     "$tr": "dtc.elv.100100"
+    },
+    "status": 9,
+    "status_hex": "0x09",
+    "group": "active",
+    "status_text": {
+     "$tr": "demo.result.done"
+    }
+   },
+   {
+    "code": 12664832,
+    "code_hex": "C14000",
+    "display": "U014000",
+    "description": {
+     "$tr": "dtc.elv.c14000"
+    },
+    "status": 8,
+    "status_hex": "0x08",
+    "group": "stored",
+    "status_text": {
+     "$tr": "labels.core.dtc.confirmed"
+    }
+   }
+  ],
+  "profile": {
+   "verified": true,
+   "part_number": "3Q0905861",
+   "sw_version": "0031",
+   "warning": null,
+   "tone": "ok"
+  },
+  "officially_supported": true,
+  "support_warning": null
+ },
+ "can_elv_virginize": {
+  "ok": true,
+  "operation": "virginize",
+  "used_bridge": false,
+  "profile": {
+   "verified": true,
+   "part_number": "3Q0905861",
+   "sw_version": "0031",
+   "warning": null,
+   "tone": "ok"
+  },
+  "officially_supported": true,
+  "support_warning": null,
+  "virgin_k5_hex": "44454D4F2D4B45593034353634333437",
+  "idp_hex": "",
+  "post_passport": {
+   "in_bootloader": false,
+   "uds_tx_id": "0x731",
+   "uds_rx_id": "0x79B",
+   "part_number": "3Q0905861B",
+   "sw_version": "0020",
+   "hw_part_number": "3Q0905861B",
+   "hw_version": "H05",
+   "fazit": "TST-DEM01.01.2400000001",
+   "serial": "21000000000001",
+   "system_name": "ELV-MQBB",
+   "asam_odx": "EV_ELVMarqMQBA0",
+   "asam_version": "002004",
+   "vin": "-----------------",
+   "coding_hex": "0800000000000000",
+   "f1df_hex": "40"
+  },
+  "post_status": {
+   "raw_dids": {
+    "02E0": "11223344",
+    "02ED": "01000300000000000000",
+    "02EE": "00800000000000000000",
+    "02EF": "000000000000",
+    "02F9": "829DB79463",
+    "0600": "0800000000000000",
+    "1105": "01",
+    "1108": "00FF",
+    "1109": "0018001C",
+    "2C8B": "1320",
+    "F17C": "5453542D53504332322E30362E32313030303030303031",
+    "F187": "3351303930353836314220",
+    "F189": "30303230",
+    "F18C": "3231303030303030303030303031",
+    "F190": "2D2D2D2D2D2D2D2D2D2D2D2D2D2D2D2D2D",
+    "F191": "3351303930353836314220",
+    "F197": "454C562D4D514242",
+    "F19E": "45565F454C564D6172714D51424130",
+    "F1A2": "303032303034",
+    "F1A3": "483035",
+    "F1DF": "40"
+   },
+   "mode": 1,
+   "mode_hex": "0x01",
+   "mode_label": {
+    "$tr": "labels.core.elv.virgin_mode_1"
+   },
+   "virgin_opens_left": 255,
+   "did_02ed_hex": "01000300000000000000",
+   "wfs_mode_02ed": 1,
+   "brand": 0,
+   "brand_hex": "0x00",
+   "wfs_version": 3,
+   "power_class": 0,
+   "power_class_hex": "0x00",
+   "did_02ee_hex": "00800000000000000000",
+   "wfs_status_b0": 0,
+   "wfs_status_b1": 128,
+   "config_bit7": true,
+   "idac_locked": false,
+   "did_02ef_hex": "000000000000",
+   "lockout_02e2_timer": 0,
+   "lockout_02e1_timer": 0,
+   "c_diag_hex": "11223344",
+   "did_02f9_hex": "829DB79463",
+   "did_02f9_status": 130,
+   "did_02f9_mac_hex": "9DB79463",
+   "lock_cycles": 4896,
+   "unlock_time_ms": 120,
+   "lock_time_ms": 140,
+   "coding_hex": "0800000000000000",
+   "f1df_hex": "0x40",
+   "in_bootloader": false
+  },
+  "verify_02f9": {
+   "match": true,
+   "status_byte": 130,
+   "expected_hex": "829DB79463",
+   "actual_hex": "829DB79463",
+   "expected_mac_hex": "9DB79463",
+   "actual_mac_hex": "9DB79463",
+   "verified": true,
+   "c_diag_hex": "11223344"
+  },
+  "saved_files": {
+   "backup_dflash": "$file:elv_dflash_spc64k_backup.bin",
+   "backup_report": "$file:elv_spc_backup_report.json"
+  }
+ },
+ "can_elv_write_coding": {
+  "ecu_kind": "elv",
+  "diag_addr": "2B",
+  "ok": true,
+  "via_gateway": false,
+  "used_bridge": false,
+  "previous_coding_hex": "0800000000000000",
+  "coding_hex": "8800000000000000",
+  "wsc_hex": "0002A8E614BF",
+  "passport": {
+   "in_bootloader": false,
+   "uds_tx_id": "0x731",
+   "uds_rx_id": "0x79B",
+   "part_number": "3Q0905861",
+   "sw_version": "0031",
+   "hw_part_number": "3Q0905861",
+   "hw_version": "H05",
+   "fazit": "TST-DEM01.01.2400000001",
+   "serial": "17000379886018",
+   "system_name": "DEMO ELV-MQBB",
+   "asam_odx": "EV_ELVMarquMQBB",
+   "asam_version": "001007",
+   "vin": "WVWZZZAUZNW000001",
+   "coding_hex": "0800000000000000",
+   "f1df_hex": "40"
+  },
+  "status": {
+   "raw_dids": {
+    "02E0": "11223344",
+    "02ED": "02010380000000000000",
+    "02EE": "00C00000000000000000",
+    "02EF": "000000000000",
+    "02F9": "827DC3B7E6",
+    "0600": "0800000000000000",
+    "1105": "02",
+    "1108": "00FF",
+    "1109": "0018001C",
+    "2C8B": "1320",
+    "F17C": "5453542D53504332322E30362E32313030303030303031",
+    "F187": "3251303930353836314220",
+    "F189": "30303430",
+    "F18C": "3231303030303030303030303031",
+    "F190": "5756575A5A5A41555A4A57303030303031",
+    "F191": "3251303930353836314220",
+    "F197": "454C562D4D514242",
+    "F19E": "45565F454C564D6172714D51424130",
+    "F1A2": "303032303034",
+    "F1A3": "483039",
+    "F1DF": "40"
+   },
+   "mode": 2,
+   "mode_hex": "0x02",
+   "mode_label": {
+    "$tr": "labels.core.elv.adapted_mode_2"
+   },
+   "virgin_opens_left": 255,
+   "did_02ed_hex": "02010380000000000000",
+   "wfs_mode_02ed": 2,
+   "brand": 1,
+   "brand_hex": "0x01",
+   "wfs_version": 3,
+   "power_class": 128,
+   "power_class_hex": "0x80",
+   "did_02ee_hex": "00C00000000000000000",
+   "wfs_status_b0": 0,
+   "wfs_status_b1": 192,
+   "config_bit7": true,
+   "idac_locked": true,
+   "did_02ef_hex": "000000000000",
+   "lockout_02e2_timer": 0,
+   "lockout_02e1_timer": 0,
+   "c_diag_hex": "11223344",
+   "did_02f9_hex": "827DC3B7E6",
+   "did_02f9_status": 130,
+   "did_02f9_mac_hex": "7DC3B7E6",
+   "lock_cycles": 4896,
+   "unlock_time_ms": 120,
+   "lock_time_ms": 140,
+   "coding_hex": "0800000000000000",
+   "f1df_hex": "0x40",
+   "in_bootloader": false
+  }
+ }
+}

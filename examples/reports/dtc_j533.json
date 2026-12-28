@@ -1,0 +1,15 @@
+{
+ "demo": "DEMO-NOT-REAL",
+ "unit": "j533",
+ "address": "19",
+ "dtcs": [
+  {
+   "code": "000401",
+   "status": 9
+  },
+  {
+   "code": "C14600",
+   "status": 8
+  }
+ ]
+}

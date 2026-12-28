@@ -6,13 +6,13 @@ import os
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QSettings, Qt
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QApplication
 
-from contitool import __version__, session_log
+from contitool import __version__, demo, session_log
 from contitool.can import dpdu
-from contitool.gui import preferences
+from contitool.gui import demo_mode, preferences
 from contitool.gui.language import LANGUAGE_SETTING as _LANG_SETTING
 from contitool.gui.language import QtTranslations, detect_gui_system_lang, save_ui_lang
 from contitool.gui.main_window import MainWindow
@@ -21,6 +21,7 @@ from contitool.i18n import normalize_lang_code, set_lang, tr
 
 __all__ = ["create_window", "detect_gui_system_lang", "resolve_startup_lang", "run_gui", "save_ui_lang"]
 
+_ORGANIZATION, _APPLICATION = "PerkTheFox", "ContiTool"  # where the settings are kept
 _APP: QApplication | None = None
 _QT_TRANSLATIONS: QtTranslations | None = None
 
@@ -32,6 +33,9 @@ def resolve_startup_lang(*, explicit_lang: str | None = None) -> str:
         if norm:
             return norm
     saved = normalize_lang_code(preferences.read_text(_LANG_SETTING))
+    if not saved and demo.is_active():  # the first demo speaks the language chosen in the real program
+        real = QSettings(_ORGANIZATION, _APPLICATION).value(_LANG_SETTING, "")
+        saved = normalize_lang_code(real if isinstance(real, str) else None)
     if saved:
         return saved
     return detect_gui_system_lang()
@@ -47,15 +51,17 @@ def _ensure_app() -> QApplication:
         app = QApplication(sys.argv)
     assert isinstance(app, QApplication)
     _APP = app
-    app.setApplicationName("ContiTool")
+    app.setApplicationName(f"{_APPLICATION} Demo" if demo.is_active() else _APPLICATION)
     app.setApplicationVersion(__version__)
-    app.setOrganizationName("PerkTheFox")
+    app.setOrganizationName(_ORGANIZATION)
     app.setWindowIcon(build_app_icon())
     if _QT_TRANSLATIONS is None or _QT_TRANSLATIONS.app is not app:
         _QT_TRANSLATIONS = QtTranslations(app)
     _QT_TRANSLATIONS.bind()
     preferences.apply_runs_folder()
     apply_theme(app)
+    if demo.is_active():
+        demo_mode.mark_windows(app)
     return app
 
 
@@ -101,6 +107,8 @@ def run_gui(*, explicit_lang: str | None = None) -> int:
     _use_bundled_openssl()
 
     _ensure_app()
+    if not demo.is_active():
+        demo_mode.guard_file_pickers()
     set_lang(resolve_startup_lang(explicit_lang=explicit_lang))
     session_log.start_session(mode="gui", argv=sys.argv[1:])
     app, win = create_window()
@@ -113,7 +121,7 @@ def run_gui(*, explicit_lang: str | None = None) -> int:
     if chosen_folder is not None and win.conn.out_dir != chosen_folder:
         win.console.note(tr("ui.dialog.settings.folder_unavailable", path=chosen_folder))
         win.act_log.setChecked(True)
-    if getattr(sys, "frozen", False):  # a release build; one run from source is its own newest version
+    if getattr(sys, "frozen", False) and not demo.is_active():  # a release build; one run from source is its own newest version
         win.updates.check(manual=False)
     reporting = False
 

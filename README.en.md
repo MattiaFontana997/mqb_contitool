@@ -153,6 +153,10 @@ python3 conti_cp_tool.py         # no args -> Desktop GUI; subcommand -> CLI
 
 Run `pip install -r requirements-dev.txt`, then `python3 scripts/build_release.py` to build standalone packages in `dist/release/`. Repeat builds reuse the PyInstaller cache. Add `--clean` for a clean build.
 
+### Demo Without Hardware
+
+`python3 conti_cp_tool.py demo` (or the demo entry in the **Help** menu) opens every screen with made-up control units. The demo sends no CAN command and writes to no control unit. See **[`examples/`](examples/README.md#english)**.
+
 ---
 
 ## Languages and translations
@@ -305,6 +309,7 @@ Byte-accurate `J533` specifications live in **[`docs/`](docs/README.md)**:
 ├── CHANGELOG.md                  # Full release history (RU / EN)
 ├── docs/                         # Concrete hardware, memory & protocol docs (RU / EN)
 ├── TRANSLATING.en.md             # How to add and validate a translation
+├── examples/                     # Made-up control units for the demo
 ├── scripts/build_release.py      # Cross-platform PyInstaller builder (.exe / .app / .dmg / .tar.gz)
 ├── scripts/translations.py       # Generate and check translation files
 ├── src/

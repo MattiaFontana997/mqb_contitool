@@ -1,0 +1,19 @@
+{
+ "demo": "DEMO-NOT-REAL",
+ "unit": "bcm",
+ "address": "09",
+ "dtcs": [
+  {
+   "code": "EA6400",
+   "status": 9
+  },
+  {
+   "code": "001A0A",
+   "status": 9
+  },
+  {
+   "code": "000A02",
+   "status": 8
+  }
+ ]
+}

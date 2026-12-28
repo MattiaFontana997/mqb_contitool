@@ -104,6 +104,7 @@ from contitool.cli.formatting import (
 )
 from contitool.cli.help import ArgumentParser
 from contitool.can.fpke import atomic_write
+from contitool.demo.samples import refuse_outside_demo
 from contitool.core.fpke_image import derive_fpke_unlock_layout
 from contitool.cluster_files import read_immo_passport, require_separate_output
 from contitool.core import (
@@ -435,6 +436,13 @@ def cmd_gui(args: argparse.Namespace) -> int:
     from contitool.gui.app import run_gui
 
     return run_gui(explicit_lang=getattr(args, "lang", None))
+
+
+def cmd_demo(args: argparse.Namespace) -> int:
+    from contitool import demo
+
+    demo.activate()
+    return cmd_gui(args)
 
 
 def cmd_banks(args: argparse.Namespace) -> int:
@@ -3696,6 +3704,9 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p_wiz = _add("wizard", tr("cli.main.alias_launch_contitool_desktop_gui"))
     p_wiz.set_defaults(func=cmd_gui)
 
+    p_dem = _add("demo", tr("cli.main.demo_mode"))
+    p_dem.set_defaults(func=cmd_demo)
+
     p_bnk = _add("banks", tr("cli.main.show_reference_table_all_12_cp_banks"))
     p_bnk.set_defaults(func=cmd_banks)
 
@@ -4381,7 +4392,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     raw_argv = list(sys.argv[1:] if argv is None else argv)
-    if raw_argv and raw_argv[0] not in ("gui", "wizard"):
+    if raw_argv and raw_argv[0] not in ("gui", "wizard", "demo"):
         for name in ("stdin", "stdout", "stderr"):  # None in a windowed build (no console): run the command all the same
             stream = getattr(sys, name, None)
             if stream is None:
@@ -4405,6 +4416,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd is None or args.cmd in ("gui", "wizard"):
         return cmd_gui(args)
+    if args.cmd == "demo":
+        return cmd_demo(args)
     with session_log.session_scope(mode="cli", command=str(args.cmd), argv=raw_argv) as sess:
         if getattr(args, "interface", None) or getattr(args, "port", None):
             session_log.record_adapter(
@@ -4415,6 +4428,8 @@ def main(argv: list[str] | None = None) -> int:
         try:
             err_color = (not getattr(args, "no_color", False)) and sys.stderr.isatty() and ("NO_COLOR" not in os.environ)
             print(format_startup_banner(Style(err_color)), file=sys.stderr)
+            if args.cmd not in _OFFLINE_COMMANDS:
+                refuse_outside_demo(*[v for v in vars(args).values() if isinstance(v, (str, Path)) and _is_file(v)])
             rc = args.func(args)
             if sess is not None and rc != 0:
                 sess.set_exit_reason(f"exit:{rc}")
@@ -4434,6 +4449,20 @@ def main(argv: list[str] | None = None) -> int:
             traceback.print_exc()
             print(_issue_hint(), file=sys.stderr)
             return 1
+
+
+# These read or write files only. Any other command may reach a control unit, which must never get data of the demo.
+_OFFLINE_COMMANDS = frozenset({
+    "banks", "guide", "inspect", "bind-cp", "patch-cflash", "set-cp-key", "clear-cp-key", "patch-engineering",
+    "gen-rsa-key", "set-rsa-key", "sign-fsc", "sign-odx",
+})
+
+
+def _is_file(value: str | Path) -> bool:
+    try:
+        return Path(value).is_file()
+    except (OSError, ValueError):
+        return False
 
 
 def _issue_hint() -> str:

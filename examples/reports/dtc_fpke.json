@@ -1,0 +1,15 @@
+{
+ "demo": "DEMO-NOT-REAL",
+ "unit": "fpke",
+ "address": "17",
+ "dtcs": [
+  {
+   "code": "844000",
+   "status": 9
+  },
+  {
+   "code": "C15100",
+   "status": 8
+  }
+ ]
+}

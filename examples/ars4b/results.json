@@ -1,0 +1,1224 @@
+{
+ "can_ars4b_flash_app": {
+  "ecu": "13_ARS4B",
+  "ecu_kind": "ars4b",
+  "via_gateway": true,
+  "image_bytes": 1507328,
+  "patch_state": {
+   "sw_profile": "X390",
+   "sites": [
+    {
+     "va": "0x010002B8",
+     "state": "stock",
+     "current": "ffffffff",
+     "stock": "ffffffff",
+     "patched": "d40803aa",
+     "what": "CRC-32 compensation field"
+    },
+    {
+     "va": "0x010672FE",
+     "state": "stock",
+     "current": "7c630034",
+     "stock": "7c630034",
+     "patched": "70600020",
+     "what": "application self-check: cntlzw r3,r3 -> e_li r3,0x20"
+    },
+    {
+     "va": "0x0106A88C",
+     "state": "stock",
+     "current": "7c600026",
+     "stock": "7c600026",
+     "patched": "70600000",
+     "what": "CP_IsActive: mfcr r3 -> e_li r3,0"
+    },
+    {
+     "va": "0x0106A8B4",
+     "state": "stock",
+     "current": "182106f0",
+     "stock": "182106f0",
+     "patched": "00040000",
+     "what": "CP_Main entry -> se_blr"
+    },
+    {
+     "va": "0x0106AC7E",
+     "state": "stock",
+     "current": "7060e107",
+     "stock": "7060e107",
+     "patched": "00040000",
+     "what": "second CP action -> se_blr"
+    },
+    {
+     "va": "0x010EAB20",
+     "state": "stock",
+     "current": "1800e04f",
+     "stock": "1800e04f",
+     "patched": "70000000",
+     "what": "SWaP: e_xori r0,r0,0x4f -> e_li r0,0"
+    },
+    {
+     "va": "0x010EAB30",
+     "state": "stock",
+     "current": "78000741",
+     "stock": "78000741",
+     "patched": "70600003",
+     "what": "SWaP level: e_bl 0x010EB270 -> e_li r3,3"
+    },
+    {
+     "va": "0x010ED8AC",
+     "state": "stock",
+     "current": "79ffd21d",
+     "stock": "79ffd21d",
+     "patched": "70600001",
+     "what": "SWaP caller: e_bl -> e_li r3,1"
+    }
+   ],
+   "patched_sites": 0,
+   "stock_sites": 8,
+   "total_sites": 8,
+   "cp_patched": false,
+   "cp_state": "stock",
+   "self_check_patched": false,
+   "swap_patched": false,
+   "swap_legacy_caller": false,
+   "swap_legacy_groups": null,
+   "swap_state": "stock",
+   "swap_mode": "stock",
+   "swap_level": null,
+   "swap_groups": null,
+   "swap_rows": [],
+   "crc32_stored": "0x010C9BF1",
+   "crc32_calculated": "0x010C9BF1",
+   "crc32_ok": true,
+   "xcp_gate_state": "unlocked",
+   "cp_init_getter_state": "absent",
+   "cp_active_early_state": "absent",
+   "ks_auth_init_state": "absent",
+   "swap_table_sync_state": "absent",
+   "cp_error_sites": {
+    "ed_u110000": {
+     "found": false,
+     "hits": 0,
+     "what": "U110000 (event 0xED): skip branch made unconditional, FAILED raise removed"
+    },
+    "ee_u110100": {
+     "found": false,
+     "hits": 0,
+     "what": "U110100 (event 0xEE): reported PASSED"
+    },
+    "ef_ea6200": {
+     "found": false,
+     "hits": 0,
+     "what": "event 0xEF: reported PASSED"
+    },
+    "f0_ea6400": {
+     "found": false,
+     "hits": 0,
+     "what": "event 0xF0: reported PASSED"
+    },
+    "f1_u111400": {
+     "found": false,
+     "hits": 0,
+     "what": "U111400 (event 0xF1): cntlzw r4,r4 -> e_li r4,0, status forced to PASSED"
+    }
+   },
+   "cp_errors_suppressed": false
+  },
+  "gateway_bridged": true,
+  "hardware_isotp": true,
+  "db51": {
+   "name": "DB_51FLASHDATA",
+   "block_id": "0x51",
+   "compressed_bytes": 1024,
+   "uncompressed_bytes": 65536,
+   "erase_sec": 0.0,
+   "write_sec": 0.0,
+   "check_memory": "7101020200"
+  },
+  "erase_seconds": 0.0,
+  "blank": [
+   {
+    "address": "0x00FC0000",
+    "blank": true,
+    "data": "ffffffffffffffffffffffffffffffff"
+   },
+   {
+    "address": "0x00FC8000",
+    "blank": true,
+    "data": "ffffffffffffffffffffffffffffffff"
+   },
+   {
+    "address": "0x00FD0000",
+    "blank": true,
+    "data": "ffffffffffffffffffffffffffffffff"
+   },
+   {
+    "address": "0x00FD8000",
+    "blank": true,
+    "data": "ffffffffffffffffffffffffffffffff"
+   },
+   {
+    "address": "0x00FE0000",
+    "blank": true,
+    "data": "ffffffffffffffffffffffffffffffff"
+   },
+   {
+    "address": "0x00FE8000",
+    "blank": true,
+    "data": "ffffffffffffffffffffffffffffffff"
+   },
+   {
+    "address": "0x00FF0000",
+    "blank": true,
+    "data": "ffffffffffffffffffffffffffffffff"
+   },
+   {
+    "address": "0x00FF8000",
+    "blank": true,
+    "data": "ffffffffffffffffffffffffffffffff"
+   },
+   {
+    "address": "0x01000000",
+    "blank": true,
+    "data": "ffffffffffffffffffffffffffffffff"
+   },
+   {
+    "address": "0x01020000",
+    "blank": true,
+    "data": "ffffffffffffffffffffffffffffffff"
+   },
+   {
+    "address": "0x01040000",
+    "blank": true,
+    "data": "ffffffffffffffffffffffffffffffff"
+   },
+   {
+    "address": "0x01060000",
+    "blank": true,
+    "data": "ffffffffffffffffffffffffffffffff"
+   },
+   {
+    "address": "0x01080000",
+    "blank": true,
+    "data": "ffffffffffffffffffffffffffffffff"
+   },
+   {
+    "address": "0x010A0000",
+    "blank": true,
+    "data": "ffffffffffffffffffffffffffffffff"
+   },
+   {
+    "address": "0x010C0000",
+    "blank": true,
+    "data": "ffffffffffffffffffffffffffffffff"
+   },
+   {
+    "address": "0x010E0000",
+    "blank": true,
+    "data": "ffffffffffffffffffffffffffffffff"
+   },
+   {
+    "address": "0x01100000",
+    "blank": true,
+    "data": "ffffffffffffffffffffffffffffffff"
+   },
+   {
+    "address": "0x01120000",
+    "blank": true,
+    "data": "ffffffffffffffffffffffffffffffff"
+   },
+   {
+    "address": "0x01140000",
+    "blank": true,
+    "data": "ffffffffffffffffffffffffffffffff"
+   },
+   {
+    "address": "0x01160000",
+    "blank": true,
+    "data": "ffffffffffffffffffffffffffffffff"
+   }
+  ],
+  "program": {
+   "mode": "uds",
+   "hardware_isotp": true,
+   "bytes": 1507328,
+   "blocks": 369,
+   "frames": 369,
+   "verified_windows": 21,
+   "elapsed_sec": 0.0,
+   "bytes_per_sec": 94208000.3
+  },
+  "launch_gate": "queued"
+ },
+ "can_ars4b_patch_and_flash_image": {
+  "ecu": "13_ARS4B",
+  "ecu_kind": "ars4b",
+  "patch": {
+   "sw_profile": "0397",
+   "applied": [
+    "self-check",
+    "CP_IsActive",
+    "CP_Main",
+    "CP action 2",
+    "SWaP gate",
+    "SWaP level",
+    "SWaP caller",
+    "SWaP groups",
+    "XCP gate (51CC)"
+   ],
+   "cp_off": true,
+   "cp_errors_suppressed": false,
+   "swap_level": 8,
+   "swap_groups": [
+    8,
+    3,
+    5,
+    7
+   ],
+   "crc32_stored": "0x10F9F877",
+   "crc32_calculated": "0x10F9F877",
+   "crc32_ok": true
+  },
+  "flash": {
+   "ecu": "13_ARS4B",
+   "ecu_kind": "ars4b",
+   "via_gateway": false,
+   "image_bytes": 1507328,
+   "patch_state": {
+    "sw_profile": "0397",
+    "sites": [
+     {
+      "va": "0x010002B8",
+      "state": "patched",
+      "current": "0177eaee",
+      "stock": "ffffffff",
+      "patched": "d40803aa",
+      "what": "CRC-32 compensation field"
+     },
+     {
+      "va": "0x0106645A",
+      "state": "patched",
+      "current": "70600020",
+      "stock": "7c630034",
+      "patched": "70600020",
+      "what": "application self-check: cntlzw r3,r3 -> e_li r3,0x20"
+     },
+     {
+      "va": "0x010699E8",
+      "state": "patched",
+      "current": "70600000",
+      "stock": "7c600026",
+      "patched": "70600000",
+      "what": "CP_IsActive: mfcr r3 -> e_li r3,0"
+     },
+     {
+      "va": "0x01069A10",
+      "state": "patched",
+      "current": "00040000",
+      "stock": "182106f0",
+      "patched": "00040000",
+      "what": "CP_Main entry -> se_blr"
+     },
+     {
+      "va": "0x01069DDA",
+      "state": "patched",
+      "current": "00040000",
+      "stock": "7060e107",
+      "patched": "00040000",
+      "what": "second CP action -> se_blr"
+     },
+     {
+      "va": "0x010E79D0",
+      "state": "patched",
+      "current": "70000000",
+      "stock": "1800e04f",
+      "patched": "70000000",
+      "what": "SWaP: e_xori r0,r0,0x4f -> e_li r0,0"
+     },
+     {
+      "va": "0x010E79E0",
+      "state": "patched",
+      "current": "78000741",
+      "stock": "78000741",
+      "patched": "70600003",
+      "what": "SWaP 4-group table @ 0x010E8120 -> (8, 3, 5, 7)"
+     },
+     {
+      "va": "0x010EA75C",
+      "state": "patched",
+      "current": "70600001",
+      "stock": "79ffd21d",
+      "patched": "70600001",
+      "what": "SWaP caller: e_bl -> e_li r3,1"
+     }
+    ],
+    "patched_sites": 8,
+    "stock_sites": 0,
+    "total_sites": 8,
+    "cp_patched": true,
+    "cp_state": "patched",
+    "self_check_patched": true,
+    "swap_patched": true,
+    "swap_legacy_caller": false,
+    "swap_legacy_groups": null,
+    "swap_state": "patched",
+    "swap_mode": "groups",
+    "swap_level": null,
+    "swap_groups": [
+     8,
+     3,
+     5,
+     7
+    ],
+    "swap_rows": [
+     {
+      "index": 0,
+      "group": 0,
+      "code": "10009008",
+      "fsid": "0x10009008",
+      "fsid_short": "10009008",
+      "level": 8,
+      "licensed": true,
+      "active": true,
+      "status_text": {
+       "$tr": "core.ars4b.patched"
+      },
+      "group_title": {
+       "$tr": "labels.core.ars4b.group_0_base_package_acc_front_assist"
+      },
+      "label": {
+       "$tr": "labels.core.mrr.acc_high_210_km_h_stop_go"
+      }
+     },
+     {
+      "index": 1,
+      "group": 1,
+      "code": "10009103",
+      "fsid": "0x10009103",
+      "fsid_short": "10009103",
+      "level": 3,
+      "licensed": true,
+      "active": true,
+      "status_text": {
+       "$tr": "core.ars4b.patched"
+      },
+      "group_title": {
+       "$tr": "labels.core.ars4b.group_1_acc_extensions_pacc_traffic_jam"
+      },
+      "label": {
+       "$tr": "labels.core.mrr.pacc_traffic_jam_assist_stauassistent_tja"
+      }
+     },
+     {
+      "index": 2,
+      "group": 2,
+      "code": "10009205",
+      "fsid": "0x10009205",
+      "fsid_short": "10009205",
+      "level": 5,
+      "licensed": true,
+      "active": true,
+      "status_text": {
+       "$tr": "core.ars4b.patched"
+      },
+      "group_title": {
+       "$tr": "labels.core.ars4b.group_2_front_assist_pedestrian_cyclist_protection"
+      },
+      "label": {
+       "$tr": "labels.core.mrr.awv_1_2_3_pedestrian_vfgs_cyclist"
+      }
+     },
+     {
+      "index": 3,
+      "group": 3,
+      "code": "10009307",
+      "fsid": "0x10009307",
+      "fsid_short": "10009307",
+      "level": 7,
+      "licensed": true,
+      "active": true,
+      "status_text": {
+       "$tr": "core.ars4b.patched"
+      },
+      "group_title": {
+       "$tr": "labels.core.ars4b.group_3_awv_extensions_emergency_turn_oncoming"
+      },
+      "label": {
+       "$tr": "labels.core.mrr.emergency_turn_off_oncoming_full"
+      }
+     }
+    ],
+    "crc32_stored": "0x10F9F877",
+    "crc32_calculated": "0x10F9F877",
+    "crc32_ok": true,
+    "xcp_gate_state": "patched",
+    "cp_init_getter_state": "absent",
+    "cp_active_early_state": "absent",
+    "ks_auth_init_state": "absent",
+    "swap_table_sync_state": "absent",
+    "cp_error_sites": {
+     "ed_u110000": {
+      "found": false,
+      "hits": 0,
+      "what": "U110000 (event 0xED): skip branch made unconditional, FAILED raise removed"
+     },
+     "ee_u110100": {
+      "found": false,
+      "hits": 0,
+      "what": "U110100 (event 0xEE): reported PASSED"
+     },
+     "ef_ea6200": {
+      "found": false,
+      "hits": 0,
+      "what": "event 0xEF: reported PASSED"
+     },
+     "f0_ea6400": {
+      "found": false,
+      "hits": 0,
+      "what": "event 0xF0: reported PASSED"
+     },
+     "f1_u111400": {
+      "found": false,
+      "hits": 0,
+      "what": "U111400 (event 0xF1): cntlzw r4,r4 -> e_li r4,0, status forced to PASSED"
+     }
+    },
+    "cp_errors_suppressed": false
+   },
+   "gateway_bridged": false,
+   "db51": {
+    "name": "DB_51FLASHDATA",
+    "block_id": "0x51",
+    "compressed_bytes": 324,
+    "uncompressed_bytes": 32728,
+    "erase_sec": 0.0,
+    "write_sec": 0.0,
+    "check_memory": "7101020200"
+   },
+   "erase_seconds": 8.0,
+   "blank": [
+    {
+     "address": "0x00FC0000",
+     "blank": true
+    }
+   ],
+   "program": {
+    "mode": "uds",
+    "bytes": 1507328,
+    "blocks": 280,
+    "elapsed_sec": 68.0,
+    "bytes_per_sec": 25000.0
+   },
+   "launch_gate": "queued",
+   "xcp_gate_armed": true
+  },
+  "container": {
+   "emem": "EMEM_2Q0907572AB_0397___S",
+   "part_number": "2Q0907572AB",
+   "sw_version": "0397"
+  },
+  "patched_file": "$file:app_patched.bin"
+ },
+ "can_ars4b_read_app": {
+  "ecu": "13_ARS4B",
+  "ecu_kind": "ars4b",
+  "via_gateway": false,
+  "gateway_bridged": false,
+  "read_mode": "vfbl",
+  "descriptor": {
+   "base": "0x00FC0000",
+   "end": "0x0112FFFF",
+   "length": 1507328,
+   "crc32": "0xC520FF93"
+  },
+  "app": {
+   "file": "$file:app.bin",
+   "address": "0x00FC0000",
+   "bytes": 1507328,
+   "resumed_from": 4096,
+   "elapsed_sec": 0.5,
+   "bytes_per_sec": 3006464.0
+  },
+  "crc32_stored": "0xC520FF93",
+  "crc32_calculated": "0xC520FF93",
+  "crc32_ok": true,
+  "patch_state": {
+   "sw_profile": "0231",
+   "sites": [
+    {
+     "va": "0x010002B8",
+     "state": "stock",
+     "current": "ffffffff",
+     "stock": "ffffffff",
+     "patched": "d40803aa",
+     "what": "CRC-32 compensation field"
+    },
+    {
+     "va": "0x010973D2",
+     "state": "stock",
+     "current": "7c630034",
+     "stock": "7c630034",
+     "patched": "70600020",
+     "what": "application self-check: cntlzw r3,r3 -> e_li r3,0x20"
+    },
+    {
+     "va": "0x0109AE20",
+     "state": "stock",
+     "current": "7c600026",
+     "stock": "7c600026",
+     "patched": "70600000",
+     "what": "CP_IsActive: mfcr r3 -> e_li r3,0"
+    },
+    {
+     "va": "0x0109AE48",
+     "state": "stock",
+     "current": "182106f0",
+     "stock": "182106f0",
+     "patched": "00040000",
+     "what": "CP_Main entry -> se_blr"
+    },
+    {
+     "va": "0x0109B220",
+     "state": "stock",
+     "current": "7060e10a",
+     "stock": "7060e10a",
+     "patched": "00040000",
+     "what": "second CP action -> se_blr"
+    },
+    {
+     "va": "0x01116D64",
+     "state": "stock",
+     "current": "1800e04f",
+     "stock": "1800e04f",
+     "patched": "70000000",
+     "what": "SWaP: e_xori r0,r0,0x4f -> e_li r0,0"
+    },
+    {
+     "va": "0x01116D74",
+     "state": "stock",
+     "current": "780007f5",
+     "stock": "780007f5",
+     "patched": "70600003",
+     "what": "SWaP level: e_bl 0x01117568 -> e_li r3,3"
+    },
+    {
+     "va": "0x01119ED8",
+     "state": "stock",
+     "current": "79ffce2d",
+     "stock": "79ffce2d",
+     "patched": "70600001",
+     "what": "SWaP caller: e_bl -> e_li r3,1"
+    }
+   ],
+   "patched_sites": 0,
+   "stock_sites": 8,
+   "total_sites": 8,
+   "cp_patched": false,
+   "cp_state": "stock",
+   "self_check_patched": false,
+   "swap_patched": false,
+   "swap_legacy_caller": false,
+   "swap_legacy_groups": null,
+   "swap_state": "stock",
+   "swap_mode": "stock",
+   "swap_level": null,
+   "swap_groups": null,
+   "swap_rows": [],
+   "crc32_stored": "0xC520FF93",
+   "crc32_calculated": "0xC520FF93",
+   "crc32_ok": true,
+   "xcp_gate_state": "unlocked",
+   "cp_init_getter_state": "absent",
+   "cp_active_early_state": "absent",
+   "ks_auth_init_state": "absent",
+   "swap_table_sync_state": "absent",
+   "cp_error_sites": {
+    "ed_u110000": {
+     "found": false,
+     "hits": 0,
+     "what": "U110000 (event 0xED): skip branch made unconditional, FAILED raise removed"
+    },
+    "ee_u110100": {
+     "found": false,
+     "hits": 0,
+     "what": "U110100 (event 0xEE): reported PASSED"
+    },
+    "ef_ea6200": {
+     "found": false,
+     "hits": 0,
+     "what": "event 0xEF: reported PASSED"
+    },
+    "f0_ea6400": {
+     "found": false,
+     "hits": 0,
+     "what": "event 0xF0: reported PASSED"
+    },
+    "f1_u111400": {
+     "found": false,
+     "hits": 0,
+     "what": "U111400 (event 0xF1): cntlzw r4,r4 -> e_li r4,0, status forced to PASSED"
+    }
+   },
+   "cp_errors_suppressed": false
+  }
+ },
+ "can_ars4b_read_keys": {
+  "ecu": "13_ARS4B",
+  "ecu_kind": "ars4b",
+  "via_gateway": false,
+  "gateway_bridged": false,
+  "passport": {
+   "part_number": "2Q0907572M",
+   "hw_part_number": "2Q0907572B",
+   "sw_version": "0233",
+   "hw_version": "H02",
+   "system_name": "DEMO ACCCONTIMQB",
+   "asam_odx": "EV_ACCMRRCONTIVW376",
+   "coding_hex": "2A00604150FF8728749C8145604087"
+  },
+  "sw_profile": "X390",
+  "ram_cp_block": "0x40154FF0",
+  "ika_hex": "00000000000000000000000000000000",
+  "ika_inv_hex": "00000000000000000000000000000000",
+  "ika_aux_hex": "00000000000000000000000000000000",
+  "ika_inv_ok": false,
+  "ika_aux_ok": false,
+  "ika_verified": false,
+  "ram_layout_valid": false,
+  "gfa_hex": "00000000000000000000000000000000",
+  "ks_meta_hex": "00000000000000000000000000000000",
+  "cp_source_counter": 0,
+  "cp_counter": 0,
+  "cp_active": false,
+  "cp_timer": 0,
+  "cp_frozen": false,
+  "cp_state_byte": 0,
+  "cp_action_pointer": "0x00000000",
+  "cp_action2_pointer": "0x00000000",
+  "swap_table": [
+   {
+    "index": 0,
+    "key": "000000",
+    "level": 0,
+    "licensed": false
+   },
+   {
+    "index": 1,
+    "key": "000000",
+    "level": 0,
+    "licensed": false
+   },
+   {
+    "index": 2,
+    "key": "000000",
+    "level": 0,
+    "licensed": false
+   },
+   {
+    "index": 3,
+    "key": "000000",
+    "level": 0,
+    "licensed": false
+   }
+  ],
+  "swap_state_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+ },
+ "can_ars4b_read_memory": {
+  "ecu": "13_ARS4B",
+  "ecu_kind": "ars4b",
+  "via_gateway": false,
+  "gateway_bridged": false,
+  "read_mode": "vfbl",
+  "region": "dflash",
+  "address": "0x00800000",
+  "length": 65536,
+  "elapsed_sec": 0.0,
+  "bytes_per_sec": 65536000.0,
+  "file": "$file:ars4b_dflash_0x00800000.bin"
+ },
+ "can_ars4b_read_patch_flash": {
+  "ecu": "13_ARS4B",
+  "ecu_kind": "ars4b",
+  "read": {
+   "ecu": "13_ARS4B",
+   "ecu_kind": "ars4b",
+   "via_gateway": false,
+   "descriptor": {
+    "base": "0x00FC0000",
+    "end": "0x0112FFFF",
+    "length": 1507328,
+    "crc32": "0xC520FF93"
+   },
+   "app": {
+    "file": "$file:app.bin",
+    "bytes": 1507328,
+    "reused": true
+   },
+   "crc32_stored": "0xC520FF93",
+   "crc32_calculated": "0xC520FF93",
+   "crc32_ok": true,
+   "patch_state": {
+    "sw_profile": "0231",
+    "sites": [
+     {
+      "va": "0x010002B8",
+      "state": "stock",
+      "current": "ffffffff",
+      "stock": "ffffffff",
+      "patched": "d40803aa",
+      "what": "CRC-32 compensation field"
+     },
+     {
+      "va": "0x010973D2",
+      "state": "stock",
+      "current": "7c630034",
+      "stock": "7c630034",
+      "patched": "70600020",
+      "what": "application self-check: cntlzw r3,r3 -> e_li r3,0x20"
+     },
+     {
+      "va": "0x0109AE20",
+      "state": "stock",
+      "current": "7c600026",
+      "stock": "7c600026",
+      "patched": "70600000",
+      "what": "CP_IsActive: mfcr r3 -> e_li r3,0"
+     },
+     {
+      "va": "0x0109AE48",
+      "state": "stock",
+      "current": "182106f0",
+      "stock": "182106f0",
+      "patched": "00040000",
+      "what": "CP_Main entry -> se_blr"
+     },
+     {
+      "va": "0x0109B220",
+      "state": "stock",
+      "current": "7060e10a",
+      "stock": "7060e10a",
+      "patched": "00040000",
+      "what": "second CP action -> se_blr"
+     },
+     {
+      "va": "0x01116D64",
+      "state": "stock",
+      "current": "1800e04f",
+      "stock": "1800e04f",
+      "patched": "70000000",
+      "what": "SWaP: e_xori r0,r0,0x4f -> e_li r0,0"
+     },
+     {
+      "va": "0x01116D74",
+      "state": "stock",
+      "current": "780007f5",
+      "stock": "780007f5",
+      "patched": "70600003",
+      "what": "SWaP level: e_bl 0x01117568 -> e_li r3,3"
+     },
+     {
+      "va": "0x01119ED8",
+      "state": "stock",
+      "current": "79ffce2d",
+      "stock": "79ffce2d",
+      "patched": "70600001",
+      "what": "SWaP caller: e_bl -> e_li r3,1"
+     }
+    ],
+    "patched_sites": 0,
+    "stock_sites": 8,
+    "total_sites": 8,
+    "cp_patched": false,
+    "cp_state": "stock",
+    "self_check_patched": false,
+    "swap_patched": false,
+    "swap_legacy_caller": false,
+    "swap_legacy_groups": null,
+    "swap_state": "stock",
+    "swap_mode": "stock",
+    "swap_level": null,
+    "swap_groups": null,
+    "swap_rows": [],
+    "crc32_stored": "0xC520FF93",
+    "crc32_calculated": "0xC520FF93",
+    "crc32_ok": true,
+    "xcp_gate_state": "unlocked",
+    "cp_init_getter_state": "absent",
+    "cp_active_early_state": "absent",
+    "ks_auth_init_state": "absent",
+    "swap_table_sync_state": "absent",
+    "cp_error_sites": {
+     "ed_u110000": {
+      "found": false,
+      "hits": 0,
+      "what": "U110000 (event 0xED): skip branch made unconditional, FAILED raise removed"
+     },
+     "ee_u110100": {
+      "found": false,
+      "hits": 0,
+      "what": "U110100 (event 0xEE): reported PASSED"
+     },
+     "ef_ea6200": {
+      "found": false,
+      "hits": 0,
+      "what": "event 0xEF: reported PASSED"
+     },
+     "f0_ea6400": {
+      "found": false,
+      "hits": 0,
+      "what": "event 0xF0: reported PASSED"
+     },
+     "f1_u111400": {
+      "found": false,
+      "hits": 0,
+      "what": "U111400 (event 0xF1): cntlzw r4,r4 -> e_li r4,0, status forced to PASSED"
+     }
+    },
+    "cp_errors_suppressed": false
+   }
+  },
+  "patch": {
+   "sw_profile": "0231",
+   "applied": [
+    "self-check",
+    "CP_IsActive",
+    "CP_Main",
+    "CP action 2",
+    "SWaP gate",
+    "SWaP level",
+    "SWaP caller",
+    "SWaP groups"
+   ],
+   "cp_off": true,
+   "cp_errors_suppressed": false,
+   "swap_level": 8,
+   "swap_groups": [
+    8,
+    3,
+    5,
+    7
+   ],
+   "crc32_stored": "0xC520FF93",
+   "crc32_calculated": "0xC520FF93",
+   "crc32_ok": true
+  },
+  "patched_file": "$file:app_patched.bin",
+  "flash": {
+   "ecu": "13_ARS4B",
+   "ecu_kind": "ars4b",
+   "via_gateway": false,
+   "image_bytes": 1507328,
+   "patch_state": {
+    "sw_profile": "0231",
+    "sites": [
+     {
+      "va": "0x010002B8",
+      "state": "patched",
+      "current": "1842014c",
+      "stock": "ffffffff",
+      "patched": "d40803aa",
+      "what": "CRC-32 compensation field"
+     },
+     {
+      "va": "0x010973D2",
+      "state": "patched",
+      "current": "70600020",
+      "stock": "7c630034",
+      "patched": "70600020",
+      "what": "application self-check: cntlzw r3,r3 -> e_li r3,0x20"
+     },
+     {
+      "va": "0x0109AE20",
+      "state": "patched",
+      "current": "70600000",
+      "stock": "7c600026",
+      "patched": "70600000",
+      "what": "CP_IsActive: mfcr r3 -> e_li r3,0"
+     },
+     {
+      "va": "0x0109AE48",
+      "state": "patched",
+      "current": "00040000",
+      "stock": "182106f0",
+      "patched": "00040000",
+      "what": "CP_Main entry -> se_blr"
+     },
+     {
+      "va": "0x0109B220",
+      "state": "patched",
+      "current": "00040000",
+      "stock": "7060e10a",
+      "patched": "00040000",
+      "what": "second CP action -> se_blr"
+     },
+     {
+      "va": "0x01116D64",
+      "state": "patched",
+      "current": "70000000",
+      "stock": "1800e04f",
+      "patched": "70000000",
+      "what": "SWaP: e_xori r0,r0,0x4f -> e_li r0,0"
+     },
+     {
+      "va": "0x01116D74",
+      "state": "patched",
+      "current": "780007f5",
+      "stock": "780007f5",
+      "patched": "70600003",
+      "what": "SWaP 4-group table @ 0x01117568 -> (8, 3, 5, 7)"
+     },
+     {
+      "va": "0x01119ED8",
+      "state": "patched",
+      "current": "70600001",
+      "stock": "79ffce2d",
+      "patched": "70600001",
+      "what": "SWaP caller: e_bl -> e_li r3,1"
+     }
+    ],
+    "patched_sites": 8,
+    "stock_sites": 0,
+    "total_sites": 8,
+    "cp_patched": true,
+    "cp_state": "patched",
+    "self_check_patched": true,
+    "swap_patched": true,
+    "swap_legacy_caller": false,
+    "swap_legacy_groups": null,
+    "swap_state": "patched",
+    "swap_mode": "groups",
+    "swap_level": null,
+    "swap_groups": [
+     8,
+     3,
+     5,
+     7
+    ],
+    "swap_rows": [
+     {
+      "index": 0,
+      "group": 0,
+      "code": "10009008",
+      "fsid": "0x10009008",
+      "fsid_short": "10009008",
+      "level": 8,
+      "licensed": true,
+      "active": true,
+      "status_text": {
+       "$tr": "core.ars4b.patched"
+      },
+      "group_title": {
+       "$tr": "labels.core.ars4b.group_0_base_package_acc_front_assist"
+      },
+      "label": {
+       "$tr": "labels.core.mrr.acc_high_210_km_h_stop_go"
+      }
+     },
+     {
+      "index": 1,
+      "group": 1,
+      "code": "10009103",
+      "fsid": "0x10009103",
+      "fsid_short": "10009103",
+      "level": 3,
+      "licensed": true,
+      "active": true,
+      "status_text": {
+       "$tr": "core.ars4b.patched"
+      },
+      "group_title": {
+       "$tr": "labels.core.ars4b.group_1_acc_extensions_pacc_traffic_jam"
+      },
+      "label": {
+       "$tr": "labels.core.mrr.pacc_traffic_jam_assist_stauassistent_tja"
+      }
+     },
+     {
+      "index": 2,
+      "group": 2,
+      "code": "10009205",
+      "fsid": "0x10009205",
+      "fsid_short": "10009205",
+      "level": 5,
+      "licensed": true,
+      "active": true,
+      "status_text": {
+       "$tr": "core.ars4b.patched"
+      },
+      "group_title": {
+       "$tr": "labels.core.ars4b.group_2_front_assist_pedestrian_cyclist_protection"
+      },
+      "label": {
+       "$tr": "labels.core.mrr.awv_1_2_3_pedestrian_vfgs_cyclist"
+      }
+     },
+     {
+      "index": 3,
+      "group": 3,
+      "code": "10009307",
+      "fsid": "0x10009307",
+      "fsid_short": "10009307",
+      "level": 7,
+      "licensed": true,
+      "active": true,
+      "status_text": {
+       "$tr": "core.ars4b.patched"
+      },
+      "group_title": {
+       "$tr": "labels.core.ars4b.group_3_awv_extensions_emergency_turn_oncoming"
+      },
+      "label": {
+       "$tr": "labels.core.mrr.emergency_turn_off_oncoming_full"
+      }
+     }
+    ],
+    "crc32_stored": "0xC520FF93",
+    "crc32_calculated": "0xC520FF93",
+    "crc32_ok": true,
+    "xcp_gate_state": "unlocked",
+    "cp_init_getter_state": "absent",
+    "cp_active_early_state": "absent",
+    "ks_auth_init_state": "absent",
+    "swap_table_sync_state": "absent",
+    "cp_error_sites": {
+     "ed_u110000": {
+      "found": false,
+      "hits": 0,
+      "what": "U110000 (event 0xED): skip branch made unconditional, FAILED raise removed"
+     },
+     "ee_u110100": {
+      "found": false,
+      "hits": 0,
+      "what": "U110100 (event 0xEE): reported PASSED"
+     },
+     "ef_ea6200": {
+      "found": false,
+      "hits": 0,
+      "what": "event 0xEF: reported PASSED"
+     },
+     "f0_ea6400": {
+      "found": false,
+      "hits": 0,
+      "what": "event 0xF0: reported PASSED"
+     },
+     "f1_u111400": {
+      "found": false,
+      "hits": 0,
+      "what": "U111400 (event 0xF1): cntlzw r4,r4 -> e_li r4,0, status forced to PASSED"
+     }
+    },
+    "cp_errors_suppressed": false
+   },
+   "gateway_bridged": false,
+   "erase_seconds": 8.1,
+   "blank": [
+    {
+     "address": "0x00FC0000",
+     "blank": true,
+     "data": "ffffffffffffffffffffffffffffffff"
+    }
+   ],
+   "program": {
+    "mode": "uds",
+    "bytes": 1507328,
+    "blocks": 360,
+    "elapsed_sec": 74.0,
+    "bytes_per_sec": 24800.0
+   },
+   "launch_gate": "queued"
+  }
+ },
+ "can_ars4b_status": {
+  "ecu": "13_ARS4B",
+  "ecu_kind": "ars4b",
+  "via_gateway": true,
+  "gateway_bridged": false,
+  "passport": {
+   "part_number": "2Q0907572M",
+   "hw_part_number": "2Q0907572B",
+   "sw_version": "0233",
+   "hw_version": "H02",
+   "system_name": "DEMO ACCCONTIMQB",
+   "asam_odx": "EV_ACCMRRCONTIVW376",
+   "coding_hex": "2A00604150FF8728749C8145604087"
+  },
+  "dtcs": [
+   {
+    "code": "0xD01100",
+    "code_int": 13635840,
+    "display": "U101100",
+    "description": {
+     "$tr": "core.dtc.unknown_13_acc_ars4b_trouble_code"
+    },
+    "status": "0x2F",
+    "status_text": {
+     "$tr": "demo.result.done"
+    },
+    "group": "active",
+    "active": true
+   }
+  ],
+  "active_dtc_count": 1,
+  "stored_dtc_count": 0,
+  "untested_dtc_count": 0,
+  "state": {
+   "state_source": "uds",
+   "xcp_gate_locked": true,
+   "sw_profile": "0233",
+   "ram_layout_valid": true,
+   "cp_active": true,
+   "cp_dtc_stored": false,
+   "cp_counter": null,
+   "cp_source_counter": null,
+   "swap_table": [
+    {
+     "index": 0,
+     "key": "100090",
+     "level": 3,
+     "licensed": false,
+     "uds_status": "0x00"
+    },
+    {
+     "index": 1,
+     "key": "100091",
+     "level": 0,
+     "licensed": false,
+     "uds_status": "0x00"
+    },
+    {
+     "index": 2,
+     "key": "100092",
+     "level": 3,
+     "licensed": false,
+     "uds_status": "0x00"
+    },
+    {
+     "index": 3,
+     "key": "100093",
+     "level": 0,
+     "licensed": false,
+     "uds_status": "0x00"
+    }
+   ],
+   "swap_3c00_hex": "10009003001000920300",
+   "vcrn_hex": "1122334455"
+  },
+  "gate_error": null
+ },
+ "can_ars4b_write_keys": {
+  "ecu": "13_ARS4B",
+  "ecu_kind": "ars4b",
+  "via_gateway": false,
+  "gateway_bridged": false,
+  "written": {
+   "00BE": {
+    "container": "4fb13e1abdabd7563bc72782cfedc6b4d020835374165aeb3d5b969f0a00d7d00000",
+    "response": "6e00be"
+   },
+   "00BD": {
+    "container": "adc1689a098ab9d8d6ceb2612c101dc95e8f028516467681600d6ea7fb1c77a00000",
+    "response": "6e00bd"
+   }
+  },
+  "reset_after": true
+ }
+}

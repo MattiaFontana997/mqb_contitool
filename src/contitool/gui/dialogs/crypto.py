@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
     QComboBox,
     QFrame,
     QGridLayout,
+    QHBoxLayout,
     QHeaderView,
     QLabel,
     QLineEdit,
@@ -661,7 +662,11 @@ class MrrFscDialog(Dialog):
         self.ed_custom_fecs = QLineEdit()
         self.ed_custom_fecs.setFont(mono_font(12))
         self.ed_custom_fecs.setPlaceholderText(tr("ui.dialog.crypto.mrr_custom_fecs_placeholder"))
-        self.body.addLayout(row(QLabel(tr("ui.dialog.crypto.mrr_extra_fec_codes")), self.ed_custom_fecs, 1))
+        extra = QHBoxLayout()
+        extra.setSpacing(8)
+        extra.addWidget(QLabel(tr("ui.dialog.crypto.mrr_extra_fec_codes")))
+        extra.addWidget(self.ed_custom_fecs, 1)
+        self.body.addLayout(extra)
 
         self.body.addWidget(group_label(tr("ui.dialog.crypto.2_ecu_identity")))
         grid = QGridLayout()

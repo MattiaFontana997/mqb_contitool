@@ -108,6 +108,7 @@ def _add_key_section(screen: FpkeScreen, lay: QVBoxLayout, df_bytes: bytes | Non
         ed_mod_be.setReadOnly(True)
         ed_mod_be.setFont(mono_font(11))
         ed_mod_be.setCursorPosition(0)
+        ed_mod_be.setToolTip(mod_be)  # 256 digits: longer than any window
         btn_cp_be = button(
             tr("ui.cluster.boot.copy_be"),
             "InlineBtn",

@@ -7,7 +7,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QSettings
 
-from contitool import storage
+from contitool import demo, storage
 
 RUNS_FOLDER = "storage/runs_folder"
 WINDOW_GEOMETRY = "ui/window_geometry"
@@ -61,5 +61,5 @@ def saved_runs_folder() -> Path | None:
 
 def apply_runs_folder() -> Path:
     """Tell storage.py about the saved folder and return the one in use, which differs if that is unavailable."""
-    storage.set_custom_root(saved_runs_folder())
+    storage.set_custom_root(demo.folder() / storage.RUNS if demo.is_active() else saved_runs_folder())
     return storage.runs_root()

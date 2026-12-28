@@ -20,6 +20,7 @@ src/*.egg-info/
 
 # Local runtime session outputs & user dumps (never commit private dumps/keys)
 contitool_runs/
+contitool_demo/
 *.bin
 *.raw
 *.fsc
@@ -29,6 +30,10 @@ contitool_runs/
 *_keypair.json
 *_immo_passport.json
 *_transfer_plan.json
+
+# The made-up samples of the demo (scripts/build_examples.py)
+!examples/**/*.bin
+!examples/**/*.jsonl
 
 # OS files
 .DS_Store

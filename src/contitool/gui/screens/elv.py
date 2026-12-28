@@ -2604,6 +2604,7 @@ class ElvScreen(UnitScreen):
             idac_disp, idac_badge, idac_btone = "", "", "muted"
 
         ed_idac = _ro_line(idac_disp, "—")
+        ed_idac.setToolTip(idac_disp)
         btn_cp_idac = copy_button(slot=lambda v=idac_val: self._copy_text(v, "IDac"))
         btn_cp_idac.setEnabled(bool(idac_val))
         c_idac, _ = field_box(

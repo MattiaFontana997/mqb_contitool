@@ -1,0 +1,3047 @@
+{
+ "can_fpke_full_read": {
+  "target": "VAG FPK_E (17A920890 SW 0640)",
+  "sw_profile": "0640",
+  "officially_supported": true,
+  "support_warning": null,
+  "timestamp_utc": "2026-12-28T18:13:23.361836+00:00",
+  "port": "fake",
+  "interface": "slcan",
+  "via_gateway": false,
+  "gateway_bridged": false,
+  "frame_delay_s": 0.0,
+  "can_only": true,
+  "target_keys_used": false,
+  "flash_writes": false,
+  "ident": [],
+  "exploit": {
+   "sw_profile": "0640",
+   "block_buffer": "0xFEDEBAB4",
+   "cantp_channel": 3,
+   "cantp_pointer": "0xFEDED7E4",
+   "pointer_frame": 934,
+   "forged_pointer": "0xFEDF5015",
+   "level_address": "0xFEDF501B",
+   "vendor_level": 8,
+   "template_sha256": "713f871c28c6b2e9e68c4ea532d4bcf2ca41b54c972786280bcea912120120d4",
+   "stream_elapsed_s": 0.016,
+   "cflash_first_16": "44454d4f2d4b45593036333335383536"
+  },
+  "idauth": {
+   "candidate_idcode": "44454d4f2d4b45593038303135373830",
+   "accepted": true,
+   "idst_before": "01000000",
+   "idst_after_idcode": "00000000",
+   "idst_after_relock": "01000000"
+  },
+  "extra_area": {
+   "size": 256,
+   "sha256": "2ce373fcb36488c7dcf034adbc9d187db4e85e897b23be1cbcab1d8b5d22c0a7",
+   "security_raw": "0xE9FFFFFF",
+   "security_bytes": "ffffffe9ffffffffffffffffffffffff",
+   "protection_mode": "Command Protection",
+   "serial_programming_enabled": true,
+   "command_erase_enabled": true,
+   "command_write_enabled": true,
+   "command_read_enabled": true,
+   "idcode": "44454d4f2d4b45593038303135373830",
+   "idcode_spaced": "A0 A1 A2 A3 A4 A5 A6 A7 A8 A9 AA AB AC AD AE AF",
+   "idcode_is_blank_ff": false,
+   "reset_vector": "00000000ffffffffffffffffffffffff",
+   "opbt0": "0xB9FFEFF7",
+   "option_bytes": "44454d4f2d4b45593033383737313632",
+   "icu_bound": "0x00000001"
+  },
+  "extra": {
+   "mode": "bflash",
+   "protocol": "applet_256b_0x23",
+   "source": "0xFF300000",
+   "size": 256,
+   "chunk_size": 256,
+   "requests": 1,
+   "sha256": "2ce373fcb36488c7dcf034adbc9d187db4e85e897b23be1cbcab1d8b5d22c0a7",
+   "payload_sha256": "32cd9f92a6c2530400c738c54b80bfbbca809a9a69681554abe1b58f460a246f",
+   "ram_restored": true,
+   "flash_writes": false,
+   "security_raw": "0xE9FFFFFF",
+   "security_bytes": "ffffffe9ffffffffffffffffffffffff",
+   "protection_mode": "Command Protection",
+   "serial_programming_enabled": true,
+   "command_erase_enabled": true,
+   "command_write_enabled": true,
+   "command_read_enabled": true,
+   "idcode": "44454d4f2d4b45593038303135373830",
+   "idcode_spaced": "A0 A1 A2 A3 A4 A5 A6 A7 A8 A9 AA AB AC AD AE AF",
+   "idcode_is_blank_ff": false,
+   "reset_vector": "00000000ffffffffffffffffffffffff",
+   "opbt0": "0xB9FFEFF7",
+   "option_bytes": "44454d4f2d4b45593033383737313632",
+   "icu_bound": "0x00000001",
+   "idauth": {
+    "candidate_idcode": "44454d4f2d4b45593038303135373830",
+    "accepted": true,
+    "idst_before": "01000000",
+    "idst_after_idcode": "00000000",
+    "idst_after_relock": "01000000"
+   },
+   "output": "$file:ExtraArea.bin"
+  },
+  "dflash": {
+   "mode": "direct",
+   "protocol": "uds_0x23",
+   "source": "0xFF200000",
+   "size": 65536,
+   "chunk_size": 500,
+   "requests": 132,
+   "sha256": "9ce64ce8027d568c2f3c5bc25be2dcb057005558b43e494b074a9635b92da52d",
+   "ram_restored": null,
+   "flash_writes": false,
+   "blank_checked": true,
+   "blank_check_method": "faci_0x71",
+   "blank_words": 15933,
+   "programmed_words": 451,
+   "cleaned_noise_words": 0,
+   "first_16": "55555555555555555555555555555555",
+   "last_16": "ffffffffffffffffffffffffffffffff",
+   "output": "$file:Dflash.bin"
+  },
+  "secrets": {
+   "sha256": "9ce64ce8027d568c2f3c5bc25be2dcb057005558b43e494b074a9635b92da52d",
+   "pool": {
+    "virtual_blocks": 28,
+    "vb_size": 2048,
+    "states": {
+     "active": 1,
+     "prepared": 0,
+     "invalid": 27,
+     "inconsistent": 0
+    },
+    "active_ids": 12,
+    "total_ids": 235
+   },
+   "metadata": {
+    "vin": "WVWZZZAUZNW000001",
+    "immo_mode": 1,
+    "power_class": "0x4C",
+    "power_class_int": 76,
+    "partners_mask": "0x23",
+    "adapted_partners": [
+     "MSG_1",
+     "GSG",
+     "ELV"
+    ],
+    "part_number": "83A920700E",
+    "sw_version_eel": "6181",
+    "odometer_km": 24690,
+    "odometer_unanimous": true,
+    "odometer_repair_count": 0
+   },
+   "immo_config": {
+    "EEL_0x68_present": true,
+    "EEL_0x66_present": true,
+    "personalized": true,
+    "external_immo_5c": false,
+    "k_ffb_hex": "44454D4F2D4B45593030383439383335",
+    "power_class": 76,
+    "power_class_hex": "0x4C",
+    "power_class_byte": "4C",
+    "status_5b": "FFFFFF4CFF",
+    "config_6b": "230302280300",
+    "brand_id": 3,
+    "immo_mode": 1,
+    "identity_counter": 1,
+    "key_transport_raw": 128,
+    "key_over_can": true,
+    "restart_window_disabled": false,
+    "lf_reader_config": 3,
+    "immo_flags": 0,
+    "s0_s1_stored_in_0x69": false,
+    "cp_deferred": false,
+    "lockout_counters": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lock_mode_0x6e": "",
+    "cluster_mac_id": "A001",
+    "mac4": "A001E001",
+    "mac_fields": {
+     "dash": "A001",
+     "ecu": "E001",
+     "elv": "E005",
+     "tcu": "E002"
+    },
+    "partners_mask": 35,
+    "partners_mask_hex": "0x23",
+    "learning_partners_mask": 0,
+    "adapted_partner_codes": [
+     "MSG_1",
+     "GSG",
+     "ELV"
+    ],
+    "partners": [
+     {
+      "index": 0,
+      "code": "MSG_1",
+      "label_ru": "ECU 1 (Двигатель)",
+      "label_en": "ECU 1 (Engine)",
+      "adapted": true,
+      "learning": false,
+      "mac_id_hex": "E001",
+      "r66_offset": 4,
+      "did_02ee_offset": 2,
+      "can_rx": "0x010",
+      "can_tx": "0x011",
+      "group": "B"
+     },
+     {
+      "index": 1,
+      "code": "GSG",
+      "label_ru": "TCU (Коробка передач)",
+      "label_en": "TCU (Gearbox)",
+      "adapted": true,
+      "learning": false,
+      "mac_id_hex": "E002",
+      "r66_offset": 14,
+      "did_02ee_offset": 6,
+      "can_rx": "0x012",
+      "can_tx": "0x013",
+      "group": "B"
+     },
+     {
+      "index": 2,
+      "code": "MSG_2",
+      "label_ru": "ECU 2 / Инвертор",
+      "label_en": "ECU 2 / Inverter",
+      "adapted": false,
+      "learning": false,
+      "mac_id_hex": "",
+      "r66_offset": 6,
+      "did_02ee_offset": 3,
+      "can_rx": "0x014",
+      "can_tx": "0x015",
+      "group": "B"
+     },
+     {
+      "index": 3,
+      "code": "MSG_3",
+      "label_ru": "ECU 3",
+      "label_en": "ECU 3",
+      "adapted": false,
+      "learning": false,
+      "mac_id_hex": "",
+      "r66_offset": 8,
+      "did_02ee_offset": 4,
+      "can_rx": "0x016",
+      "can_tx": "0x017",
+      "group": "B"
+     },
+     {
+      "index": 4,
+      "code": "MSG_4",
+      "label_ru": "ECU 4",
+      "label_en": "ECU 4",
+      "adapted": false,
+      "learning": false,
+      "mac_id_hex": "",
+      "r66_offset": 10,
+      "did_02ee_offset": 5,
+      "can_rx": "0x018",
+      "can_tx": "0x019",
+      "group": "B"
+     },
+     {
+      "index": 5,
+      "code": "ELV",
+      "label_ru": "ELV (Блокиратор руля)",
+      "label_en": "ELV (Steering lock)",
+      "adapted": true,
+      "learning": false,
+      "mac_id_hex": "E005",
+      "r66_offset": 12,
+      "did_02ee_offset": 7,
+      "can_rx": "0x01A",
+      "can_tx": "0x01B",
+      "group": "A"
+     },
+     {
+      "index": 6,
+      "code": "OCU",
+      "label_ru": "OCU (Телематика)",
+      "label_en": "OCU (Telematics)",
+      "adapted": false,
+      "learning": false,
+      "mac_id_hex": "",
+      "r66_offset": 20,
+      "did_02ee_offset": 8,
+      "can_rx": "0x01C",
+      "can_tx": "0x01D",
+      "group": "A"
+     },
+     {
+      "index": 7,
+      "code": "VTS",
+      "label_ru": "VTS (Охранная система)",
+      "label_en": "VTS (Vehicle tracking)",
+      "adapted": false,
+      "learning": false,
+      "mac_id_hex": "",
+      "r66_offset": 18,
+      "did_02ee_offset": 9,
+      "can_rx": "0x01E",
+      "can_tx": "0x01F",
+      "group": "A"
+     }
+    ]
+   },
+   "odometer": {
+    "present": true,
+    "odometer_km": 24690,
+    "copies_km": [
+     24690,
+     24690,
+     24690
+    ],
+    "unanimous": true,
+    "error_code": 0,
+    "repair_count": 0
+   },
+   "fd11_identifier": "383341393230373030452036313831",
+   "record_sources": {
+    "0x63": {
+     "generation": "current",
+     "vb": 2,
+     "top": 6128,
+     "ref": 4120,
+     "state": "active",
+     "ec": 12,
+     "fee_size_valid": true,
+     "sha256": "c7b6e82fc1d07e07ce5dce408080e80a0757bf3b440a8585c2ff41cb2270bf8a"
+    },
+    "0x64": {
+     "generation": "current",
+     "vb": 2,
+     "top": 5992,
+     "ref": 4136,
+     "state": "active",
+     "ec": 12,
+     "fee_size_valid": true,
+     "sha256": "091197e0bda6da67351ba4259f3f30cf8834f8eb3d28c0d4306a661b158db428"
+    },
+    "0x66": {
+     "generation": "current",
+     "vb": 2,
+     "top": 5836,
+     "ref": 4152,
+     "state": "active",
+     "ec": 12,
+     "fee_size_valid": true,
+     "sha256": "019b88ec81e4df9cee21bb6b3571a703d0930c900693c6cfa213196bd9316316"
+    },
+    "0x67": {
+     "generation": "current",
+     "vb": 2,
+     "top": 5804,
+     "ref": 4168,
+     "state": "active",
+     "ec": 12,
+     "fee_size_valid": true,
+     "sha256": "1f88dbe59ab22bc6a2cc56a46110dc46a4bf296bd4e415dce168b648bce21ecc"
+    },
+    "0x68": {
+     "generation": "current",
+     "vb": 2,
+     "top": 5756,
+     "ref": 4184,
+     "state": "active",
+     "ec": 12,
+     "fee_size_valid": true,
+     "sha256": "49068a65310e09e932cf3a4eb71a4d2e209a44e50aecbcf2af64d7b5e4a2c713"
+    },
+    "0x69": {
+     "generation": "current",
+     "vb": 2,
+     "top": 5620,
+     "ref": 4200,
+     "state": "active",
+     "ec": 12,
+     "fee_size_valid": true,
+     "sha256": "a891b47e06625e7a6f5876a7c60e229d674e1dceabadddee458207cd48efb813"
+    },
+    "0x6A": {
+     "generation": "current",
+     "vb": 2,
+     "top": 5576,
+     "ref": 4216,
+     "state": "active",
+     "ec": 12,
+     "fee_size_valid": true,
+     "sha256": "acac5c1fd43e45edbbda1f265b2d4bd8d446287afb8ce5b37208db0bff9a6227"
+    },
+    "0x6B": {
+     "generation": "current",
+     "vb": 2,
+     "top": 5444,
+     "ref": 4232,
+     "state": "active",
+     "ec": 12,
+     "fee_size_valid": true,
+     "sha256": "e1b94e1c47c95db7c7a1764f66f0d09cfb8906dc6edb53afbcb799046318b2dc"
+    },
+    "0x6C": {
+     "generation": "current",
+     "vb": 2,
+     "top": 5352,
+     "ref": 4248,
+     "state": "active",
+     "ec": 12,
+     "fee_size_valid": true,
+     "sha256": "d01acf1a36d20eca4e202a4d254b5c52f8f340bcfe2ec368b8c6efd2eebccd82"
+    },
+    "0x6D": {
+     "generation": "current",
+     "vb": 2,
+     "top": 5324,
+     "ref": 4264,
+     "state": "active",
+     "ec": 12,
+     "fee_size_valid": true,
+     "sha256": "b2e6cfd827c05b4b3bb5ef7e404bfbe19c9e446c227bc90fdcf6c3694fe28343"
+    }
+   },
+   "missing_secret_records": [],
+   "items": [
+    {
+     "key_id": "fd11_l0_6",
+     "name": {
+      "$tr": "core.fpke.item_fd11_levels"
+     },
+     "hex": "44454d4f2d4b45593033313336343536",
+     "role": "FD11 AES-128 key (levels 0..6)",
+     "crc_valid": true
+    },
+    {
+     "key_id": "fd11_l7",
+     "name": {
+      "$tr": "core.fpke.item_fd11_level_7"
+     },
+     "hex": "44454d4f2d4b45593031353638393137",
+     "role": "FD11 AES-128 key (level 7)",
+     "crc_valid": true
+    },
+    {
+     "key_id": "kc",
+     "name": "K_c",
+     "hex": "44454d4f2d4b45593037333232313137",
+     "role": "Immobilizer master key (EEL 0x68+0x28)",
+     "crc_valid": null
+    },
+    {
+     "key_id": "ika_cp3",
+     "name": {
+      "$tr": "core.fpke.item_ika_working"
+     },
+     "hex": "44454d4f2d4b45593035393039363632",
+     "role": "Component protection individual working key (EEL 0x6B+0x02)",
+     "crc_valid": null
+    },
+    {
+     "key_id": "cp1_bank_0",
+     "name": {
+      "$tr": "core.fpke.item_cp1_bank",
+      "fields": {
+       "index": "0"
+      }
+     },
+     "hex": "70707070707070707070707070707070",
+     "role": "Component protection slot 1 / channel 3 node 0x0E",
+     "crc_valid": null
+    },
+    {
+     "key_id": "cp1_bank_1",
+     "name": {
+      "$tr": "core.fpke.item_cp1_bank",
+      "fields": {
+       "index": "1"
+      }
+     },
+     "hex": "71717171717171717171717171717171",
+     "role": "Additional CP key-bank material",
+     "crc_valid": null
+    },
+    {
+     "key_id": "cp1_bank_2",
+     "name": {
+      "$tr": "core.fpke.item_cp1_bank",
+      "fields": {
+       "index": "2"
+      }
+     },
+     "hex": "72727272727272727272727272727272",
+     "role": "Additional CP key-bank material",
+     "crc_valid": null
+    },
+    {
+     "key_id": "cp1_bank_3",
+     "name": {
+      "$tr": "core.fpke.item_cp1_bank",
+      "fields": {
+       "index": "3"
+      }
+     },
+     "hex": "73737373737373737373737373737373",
+     "role": "Additional CP key-bank material",
+     "crc_valid": null
+    },
+    {
+     "key_id": "aux_63_3e",
+     "name": {
+      "$tr": "core.fpke.item_fd11_aux_field",
+      "fields": {
+       "offset": "0x63+0x3E"
+      }
+     },
+     "hex": "44454d4f2d4b45593033383033303133",
+     "role": "CRC-valid auxiliary field",
+     "crc_valid": true
+    },
+    {
+     "key_id": "aux_64_02",
+     "name": {
+      "$tr": "core.fpke.item_crc_field",
+      "fields": {
+       "offset": "0x64+0x02"
+      }
+     },
+     "hex": "44454d4f2d4b45593038333033323334",
+     "role": "CRC-valid auxiliary field",
+     "crc_valid": true
+    }
+   ],
+   "crc_fields": [],
+   "slot_secrets": {
+    "S0": "ffffffffffffffffffffffffffffffff",
+    "S1": "ffffffffffffffffffffffffffffffff",
+    "A_crc32_le": "11223344",
+    "B_crc32_le": "55667788"
+   },
+   "component_protection_state": {
+    "prng_0": "44454d4f2d4b45593035323432323530",
+    "record_2_first_10": "90919293949596979899",
+    "error_counter": 37264,
+    "active": true,
+    "adapted": false,
+    "cp2_she_provisioned": false,
+    "vin_prefix": "",
+    "j533_ref_hex": "92939495"
+   },
+   "transponder_records": {
+    "EEL_0x67_present": true,
+    "EEL_0x6A_present": true,
+    "allowed_keys": 8,
+    "learned_keys": 2,
+    "session_xor_flags": 2,
+    "queue_count": 2,
+    "queue_pending_mask": 0,
+    "queue_flags": 0,
+    "key_ids": [
+     {
+      "slot": 0,
+      "hex": "a1b2c3d4",
+      "display_id": "D4C3B2A1",
+      "present": true,
+      "within_learned_count": true,
+      "state": "active"
+     },
+     {
+      "slot": 1,
+      "hex": "e5f60718",
+      "display_id": "1807F6E5",
+      "present": true,
+      "within_learned_count": true,
+      "state": "active"
+     },
+     {
+      "slot": 2,
+      "hex": "ffffffff",
+      "display_id": null,
+      "present": false,
+      "within_learned_count": false,
+      "state": "empty"
+     },
+     {
+      "slot": 3,
+      "hex": "ffffffff",
+      "display_id": null,
+      "present": false,
+      "within_learned_count": false,
+      "state": "empty"
+     },
+     {
+      "slot": 4,
+      "hex": "ffffffff",
+      "display_id": null,
+      "present": false,
+      "within_learned_count": false,
+      "state": "empty"
+     },
+     {
+      "slot": 5,
+      "hex": "ffffffff",
+      "display_id": null,
+      "present": false,
+      "within_learned_count": false,
+      "state": "empty"
+     },
+     {
+      "slot": 6,
+      "hex": "ffffffff",
+      "display_id": null,
+      "present": false,
+      "within_learned_count": false,
+      "state": "empty"
+     },
+     {
+      "slot": 7,
+      "hex": "ffffffff",
+      "display_id": null,
+      "present": false,
+      "within_learned_count": false,
+      "state": "empty"
+     }
+    ],
+    "display_ids": [
+     "D4C3B2A1",
+     "1807F6E5",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "entries": [
+     {
+      "slot": 0,
+      "key_number": 1,
+      "hex": "44454d4f2d4b45593037373532383733",
+      "valid_key_number": true,
+      "usable": true,
+      "within_queue": true
+     },
+     {
+      "slot": 1,
+      "key_number": 2,
+      "hex": "44454d4f2d4b45593037343434363732",
+      "valid_key_number": true,
+      "usable": true,
+      "within_queue": true
+     },
+     {
+      "slot": 2,
+      "key_number": 170,
+      "hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid_key_number": false,
+      "usable": false,
+      "within_queue": false
+     },
+     {
+      "slot": 3,
+      "key_number": 170,
+      "hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid_key_number": false,
+      "usable": false,
+      "within_queue": false
+     },
+     {
+      "slot": 4,
+      "key_number": 170,
+      "hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid_key_number": false,
+      "usable": false,
+      "within_queue": false
+     },
+     {
+      "slot": 5,
+      "key_number": 170,
+      "hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid_key_number": false,
+      "usable": false,
+      "within_queue": false
+     },
+     {
+      "slot": 6,
+      "key_number": 170,
+      "hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid_key_number": false,
+      "usable": false,
+      "within_queue": false
+     }
+    ],
+    "usable_key_data": true
+   },
+   "fbl_rsa_key": {
+    "present": false,
+    "state": "blank",
+    "offset": 60672,
+    "ecu_addr": "0xFF20ED00",
+    "exponent": 3,
+    "modulus_le_hex": "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF",
+    "modulus_be_hex": "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF",
+    "key_version_hex": "FFFF",
+    "fds_project_data_hex": "FFFFFFFFFFFFFFFF",
+    "sha256": "e9175db65a9789096ca9cb5524d3abc2107df03e3c9ba3af1aca628f9c5d3bd2"
+   }
+  },
+  "uflash": {
+   "mode": "uflash",
+   "protocol": "applet_256b_0x23",
+   "source": "0x01000000",
+   "size": 32768,
+   "chunk_size": 256,
+   "requests": 128,
+   "sha256": "8bee41c7e371d35c63d39a502b41e0d2ff0f3453d9aa1bb90a33046a0a002b24",
+   "payload_sha256": "82b57151b1932d08679cd9f49b604c519a70f045878cfbd7ee3181af4cb6ba85",
+   "ram_restored": true,
+   "flash_writes": false,
+   "output": "$file:Uflash.bin"
+  },
+  "bflash": {
+   "mode": "bflash",
+   "protocol": "applet_256b_0x23",
+   "source": "0x00000000",
+   "size": 98304,
+   "chunk_size": 256,
+   "requests": 384,
+   "sha256": "20058e6e3dbd59a2615f1a67e3344cfa0d92894739a704fde8d7f4a9ae77b690",
+   "payload_sha256": "32cd9f92a6c2530400c738c54b80bfbbca809a9a69681554abe1b58f460a246f",
+   "ram_restored": true,
+   "flash_writes": false,
+   "output": "$file:Bflash.bin"
+  },
+  "wall_s": 2.578,
+  "session_dir": "$file:fpke_17a_0640",
+  "report_path": "$file:fpke_report.json",
+  "immo_passport_path": "$file:immo_passport.json",
+  "can_log": "$file:fpke.can.log"
+ },
+ "can_fpke_read_region": {
+  "target": "Audi/SEAT/VW FPK_E SW 1701 (83A920700 / 5F0920790A / 2G0920790A)",
+  "sw_profile": "1701",
+  "officially_supported": true,
+  "support_warning": null,
+  "timestamp_utc": "2026-12-28T18:15:07.724966+00:00",
+  "port": "fake",
+  "interface": "slcan",
+  "via_gateway": false,
+  "gateway_bridged": false,
+  "mode": "dflash",
+  "can_only": true,
+  "target_keys_used": false,
+  "flash_writes": false,
+  "access": {
+   "sw_profile": "1701",
+   "block_buffer": "0xFEDEBEB4",
+   "cantp_channel": 3,
+   "cantp_pointer": "0xFEDEDCD4",
+   "pointer_frame": 964,
+   "forged_pointer": "0xFEDF5A19",
+   "level_address": "0xFEDF5A1F",
+   "vendor_level": 8,
+   "template_sha256": "d0e9a0daa27aa96662bf1337766cbb12843e54efba1a76a975da9be7e9052c38",
+   "stream_elapsed_s": 0.016,
+   "cflash_first_16": "44454d4f2d4b45593036333335383536"
+  },
+  "read": {
+   "mode": "direct",
+   "protocol": "rscan_stream_0x6F1",
+   "source": "0xFF200000",
+   "size": 65536,
+   "chunk_size": 1024,
+   "requests": 64,
+   "sha256": "9ce64ce8027d568c2f3c5bc25be2dcb057005558b43e494b074a9635b92da52d",
+   "payload_sha256": "2f31d6d853a814d853661d1ce741102bb03ebe0462ed8bb86b4a307e1429b458",
+   "ram_restored": true,
+   "flash_writes": false,
+   "blank_checked": false
+  },
+  "idauth": null,
+  "wall_s": 1.312,
+  "output": "$file:df_1701.bin",
+  "report_path": "$file:df_1701.json",
+  "can_log": "$file:df_1701.can.log",
+  "session_dir": "$file:test_fpke_new_sw_profiles_trim0",
+  "secrets": {
+   "sha256": "9ce64ce8027d568c2f3c5bc25be2dcb057005558b43e494b074a9635b92da52d",
+   "pool": {
+    "virtual_blocks": 28,
+    "vb_size": 2048,
+    "states": {
+     "active": 1,
+     "prepared": 0,
+     "invalid": 27,
+     "inconsistent": 0
+    },
+    "active_ids": 12,
+    "total_ids": 235
+   },
+   "metadata": {
+    "vin": "WVWZZZAUZNW000001",
+    "immo_mode": 1,
+    "power_class": "0x4C",
+    "power_class_int": 76,
+    "partners_mask": "0x23",
+    "adapted_partners": [
+     "MSG_1",
+     "GSG",
+     "ELV"
+    ],
+    "part_number": "83A920700E",
+    "sw_version_eel": "6181",
+    "odometer_km": 24690,
+    "odometer_unanimous": true,
+    "odometer_repair_count": 0
+   },
+   "immo_config": {
+    "EEL_0x68_present": true,
+    "EEL_0x66_present": true,
+    "personalized": true,
+    "external_immo_5c": false,
+    "k_ffb_hex": "44454D4F2D4B45593030383439383335",
+    "power_class": 76,
+    "power_class_hex": "0x4C",
+    "power_class_byte": "4C",
+    "status_5b": "FFFFFF4CFF",
+    "config_6b": "230302280300",
+    "brand_id": 3,
+    "immo_mode": 1,
+    "identity_counter": 1,
+    "key_transport_raw": 128,
+    "key_over_can": true,
+    "restart_window_disabled": false,
+    "lf_reader_config": 3,
+    "immo_flags": 0,
+    "s0_s1_stored_in_0x69": false,
+    "cp_deferred": false,
+    "lockout_counters": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lock_mode_0x6e": "",
+    "cluster_mac_id": "A001",
+    "mac4": "A001E001",
+    "mac_fields": {
+     "dash": "A001",
+     "ecu": "E001",
+     "elv": "E005",
+     "tcu": "E002"
+    },
+    "partners_mask": 35,
+    "partners_mask_hex": "0x23",
+    "learning_partners_mask": 0,
+    "adapted_partner_codes": [
+     "MSG_1",
+     "GSG",
+     "ELV"
+    ],
+    "partners": [
+     {
+      "index": 0,
+      "code": "MSG_1",
+      "label_ru": "ECU 1 (Двигатель)",
+      "label_en": "ECU 1 (Engine)",
+      "adapted": true,
+      "learning": false,
+      "mac_id_hex": "E001",
+      "r66_offset": 4,
+      "did_02ee_offset": 2,
+      "can_rx": "0x010",
+      "can_tx": "0x011",
+      "group": "B"
+     },
+     {
+      "index": 1,
+      "code": "GSG",
+      "label_ru": "TCU (Коробка передач)",
+      "label_en": "TCU (Gearbox)",
+      "adapted": true,
+      "learning": false,
+      "mac_id_hex": "E002",
+      "r66_offset": 14,
+      "did_02ee_offset": 6,
+      "can_rx": "0x012",
+      "can_tx": "0x013",
+      "group": "B"
+     },
+     {
+      "index": 2,
+      "code": "MSG_2",
+      "label_ru": "ECU 2 / Инвертор",
+      "label_en": "ECU 2 / Inverter",
+      "adapted": false,
+      "learning": false,
+      "mac_id_hex": "",
+      "r66_offset": 6,
+      "did_02ee_offset": 3,
+      "can_rx": "0x014",
+      "can_tx": "0x015",
+      "group": "B"
+     },
+     {
+      "index": 3,
+      "code": "MSG_3",
+      "label_ru": "ECU 3",
+      "label_en": "ECU 3",
+      "adapted": false,
+      "learning": false,
+      "mac_id_hex": "",
+      "r66_offset": 8,
+      "did_02ee_offset": 4,
+      "can_rx": "0x016",
+      "can_tx": "0x017",
+      "group": "B"
+     },
+     {
+      "index": 4,
+      "code": "MSG_4",
+      "label_ru": "ECU 4",
+      "label_en": "ECU 4",
+      "adapted": false,
+      "learning": false,
+      "mac_id_hex": "",
+      "r66_offset": 10,
+      "did_02ee_offset": 5,
+      "can_rx": "0x018",
+      "can_tx": "0x019",
+      "group": "B"
+     },
+     {
+      "index": 5,
+      "code": "ELV",
+      "label_ru": "ELV (Блокиратор руля)",
+      "label_en": "ELV (Steering lock)",
+      "adapted": true,
+      "learning": false,
+      "mac_id_hex": "E005",
+      "r66_offset": 12,
+      "did_02ee_offset": 7,
+      "can_rx": "0x01A",
+      "can_tx": "0x01B",
+      "group": "A"
+     },
+     {
+      "index": 6,
+      "code": "OCU",
+      "label_ru": "OCU (Телематика)",
+      "label_en": "OCU (Telematics)",
+      "adapted": false,
+      "learning": false,
+      "mac_id_hex": "",
+      "r66_offset": 20,
+      "did_02ee_offset": 8,
+      "can_rx": "0x01C",
+      "can_tx": "0x01D",
+      "group": "A"
+     },
+     {
+      "index": 7,
+      "code": "VTS",
+      "label_ru": "VTS (Охранная система)",
+      "label_en": "VTS (Vehicle tracking)",
+      "adapted": false,
+      "learning": false,
+      "mac_id_hex": "",
+      "r66_offset": 18,
+      "did_02ee_offset": 9,
+      "can_rx": "0x01E",
+      "can_tx": "0x01F",
+      "group": "A"
+     }
+    ]
+   },
+   "odometer": {
+    "present": true,
+    "odometer_km": 24690,
+    "copies_km": [
+     24690,
+     24690,
+     24690
+    ],
+    "unanimous": true,
+    "error_code": 0,
+    "repair_count": 0
+   },
+   "fd11_identifier": "383341393230373030452036313831",
+   "record_sources": {
+    "0x63": {
+     "generation": "current",
+     "vb": 2,
+     "top": 6128,
+     "ref": 4120,
+     "state": "active",
+     "ec": 12,
+     "fee_size_valid": true,
+     "sha256": "c7b6e82fc1d07e07ce5dce408080e80a0757bf3b440a8585c2ff41cb2270bf8a"
+    },
+    "0x64": {
+     "generation": "current",
+     "vb": 2,
+     "top": 5992,
+     "ref": 4136,
+     "state": "active",
+     "ec": 12,
+     "fee_size_valid": true,
+     "sha256": "091197e0bda6da67351ba4259f3f30cf8834f8eb3d28c0d4306a661b158db428"
+    },
+    "0x66": {
+     "generation": "current",
+     "vb": 2,
+     "top": 5836,
+     "ref": 4152,
+     "state": "active",
+     "ec": 12,
+     "fee_size_valid": true,
+     "sha256": "019b88ec81e4df9cee21bb6b3571a703d0930c900693c6cfa213196bd9316316"
+    },
+    "0x67": {
+     "generation": "current",
+     "vb": 2,
+     "top": 5804,
+     "ref": 4168,
+     "state": "active",
+     "ec": 12,
+     "fee_size_valid": true,
+     "sha256": "1f88dbe59ab22bc6a2cc56a46110dc46a4bf296bd4e415dce168b648bce21ecc"
+    },
+    "0x68": {
+     "generation": "current",
+     "vb": 2,
+     "top": 5756,
+     "ref": 4184,
+     "state": "active",
+     "ec": 12,
+     "fee_size_valid": true,
+     "sha256": "49068a65310e09e932cf3a4eb71a4d2e209a44e50aecbcf2af64d7b5e4a2c713"
+    },
+    "0x69": {
+     "generation": "current",
+     "vb": 2,
+     "top": 5620,
+     "ref": 4200,
+     "state": "active",
+     "ec": 12,
+     "fee_size_valid": true,
+     "sha256": "a891b47e06625e7a6f5876a7c60e229d674e1dceabadddee458207cd48efb813"
+    },
+    "0x6A": {
+     "generation": "current",
+     "vb": 2,
+     "top": 5576,
+     "ref": 4216,
+     "state": "active",
+     "ec": 12,
+     "fee_size_valid": true,
+     "sha256": "acac5c1fd43e45edbbda1f265b2d4bd8d446287afb8ce5b37208db0bff9a6227"
+    },
+    "0x6B": {
+     "generation": "current",
+     "vb": 2,
+     "top": 5444,
+     "ref": 4232,
+     "state": "active",
+     "ec": 12,
+     "fee_size_valid": true,
+     "sha256": "e1b94e1c47c95db7c7a1764f66f0d09cfb8906dc6edb53afbcb799046318b2dc"
+    },
+    "0x6C": {
+     "generation": "current",
+     "vb": 2,
+     "top": 5352,
+     "ref": 4248,
+     "state": "active",
+     "ec": 12,
+     "fee_size_valid": true,
+     "sha256": "d01acf1a36d20eca4e202a4d254b5c52f8f340bcfe2ec368b8c6efd2eebccd82"
+    },
+    "0x6D": {
+     "generation": "current",
+     "vb": 2,
+     "top": 5324,
+     "ref": 4264,
+     "state": "active",
+     "ec": 12,
+     "fee_size_valid": true,
+     "sha256": "b2e6cfd827c05b4b3bb5ef7e404bfbe19c9e446c227bc90fdcf6c3694fe28343"
+    }
+   },
+   "missing_secret_records": [],
+   "items": [
+    {
+     "key_id": "fd11_l0_6",
+     "name": {
+      "$tr": "core.fpke.item_fd11_levels"
+     },
+     "hex": "44454d4f2d4b45593033313336343536",
+     "role": "FD11 AES-128 key (levels 0..6)",
+     "crc_valid": true
+    },
+    {
+     "key_id": "fd11_l7",
+     "name": {
+      "$tr": "core.fpke.item_fd11_level_7"
+     },
+     "hex": "44454d4f2d4b45593031353638393137",
+     "role": "FD11 AES-128 key (level 7)",
+     "crc_valid": true
+    },
+    {
+     "key_id": "kc",
+     "name": "K_c",
+     "hex": "44454d4f2d4b45593037333232313137",
+     "role": "Immobilizer master key (EEL 0x68+0x28)",
+     "crc_valid": null
+    },
+    {
+     "key_id": "ika_cp3",
+     "name": {
+      "$tr": "core.fpke.item_ika_working"
+     },
+     "hex": "44454d4f2d4b45593035393039363632",
+     "role": "Component protection individual working key (EEL 0x6B+0x02)",
+     "crc_valid": null
+    },
+    {
+     "key_id": "cp1_bank_0",
+     "name": {
+      "$tr": "core.fpke.item_cp1_bank",
+      "fields": {
+       "index": "0"
+      }
+     },
+     "hex": "70707070707070707070707070707070",
+     "role": "Component protection slot 1 / channel 3 node 0x0E",
+     "crc_valid": null
+    },
+    {
+     "key_id": "cp1_bank_1",
+     "name": {
+      "$tr": "core.fpke.item_cp1_bank",
+      "fields": {
+       "index": "1"
+      }
+     },
+     "hex": "71717171717171717171717171717171",
+     "role": "Additional CP key-bank material",
+     "crc_valid": null
+    },
+    {
+     "key_id": "cp1_bank_2",
+     "name": {
+      "$tr": "core.fpke.item_cp1_bank",
+      "fields": {
+       "index": "2"
+      }
+     },
+     "hex": "72727272727272727272727272727272",
+     "role": "Additional CP key-bank material",
+     "crc_valid": null
+    },
+    {
+     "key_id": "cp1_bank_3",
+     "name": {
+      "$tr": "core.fpke.item_cp1_bank",
+      "fields": {
+       "index": "3"
+      }
+     },
+     "hex": "73737373737373737373737373737373",
+     "role": "Additional CP key-bank material",
+     "crc_valid": null
+    },
+    {
+     "key_id": "aux_63_3e",
+     "name": {
+      "$tr": "core.fpke.item_fd11_aux_field",
+      "fields": {
+       "offset": "0x63+0x3E"
+      }
+     },
+     "hex": "44454d4f2d4b45593033383033303133",
+     "role": "CRC-valid auxiliary field",
+     "crc_valid": true
+    },
+    {
+     "key_id": "aux_64_02",
+     "name": {
+      "$tr": "core.fpke.item_crc_field",
+      "fields": {
+       "offset": "0x64+0x02"
+      }
+     },
+     "hex": "44454d4f2d4b45593038333033323334",
+     "role": "CRC-valid auxiliary field",
+     "crc_valid": true
+    }
+   ],
+   "crc_fields": [],
+   "slot_secrets": {
+    "S0": "ffffffffffffffffffffffffffffffff",
+    "S1": "ffffffffffffffffffffffffffffffff",
+    "A_crc32_le": "11223344",
+    "B_crc32_le": "55667788"
+   },
+   "component_protection_state": {
+    "prng_0": "44454d4f2d4b45593035323432323530",
+    "record_2_first_10": "90919293949596979899",
+    "error_counter": 37264,
+    "active": true,
+    "adapted": false,
+    "cp2_she_provisioned": false,
+    "vin_prefix": "",
+    "j533_ref_hex": "92939495"
+   },
+   "transponder_records": {
+    "EEL_0x67_present": true,
+    "EEL_0x6A_present": true,
+    "allowed_keys": 8,
+    "learned_keys": 2,
+    "session_xor_flags": 2,
+    "queue_count": 2,
+    "queue_pending_mask": 0,
+    "queue_flags": 0,
+    "key_ids": [
+     {
+      "slot": 0,
+      "hex": "a1b2c3d4",
+      "display_id": "D4C3B2A1",
+      "present": true,
+      "within_learned_count": true,
+      "state": "active"
+     },
+     {
+      "slot": 1,
+      "hex": "e5f60718",
+      "display_id": "1807F6E5",
+      "present": true,
+      "within_learned_count": true,
+      "state": "active"
+     },
+     {
+      "slot": 2,
+      "hex": "ffffffff",
+      "display_id": null,
+      "present": false,
+      "within_learned_count": false,
+      "state": "empty"
+     },
+     {
+      "slot": 3,
+      "hex": "ffffffff",
+      "display_id": null,
+      "present": false,
+      "within_learned_count": false,
+      "state": "empty"
+     },
+     {
+      "slot": 4,
+      "hex": "ffffffff",
+      "display_id": null,
+      "present": false,
+      "within_learned_count": false,
+      "state": "empty"
+     },
+     {
+      "slot": 5,
+      "hex": "ffffffff",
+      "display_id": null,
+      "present": false,
+      "within_learned_count": false,
+      "state": "empty"
+     },
+     {
+      "slot": 6,
+      "hex": "ffffffff",
+      "display_id": null,
+      "present": false,
+      "within_learned_count": false,
+      "state": "empty"
+     },
+     {
+      "slot": 7,
+      "hex": "ffffffff",
+      "display_id": null,
+      "present": false,
+      "within_learned_count": false,
+      "state": "empty"
+     }
+    ],
+    "display_ids": [
+     "D4C3B2A1",
+     "1807F6E5",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "entries": [
+     {
+      "slot": 0,
+      "key_number": 1,
+      "hex": "44454d4f2d4b45593037373532383733",
+      "valid_key_number": true,
+      "usable": true,
+      "within_queue": true
+     },
+     {
+      "slot": 1,
+      "key_number": 2,
+      "hex": "44454d4f2d4b45593037343434363732",
+      "valid_key_number": true,
+      "usable": true,
+      "within_queue": true
+     },
+     {
+      "slot": 2,
+      "key_number": 170,
+      "hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid_key_number": false,
+      "usable": false,
+      "within_queue": false
+     },
+     {
+      "slot": 3,
+      "key_number": 170,
+      "hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid_key_number": false,
+      "usable": false,
+      "within_queue": false
+     },
+     {
+      "slot": 4,
+      "key_number": 170,
+      "hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid_key_number": false,
+      "usable": false,
+      "within_queue": false
+     },
+     {
+      "slot": 5,
+      "key_number": 170,
+      "hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid_key_number": false,
+      "usable": false,
+      "within_queue": false
+     },
+     {
+      "slot": 6,
+      "key_number": 170,
+      "hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid_key_number": false,
+      "usable": false,
+      "within_queue": false
+     }
+    ],
+    "usable_key_data": true
+   },
+   "fbl_rsa_key": {
+    "present": false,
+    "state": "blank",
+    "offset": 60672,
+    "ecu_addr": "0xFF20ED00",
+    "exponent": 3,
+    "modulus_le_hex": "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF",
+    "modulus_be_hex": "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF",
+    "key_version_hex": "FFFF",
+    "fds_project_data_hex": "FFFFFFFFFFFFFFFF",
+    "sha256": "e9175db65a9789096ca9cb5524d3abc2107df03e3c9ba3af1aca628f9c5d3bd2"
+   }
+  }
+ },
+ "can_fpke_run_level8_action": {
+  "ok": true,
+  "argc": 1,
+  "via_gw": false
+ },
+ "can_fpke_write_dflash": {
+  "ok": true,
+  "target": "Audi FPK_E SW 83A (83A920700E)",
+  "sw_profile": "83a",
+  "timestamp_utc": "2026-12-28T18:14:01.522065+00:00",
+  "port": "fake-port",
+  "interface": "slcan",
+  "via_gateway": false,
+  "gateway_bridged": false,
+  "mode": "full_blank_checked_diff",
+  "elapsed_s": 3.734,
+  "blocks_written": 5,
+  "blocks_erased": 5,
+  "words_programmed": 10,
+  "busy_retries": 0,
+  "changed_eel_ids": [
+   "0x60",
+   "0x66",
+   "0x68"
+  ],
+  "short_summary": {
+   "$tr": "demo.result.done"
+  },
+  "summary_lines": [
+   "VIN: GUIWRITEVIN000001 → WVWZZZAUZNW000001",
+   "MAC IDs (EEL 0x66): MAC4=A001E001 → A001E001",
+   {
+    "$tr": "core.fpke.odometer_eel_0x60_o1_s_km_o2",
+    "fields": {
+     "o1_s": "44 000",
+     "o2_s": "24 690"
+    }
+   }
+  ],
+  "dflash_before_sha256": "5188b38077f79c34652be56fcf7fe769f4b64673bfb6636dea32758e3fd15592",
+  "dflash_readback_sha256": "9ce64ce8027d568c2f3c5bc25be2dcb057005558b43e494b074a9635b92da52d",
+  "dflash_before_path": "$file:Dflash_before.bin",
+  "dflash_readback_path": "$file:Dflash_readback.bin",
+  "dflash_path": "$file:Dflash.bin",
+  "extra_path": "$file:ExtraArea.bin",
+  "session_dir": "$file:2026-12-28_19-13-57_fpke_restore",
+  "exploit": {
+   "sw_profile": "83a",
+   "block_buffer": "0xFEDE7820",
+   "cantp_channel": 9,
+   "cantp_pointer": "0xFEDE97F8",
+   "pointer_frame": 1019,
+   "forged_pointer": "0xFEDF310D",
+   "level_address": "0xFEDF3113",
+   "vendor_level": 8,
+   "template_sha256": "c07cd47319d590880654b43f0bc82596225c4086fbfdb1474206a09f4ce2efd6",
+   "stream_elapsed_s": 0.453,
+   "cflash_first_16": "44454d4f2d4b45593036333335383536"
+  },
+  "idauth": {
+   "candidate_idcode": "44454d4f2d4b45593038303135373830",
+   "accepted": true,
+   "idst_before": "01000000",
+   "idst_after_idcode": "00000000",
+   "idst_after_relock": "01000000"
+  },
+  "extra_area": {
+   "size": 256,
+   "sha256": "2ce373fcb36488c7dcf034adbc9d187db4e85e897b23be1cbcab1d8b5d22c0a7",
+   "security_raw": "0xE9FFFFFF",
+   "security_bytes": "ffffffe9ffffffffffffffffffffffff",
+   "protection_mode": "Command Protection",
+   "serial_programming_enabled": true,
+   "command_erase_enabled": true,
+   "command_write_enabled": true,
+   "command_read_enabled": true,
+   "idcode": "44454d4f2d4b45593038303135373830",
+   "idcode_spaced": "A0 A1 A2 A3 A4 A5 A6 A7 A8 A9 AA AB AC AD AE AF",
+   "idcode_is_blank_ff": false,
+   "reset_vector": "00000000ffffffffffffffffffffffff",
+   "opbt0": "0xB9FFEFF7",
+   "option_bytes": "44454d4f2d4b45593033383737313632",
+   "icu_bound": "0x00000001"
+  },
+  "extra": {
+   "mode": "bflash",
+   "protocol": "applet_256b_0x23",
+   "source": "0xFF300000",
+   "size": 256,
+   "chunk_size": 256,
+   "requests": 1,
+   "sha256": "2ce373fcb36488c7dcf034adbc9d187db4e85e897b23be1cbcab1d8b5d22c0a7",
+   "payload_sha256": "62001967d29b01bc5e371533599c8d68c3a84e8f78fc9af049299b279d74ac5a",
+   "ram_restored": true,
+   "flash_writes": false
+  },
+  "before_read": {
+   "mode": "direct",
+   "protocol": "uds_0x23",
+   "source": "0xFF200000",
+   "size": 65536,
+   "chunk_size": 500,
+   "requests": 132,
+   "sha256": "5188b38077f79c34652be56fcf7fe769f4b64673bfb6636dea32758e3fd15592",
+   "ram_restored": null,
+   "flash_writes": false
+  },
+  "readback_read": {
+   "mode": "direct",
+   "protocol": "uds_0x23",
+   "source": "0xFF200000",
+   "size": 65536,
+   "chunk_size": 500,
+   "requests": 132,
+   "sha256": "9ce64ce8027d568c2f3c5bc25be2dcb057005558b43e494b074a9635b92da52d",
+   "ram_restored": null,
+   "flash_writes": false
+  },
+  "secrets": {
+   "sha256": "9ce64ce8027d568c2f3c5bc25be2dcb057005558b43e494b074a9635b92da52d",
+   "pool": {
+    "virtual_blocks": 28,
+    "vb_size": 2048,
+    "states": {
+     "active": 1,
+     "prepared": 0,
+     "invalid": 27,
+     "inconsistent": 0
+    },
+    "active_ids": 12,
+    "total_ids": 235
+   },
+   "metadata": {
+    "vin": "WVWZZZAUZNW000001",
+    "immo_mode": 1,
+    "power_class": "0x4C",
+    "power_class_int": 76,
+    "partners_mask": "0x23",
+    "adapted_partners": [
+     "MSG_1",
+     "GSG",
+     "ELV"
+    ],
+    "part_number": "83A920700E",
+    "sw_version_eel": "6181",
+    "odometer_km": 24690,
+    "odometer_unanimous": true,
+    "odometer_repair_count": 0
+   },
+   "immo_config": {
+    "EEL_0x68_present": true,
+    "EEL_0x66_present": true,
+    "personalized": true,
+    "external_immo_5c": false,
+    "k_ffb_hex": "44454D4F2D4B45593030383439383335",
+    "power_class": 76,
+    "power_class_hex": "0x4C",
+    "power_class_byte": "4C",
+    "status_5b": "FFFFFF4CFF",
+    "config_6b": "230302280300",
+    "brand_id": 3,
+    "immo_mode": 1,
+    "identity_counter": 1,
+    "key_transport_raw": 128,
+    "key_over_can": true,
+    "restart_window_disabled": false,
+    "lf_reader_config": 3,
+    "immo_flags": 0,
+    "s0_s1_stored_in_0x69": false,
+    "cp_deferred": false,
+    "lockout_counters": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lock_mode_0x6e": "",
+    "cluster_mac_id": "A001",
+    "mac4": "A001E001",
+    "mac_fields": {
+     "dash": "A001",
+     "ecu": "E001",
+     "elv": "E005",
+     "tcu": "E002"
+    },
+    "partners_mask": 35,
+    "partners_mask_hex": "0x23",
+    "learning_partners_mask": 0,
+    "adapted_partner_codes": [
+     "MSG_1",
+     "GSG",
+     "ELV"
+    ],
+    "partners": [
+     {
+      "index": 0,
+      "code": "MSG_1",
+      "label_ru": "ECU 1 (Двигатель)",
+      "label_en": "ECU 1 (Engine)",
+      "adapted": true,
+      "learning": false,
+      "mac_id_hex": "E001",
+      "r66_offset": 4,
+      "did_02ee_offset": 2,
+      "can_rx": "0x010",
+      "can_tx": "0x011",
+      "group": "B"
+     },
+     {
+      "index": 1,
+      "code": "GSG",
+      "label_ru": "TCU (Коробка передач)",
+      "label_en": "TCU (Gearbox)",
+      "adapted": true,
+      "learning": false,
+      "mac_id_hex": "E002",
+      "r66_offset": 14,
+      "did_02ee_offset": 6,
+      "can_rx": "0x012",
+      "can_tx": "0x013",
+      "group": "B"
+     },
+     {
+      "index": 2,
+      "code": "MSG_2",
+      "label_ru": "ECU 2 / Инвертор",
+      "label_en": "ECU 2 / Inverter",
+      "adapted": false,
+      "learning": false,
+      "mac_id_hex": "",
+      "r66_offset": 6,
+      "did_02ee_offset": 3,
+      "can_rx": "0x014",
+      "can_tx": "0x015",
+      "group": "B"
+     },
+     {
+      "index": 3,
+      "code": "MSG_3",
+      "label_ru": "ECU 3",
+      "label_en": "ECU 3",
+      "adapted": false,
+      "learning": false,
+      "mac_id_hex": "",
+      "r66_offset": 8,
+      "did_02ee_offset": 4,
+      "can_rx": "0x016",
+      "can_tx": "0x017",
+      "group": "B"
+     },
+     {
+      "index": 4,
+      "code": "MSG_4",
+      "label_ru": "ECU 4",
+      "label_en": "ECU 4",
+      "adapted": false,
+      "learning": false,
+      "mac_id_hex": "",
+      "r66_offset": 10,
+      "did_02ee_offset": 5,
+      "can_rx": "0x018",
+      "can_tx": "0x019",
+      "group": "B"
+     },
+     {
+      "index": 5,
+      "code": "ELV",
+      "label_ru": "ELV (Блокиратор руля)",
+      "label_en": "ELV (Steering lock)",
+      "adapted": true,
+      "learning": false,
+      "mac_id_hex": "E005",
+      "r66_offset": 12,
+      "did_02ee_offset": 7,
+      "can_rx": "0x01A",
+      "can_tx": "0x01B",
+      "group": "A"
+     },
+     {
+      "index": 6,
+      "code": "OCU",
+      "label_ru": "OCU (Телематика)",
+      "label_en": "OCU (Telematics)",
+      "adapted": false,
+      "learning": false,
+      "mac_id_hex": "",
+      "r66_offset": 20,
+      "did_02ee_offset": 8,
+      "can_rx": "0x01C",
+      "can_tx": "0x01D",
+      "group": "A"
+     },
+     {
+      "index": 7,
+      "code": "VTS",
+      "label_ru": "VTS (Охранная система)",
+      "label_en": "VTS (Vehicle tracking)",
+      "adapted": false,
+      "learning": false,
+      "mac_id_hex": "",
+      "r66_offset": 18,
+      "did_02ee_offset": 9,
+      "can_rx": "0x01E",
+      "can_tx": "0x01F",
+      "group": "A"
+     }
+    ]
+   },
+   "odometer": {
+    "present": true,
+    "odometer_km": 24690,
+    "copies_km": [
+     24690,
+     24690,
+     24690
+    ],
+    "unanimous": true,
+    "error_code": 0,
+    "repair_count": 0
+   },
+   "fd11_identifier": "383341393230373030452036313831",
+   "record_sources": {
+    "0x63": {
+     "generation": "current",
+     "vb": 2,
+     "top": 6128,
+     "ref": 4120,
+     "state": "active",
+     "ec": 12,
+     "fee_size_valid": true,
+     "sha256": "c7b6e82fc1d07e07ce5dce408080e80a0757bf3b440a8585c2ff41cb2270bf8a"
+    },
+    "0x64": {
+     "generation": "current",
+     "vb": 2,
+     "top": 5992,
+     "ref": 4136,
+     "state": "active",
+     "ec": 12,
+     "fee_size_valid": true,
+     "sha256": "091197e0bda6da67351ba4259f3f30cf8834f8eb3d28c0d4306a661b158db428"
+    },
+    "0x66": {
+     "generation": "current",
+     "vb": 2,
+     "top": 5836,
+     "ref": 4152,
+     "state": "active",
+     "ec": 12,
+     "fee_size_valid": true,
+     "sha256": "019b88ec81e4df9cee21bb6b3571a703d0930c900693c6cfa213196bd9316316"
+    },
+    "0x67": {
+     "generation": "current",
+     "vb": 2,
+     "top": 5804,
+     "ref": 4168,
+     "state": "active",
+     "ec": 12,
+     "fee_size_valid": true,
+     "sha256": "1f88dbe59ab22bc6a2cc56a46110dc46a4bf296bd4e415dce168b648bce21ecc"
+    },
+    "0x68": {
+     "generation": "current",
+     "vb": 2,
+     "top": 5756,
+     "ref": 4184,
+     "state": "active",
+     "ec": 12,
+     "fee_size_valid": true,
+     "sha256": "49068a65310e09e932cf3a4eb71a4d2e209a44e50aecbcf2af64d7b5e4a2c713"
+    },
+    "0x69": {
+     "generation": "current",
+     "vb": 2,
+     "top": 5620,
+     "ref": 4200,
+     "state": "active",
+     "ec": 12,
+     "fee_size_valid": true,
+     "sha256": "a891b47e06625e7a6f5876a7c60e229d674e1dceabadddee458207cd48efb813"
+    },
+    "0x6A": {
+     "generation": "current",
+     "vb": 2,
+     "top": 5576,
+     "ref": 4216,
+     "state": "active",
+     "ec": 12,
+     "fee_size_valid": true,
+     "sha256": "acac5c1fd43e45edbbda1f265b2d4bd8d446287afb8ce5b37208db0bff9a6227"
+    },
+    "0x6B": {
+     "generation": "current",
+     "vb": 2,
+     "top": 5444,
+     "ref": 4232,
+     "state": "active",
+     "ec": 12,
+     "fee_size_valid": true,
+     "sha256": "e1b94e1c47c95db7c7a1764f66f0d09cfb8906dc6edb53afbcb799046318b2dc"
+    },
+    "0x6C": {
+     "generation": "current",
+     "vb": 2,
+     "top": 5352,
+     "ref": 4248,
+     "state": "active",
+     "ec": 12,
+     "fee_size_valid": true,
+     "sha256": "d01acf1a36d20eca4e202a4d254b5c52f8f340bcfe2ec368b8c6efd2eebccd82"
+    },
+    "0x6D": {
+     "generation": "current",
+     "vb": 2,
+     "top": 5324,
+     "ref": 4264,
+     "state": "active",
+     "ec": 12,
+     "fee_size_valid": true,
+     "sha256": "b2e6cfd827c05b4b3bb5ef7e404bfbe19c9e446c227bc90fdcf6c3694fe28343"
+    }
+   },
+   "missing_secret_records": [],
+   "items": [
+    {
+     "key_id": "fd11_l0_6",
+     "name": {
+      "$tr": "core.fpke.item_fd11_levels"
+     },
+     "hex": "44454d4f2d4b45593033313336343536",
+     "role": "FD11 AES-128 key (levels 0..6)",
+     "crc_valid": true
+    },
+    {
+     "key_id": "fd11_l7",
+     "name": {
+      "$tr": "core.fpke.item_fd11_level_7"
+     },
+     "hex": "44454d4f2d4b45593031353638393137",
+     "role": "FD11 AES-128 key (level 7)",
+     "crc_valid": true
+    },
+    {
+     "key_id": "kc",
+     "name": "K_c",
+     "hex": "44454d4f2d4b45593037333232313137",
+     "role": "Immobilizer master key (EEL 0x68+0x28)",
+     "crc_valid": null
+    },
+    {
+     "key_id": "ika_cp3",
+     "name": {
+      "$tr": "core.fpke.item_ika_working"
+     },
+     "hex": "44454d4f2d4b45593035393039363632",
+     "role": "Component protection individual working key (EEL 0x6B+0x02)",
+     "crc_valid": null
+    },
+    {
+     "key_id": "cp1_bank_0",
+     "name": {
+      "$tr": "core.fpke.item_cp1_bank",
+      "fields": {
+       "index": "0"
+      }
+     },
+     "hex": "70707070707070707070707070707070",
+     "role": "Component protection slot 1 / channel 3 node 0x0E",
+     "crc_valid": null
+    },
+    {
+     "key_id": "cp1_bank_1",
+     "name": {
+      "$tr": "core.fpke.item_cp1_bank",
+      "fields": {
+       "index": "1"
+      }
+     },
+     "hex": "71717171717171717171717171717171",
+     "role": "Additional CP key-bank material",
+     "crc_valid": null
+    },
+    {
+     "key_id": "cp1_bank_2",
+     "name": {
+      "$tr": "core.fpke.item_cp1_bank",
+      "fields": {
+       "index": "2"
+      }
+     },
+     "hex": "72727272727272727272727272727272",
+     "role": "Additional CP key-bank material",
+     "crc_valid": null
+    },
+    {
+     "key_id": "cp1_bank_3",
+     "name": {
+      "$tr": "core.fpke.item_cp1_bank",
+      "fields": {
+       "index": "3"
+      }
+     },
+     "hex": "73737373737373737373737373737373",
+     "role": "Additional CP key-bank material",
+     "crc_valid": null
+    },
+    {
+     "key_id": "aux_63_3e",
+     "name": {
+      "$tr": "core.fpke.item_fd11_aux_field",
+      "fields": {
+       "offset": "0x63+0x3E"
+      }
+     },
+     "hex": "44454d4f2d4b45593033383033303133",
+     "role": "CRC-valid auxiliary field",
+     "crc_valid": true
+    },
+    {
+     "key_id": "aux_64_02",
+     "name": {
+      "$tr": "core.fpke.item_crc_field",
+      "fields": {
+       "offset": "0x64+0x02"
+      }
+     },
+     "hex": "44454d4f2d4b45593038333033323334",
+     "role": "CRC-valid auxiliary field",
+     "crc_valid": true
+    }
+   ],
+   "crc_fields": [],
+   "slot_secrets": {
+    "S0": "ffffffffffffffffffffffffffffffff",
+    "S1": "ffffffffffffffffffffffffffffffff",
+    "A_crc32_le": "11223344",
+    "B_crc32_le": "55667788"
+   },
+   "component_protection_state": {
+    "prng_0": "44454d4f2d4b45593035323432323530",
+    "record_2_first_10": "90919293949596979899",
+    "error_counter": 37264,
+    "active": true,
+    "adapted": false,
+    "cp2_she_provisioned": false,
+    "vin_prefix": "",
+    "j533_ref_hex": "92939495"
+   },
+   "transponder_records": {
+    "EEL_0x67_present": true,
+    "EEL_0x6A_present": true,
+    "allowed_keys": 8,
+    "learned_keys": 2,
+    "session_xor_flags": 2,
+    "queue_count": 2,
+    "queue_pending_mask": 0,
+    "queue_flags": 0,
+    "key_ids": [
+     {
+      "slot": 0,
+      "hex": "a1b2c3d4",
+      "display_id": "D4C3B2A1",
+      "present": true,
+      "within_learned_count": true,
+      "state": "active"
+     },
+     {
+      "slot": 1,
+      "hex": "e5f60718",
+      "display_id": "1807F6E5",
+      "present": true,
+      "within_learned_count": true,
+      "state": "active"
+     },
+     {
+      "slot": 2,
+      "hex": "ffffffff",
+      "display_id": null,
+      "present": false,
+      "within_learned_count": false,
+      "state": "empty"
+     },
+     {
+      "slot": 3,
+      "hex": "ffffffff",
+      "display_id": null,
+      "present": false,
+      "within_learned_count": false,
+      "state": "empty"
+     },
+     {
+      "slot": 4,
+      "hex": "ffffffff",
+      "display_id": null,
+      "present": false,
+      "within_learned_count": false,
+      "state": "empty"
+     },
+     {
+      "slot": 5,
+      "hex": "ffffffff",
+      "display_id": null,
+      "present": false,
+      "within_learned_count": false,
+      "state": "empty"
+     },
+     {
+      "slot": 6,
+      "hex": "ffffffff",
+      "display_id": null,
+      "present": false,
+      "within_learned_count": false,
+      "state": "empty"
+     },
+     {
+      "slot": 7,
+      "hex": "ffffffff",
+      "display_id": null,
+      "present": false,
+      "within_learned_count": false,
+      "state": "empty"
+     }
+    ],
+    "display_ids": [
+     "D4C3B2A1",
+     "1807F6E5",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "entries": [
+     {
+      "slot": 0,
+      "key_number": 1,
+      "hex": "44454d4f2d4b45593037373532383733",
+      "valid_key_number": true,
+      "usable": true,
+      "within_queue": true
+     },
+     {
+      "slot": 1,
+      "key_number": 2,
+      "hex": "44454d4f2d4b45593037343434363732",
+      "valid_key_number": true,
+      "usable": true,
+      "within_queue": true
+     },
+     {
+      "slot": 2,
+      "key_number": 170,
+      "hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid_key_number": false,
+      "usable": false,
+      "within_queue": false
+     },
+     {
+      "slot": 3,
+      "key_number": 170,
+      "hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid_key_number": false,
+      "usable": false,
+      "within_queue": false
+     },
+     {
+      "slot": 4,
+      "key_number": 170,
+      "hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid_key_number": false,
+      "usable": false,
+      "within_queue": false
+     },
+     {
+      "slot": 5,
+      "key_number": 170,
+      "hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid_key_number": false,
+      "usable": false,
+      "within_queue": false
+     },
+     {
+      "slot": 6,
+      "key_number": 170,
+      "hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid_key_number": false,
+      "usable": false,
+      "within_queue": false
+     }
+    ],
+    "usable_key_data": true
+   },
+   "fbl_rsa_key": {
+    "present": false,
+    "state": "blank",
+    "offset": 60672,
+    "ecu_addr": "0xFF20ED00",
+    "exponent": 3,
+    "modulus_le_hex": "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF",
+    "modulus_be_hex": "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF",
+    "key_version_hex": "FFFF",
+    "fds_project_data_hex": "FFFFFFFFFFFFFFFF",
+    "sha256": "e9175db65a9789096ca9cb5524d3abc2107df03e3c9ba3af1aca628f9c5d3bd2"
+   }
+  },
+  "reset": {
+   "method": "swresa_0xfff80a04",
+   "payload_sha256": "f8a8fb685cb328e8e62c269745eaac561b95d47fa4a5a872f685ed7d5972d404",
+   "ident_after": [
+    {
+     "did": "F187",
+     "label_ru": "Номер детали",
+     "label_en": "Part number",
+     "value": "83A920700E"
+    },
+    {
+     "did": "F190",
+     "label_ru": "VIN",
+     "label_en": "VIN",
+     "value": "WVWZZZAUZNW000001"
+    }
+   ]
+  },
+  "ident": [
+   {
+    "did": "F187",
+    "label_ru": "Номер детали",
+    "label_en": "Part number",
+    "value": "83A920700E"
+   },
+   {
+    "did": "F190",
+    "label_ru": "VIN",
+    "label_en": "VIN",
+    "value": "WVWZZZAUZNW000001"
+   }
+  ]
+ },
+ "fpke_coil_poll_transponder": {
+  "ok": true,
+  "unavailable": [],
+  "key_list_complete": true,
+  "key_ids_kl15_off": false,
+  "coil_id_read": true,
+  "summary": {
+   "$tr": "can.fpke.lf_coil_coil_txt_mode_mode_txt",
+   "fields": {
+    "coil_txt": {
+     "$tr": "can.fpke.chip_coil_coil_key_id_state_tag",
+     "fields": {
+      "coil_key_id": "0A099999",
+      "state_tag": {
+       "$tr": "can.fpke.own_locked_unlisted"
+      }
+     }
+    },
+    "mode_txt": {
+     "$tr": "can.fpke.key_learning_3_5"
+    },
+    "learned": "2",
+    "rem_keys": "1"
+   }
+  },
+  "coil_key_id": "0A099999",
+  "coil_key_raw_hex": "9999090A",
+  "learned_key_ids": [
+   "0A046B5F",
+   "0A0358E0"
+  ],
+  "learned_keys": 2,
+  "remaining_keys": 1,
+  "mode_family": 3,
+  "power_class": 73,
+  "power_class_hex": "0x49",
+  "keyless_coded": false,
+  "lockout_minutes": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "challenge_r": "11223344",
+  "slaves_02ee": {
+   "raw_hex": "BC00C000000000000000",
+   "s0_s1_present": 188,
+   "slots_a_b_loaded": 0,
+   "key_status_byte": 188,
+   "transponder_var_ok": true,
+   "transponder_known": false,
+   "transponder_locked": true,
+   "partners": [
+    {
+     "index": 0,
+     "code": "MSG_1",
+     "label_ru": "ECU 1 (Двигатель)",
+     "label_en": "ECU 1 (Engine)",
+     "status_byte": 192,
+     "id_known": false,
+     "adapted": false,
+     "mac_verified": false,
+     "response_sent": false
+    },
+    {
+     "index": 1,
+     "code": "GSG",
+     "label_ru": "TCU (Коробка передач)",
+     "label_en": "TCU (Gearbox)",
+     "status_byte": 0,
+     "id_known": false,
+     "adapted": false,
+     "mac_verified": false,
+     "response_sent": false
+    },
+    {
+     "index": 2,
+     "code": "MSG_2",
+     "label_ru": "ECU 2 / Инвертор",
+     "label_en": "ECU 2 / Inverter",
+     "status_byte": 0,
+     "id_known": false,
+     "adapted": false,
+     "mac_verified": false,
+     "response_sent": false
+    },
+    {
+     "index": 3,
+     "code": "MSG_3",
+     "label_ru": "ECU 3",
+     "label_en": "ECU 3",
+     "status_byte": 0,
+     "id_known": false,
+     "adapted": false,
+     "mac_verified": false,
+     "response_sent": false
+    },
+    {
+     "index": 4,
+     "code": "MSG_4",
+     "label_ru": "ECU 4",
+     "label_en": "ECU 4",
+     "status_byte": 0,
+     "id_known": false,
+     "adapted": false,
+     "mac_verified": false,
+     "response_sent": false
+    },
+    {
+     "index": 5,
+     "code": "ELV",
+     "label_ru": "ELV (Блокиратор руля)",
+     "label_en": "ELV (Steering lock)",
+     "status_byte": 0,
+     "id_known": false,
+     "adapted": false,
+     "mac_verified": false,
+     "response_sent": false
+    },
+    {
+     "index": 6,
+     "code": "OCU",
+     "label_ru": "OCU (Телематика)",
+     "label_en": "OCU (Telematics)",
+     "status_byte": 0,
+     "id_known": false,
+     "adapted": false,
+     "mac_verified": false,
+     "response_sent": false
+    },
+    {
+     "index": 7,
+     "code": "VTS",
+     "label_ru": "VTS (Охранная система)",
+     "label_en": "VTS (Vehicle tracking)",
+     "status_byte": 0,
+     "id_known": false,
+     "adapted": false,
+     "mac_verified": false,
+     "response_sent": false
+    }
+   ]
+  },
+  "transponder_known": false,
+  "transponder_locked": true,
+  "transponder_var_ok": true,
+  "transponder_own_unlisted": true
+ },
+ "fpke_extract_live_s0_s1_from_coil": {
+  "ok": true,
+  "summary": {
+   "$tr": "can.fpke.secret_s0_s1_extracted_src_label_verified",
+   "fields": {
+    "src_label": "SW 83A EEL 0x69 RAM (0xFEDF1E2C)",
+    "crc_a_le_hex": "591BB9D1",
+    "crc_b_le_hex": "852A79BE"
+   }
+  },
+  "valid": true,
+  "not_blank": true,
+  "crc_a_ok": true,
+  "crc_b_ok": true,
+  "s0_hex": "44454D4F2D4B45593032363336383331",
+  "s1_hex": "44454D4F2D4B45593038323134393539",
+  "slot_a_hex": "44454D4F2D4B45593035343836333031",
+  "slot_b_hex": "44454D4F2D4B45593036353438373930",
+  "crc_a_le_hex": "591BB9D1",
+  "crc_b_le_hex": "852A79BE",
+  "expected_crc_a_le_hex": "591BB9D1",
+  "expected_crc_b_le_hex": "852A79BE",
+  "source": "SW 83A EEL 0x69 RAM (0xFEDF1E2C)",
+  "source_addr": "0xFEDF1E2C",
+  "coil_key_id": null,
+  "slots_flag": 0,
+  "recog_state": 1
+ },
+ "fpke_finish_coil_key_learning": {
+  "ok": true,
+  "summary": {
+   "$tr": "can.fpke.key_learning_completed_mode_1_s0_s1",
+   "fields": {
+    "learned_keys": "4"
+   }
+  },
+  "learned_keys": 4,
+  "remaining_keys": 0,
+  "learned_key_ids": [
+   "0A046B5F",
+   "0A0358E0",
+   "B886FEA2",
+   "09021E1F"
+  ],
+  "key_list_crc32": "33EA91D3",
+  "exited_via_mode3_02": false,
+  "synced_channel3_via_80_02": false,
+  "used_fallback_80_00": false,
+  "promoted_mode2": true,
+  "direct_l8_finalized": false,
+  "kessy_restored": false,
+  "poll": {
+   "ok": false,
+   "unavailable": [
+    "02EE (NRC 0x31)"
+   ],
+   "key_list_complete": true,
+   "key_ids_kl15_off": false,
+   "coil_id_read": true,
+   "summary": "LF Coil: chip in coil: 0A046B5F (known/learned) • Mode: normal (1–2) • Learned: 4 (remaining: 0) Could not retrieve data (02EE (NRC 0x31)).",
+   "coil_key_id": "0A046B5F",
+   "coil_key_raw_hex": "5F6B040A",
+   "learned_key_ids": [
+    "0A046B5F",
+    "0A0358E0",
+    "B886FEA2",
+    "09021E1F"
+   ],
+   "learned_keys": 4,
+   "remaining_keys": 0,
+   "mode_family": 2,
+   "power_class": 76,
+   "power_class_hex": "0x4C",
+   "keyless_coded": false,
+   "lockout_minutes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "challenge_r": "2AE91569",
+   "slaves_02ee": null,
+   "transponder_known": true,
+   "transponder_locked": false,
+   "transponder_var_ok": false,
+   "transponder_own_unlisted": false
+  }
+ },
+ "fpke_learn_next_key_on_coil": {
+  "ok": true,
+  "summary": {
+   "$tr": "can.fpke.key_learned_via_lf_coil_learned_learned",
+   "fields": {
+    "learned": "4",
+    "rem": "0",
+    "ids_str": "1016BCF6, 1016BC26, 55AA1122, 90D59A27"
+   }
+  },
+  "learned_keys": 4,
+  "remaining_keys": 0,
+  "learned_key_ids": [
+   "1016BCF6",
+   "1016BC26",
+   "55AA1122",
+   "90D59A27"
+  ],
+  "coil_key_id": "90D59A27",
+  "own_locked_0x9911_recovered": false,
+  "poll": {
+   "ok": true,
+   "unavailable": [],
+   "key_list_complete": true,
+   "key_ids_kl15_off": false,
+   "coil_id_read": true,
+   "summary": {
+    "$tr": "can.fpke.lf_coil_coil_txt_mode_mode_txt",
+    "fields": {
+     "coil_txt": {
+      "$tr": "can.fpke.chip_coil_coil_key_id_state_tag",
+      "fields": {
+       "coil_key_id": "90D59A27",
+       "state_tag": {
+        "$tr": "can.fpke.known_learned"
+       }
+      }
+     },
+     "mode_txt": {
+      "$tr": "can.fpke.key_learning_3_5"
+     },
+     "learned": "4",
+     "rem_keys": "0"
+    }
+   },
+   "coil_key_id": "90D59A27",
+   "coil_key_raw_hex": "279AD590",
+   "learned_key_ids": [
+    "1016BCF6",
+    "1016BC26",
+    "55AA1122",
+    "90D59A27"
+   ],
+   "learned_keys": 4,
+   "remaining_keys": 0,
+   "mode_family": 3,
+   "power_class": 55,
+   "power_class_hex": "0x37",
+   "keyless_coded": false,
+   "lockout_minutes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "challenge_r": "AABBCCDD",
+   "slaves_02ee": {
+    "raw_hex": "FC000000000000000000",
+    "s0_s1_present": 252,
+    "slots_a_b_loaded": 0,
+    "key_status_byte": 252,
+    "transponder_var_ok": true,
+    "transponder_known": true,
+    "transponder_locked": true,
+    "partners": [
+     {
+      "index": 0,
+      "code": "MSG_1",
+      "label_ru": "ECU 1 (Двигатель)",
+      "label_en": "ECU 1 (Engine)",
+      "status_byte": 0,
+      "id_known": false,
+      "adapted": false,
+      "mac_verified": false,
+      "response_sent": false
+     },
+     {
+      "index": 1,
+      "code": "GSG",
+      "label_ru": "TCU (Коробка передач)",
+      "label_en": "TCU (Gearbox)",
+      "status_byte": 0,
+      "id_known": false,
+      "adapted": false,
+      "mac_verified": false,
+      "response_sent": false
+     },
+     {
+      "index": 2,
+      "code": "MSG_2",
+      "label_ru": "ECU 2 / Инвертор",
+      "label_en": "ECU 2 / Inverter",
+      "status_byte": 0,
+      "id_known": false,
+      "adapted": false,
+      "mac_verified": false,
+      "response_sent": false
+     },
+     {
+      "index": 3,
+      "code": "MSG_3",
+      "label_ru": "ECU 3",
+      "label_en": "ECU 3",
+      "status_byte": 0,
+      "id_known": false,
+      "adapted": false,
+      "mac_verified": false,
+      "response_sent": false
+     },
+     {
+      "index": 4,
+      "code": "MSG_4",
+      "label_ru": "ECU 4",
+      "label_en": "ECU 4",
+      "status_byte": 0,
+      "id_known": false,
+      "adapted": false,
+      "mac_verified": false,
+      "response_sent": false
+     },
+     {
+      "index": 5,
+      "code": "ELV",
+      "label_ru": "ELV (Блокиратор руля)",
+      "label_en": "ELV (Steering lock)",
+      "status_byte": 0,
+      "id_known": false,
+      "adapted": false,
+      "mac_verified": false,
+      "response_sent": false
+     },
+     {
+      "index": 6,
+      "code": "OCU",
+      "label_ru": "OCU (Телематика)",
+      "label_en": "OCU (Telematics)",
+      "status_byte": 0,
+      "id_known": false,
+      "adapted": false,
+      "mac_verified": false,
+      "response_sent": false
+     },
+     {
+      "index": 7,
+      "code": "VTS",
+      "label_ru": "VTS (Охранная система)",
+      "label_en": "VTS (Vehicle tracking)",
+      "status_byte": 0,
+      "id_known": false,
+      "adapted": false,
+      "mac_verified": false,
+      "response_sent": false
+     }
+    ]
+   },
+   "transponder_known": true,
+   "transponder_locked": true,
+   "transponder_var_ok": true,
+   "transponder_own_unlisted": false
+  }
+ },
+ "fpke_prepare_additive_coil_learning": {
+  "ok": true,
+  "method": "additive_ram_mode5",
+  "immo_mode": 5,
+  "kessy_preserved": true,
+  "summary": {
+   "$tr": "can.fpke.additive_learning_mode_mode_5_method_activated",
+   "fields": {
+    "cur_learned": "1",
+    "free_slots": "3",
+    "target_allowed": "4"
+   }
+  },
+  "preserved_keys": 1,
+  "allowed_keys": 4,
+  "r67_ram_addr": "0xFEDF29E8",
+  "r68_ram_addr": "0xFEDF26DC",
+  "r69_ram_addr": "0xFEDF1E2C",
+  "poll": {
+   "ok": false,
+   "unavailable": [
+    "02EE (NRC 0x31)",
+    "02E4 (NRC 0x31)"
+   ],
+   "key_list_complete": true,
+   "key_ids_kl15_off": false,
+   "coil_id_read": false,
+   "summary": {
+    "$tr": "demo.result.done"
+   },
+   "coil_key_id": null,
+   "coil_key_raw_hex": null,
+   "learned_key_ids": [
+    "D4C3B2A1"
+   ],
+   "learned_keys": 1,
+   "remaining_keys": 3,
+   "mode_family": 3,
+   "power_class": 76,
+   "power_class_hex": "0x4C",
+   "keyless_coded": true,
+   "lockout_minutes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "challenge_r": "2AE91569",
+   "slaves_02ee": null,
+   "transponder_known": false,
+   "transponder_locked": false,
+   "transponder_var_ok": false,
+   "transponder_own_unlisted": false
+  }
+ },
+ "fpke_run_procedure": {
+  "procedure": "immo_status",
+  "ok": true,
+  "unavailable": [],
+  "summary": {
+   "$tr": "can.fpke.immobilizer_mode_txt_pc_txt_keys_learned",
+   "fields": {
+    "mode_txt": "",
+    "pc_txt": {
+     "$tr": "demo.result.done"
+    },
+    "learned": "2",
+    "rem_keys": "0",
+    "lock_txt": {
+     "$tr": "demo.result.done"
+    }
+   }
+  },
+  "mode_family": 2,
+  "power_class": 1,
+  "power_class_hex": "0x01",
+  "identity_counter": 1,
+  "brand_id": 3,
+  "keyless_coded": false,
+  "learned_keys": 2,
+  "remaining_keys": 0,
+  "cp_counter": 258,
+  "lockout_minutes": [
+   0,
+   1,
+   0,
+   0,
+   0,
+   7
+  ],
+  "challenge_r": "00000000",
+  "slaves_02ee": {
+   "raw_hex": "00000000000000000000",
+   "s0_s1_present": 0,
+   "slots_a_b_loaded": 0,
+   "key_status_byte": 0,
+   "transponder_var_ok": false,
+   "transponder_known": false,
+   "transponder_locked": false,
+   "partners": [
+    {
+     "index": 0,
+     "code": "MSG_1",
+     "label_ru": "ECU 1 (Двигатель)",
+     "label_en": "ECU 1 (Engine)",
+     "status_byte": 0,
+     "id_known": false,
+     "adapted": false,
+     "mac_verified": false,
+     "response_sent": false
+    },
+    {
+     "index": 1,
+     "code": "GSG",
+     "label_ru": "TCU (Коробка передач)",
+     "label_en": "TCU (Gearbox)",
+     "status_byte": 0,
+     "id_known": false,
+     "adapted": false,
+     "mac_verified": false,
+     "response_sent": false
+    },
+    {
+     "index": 2,
+     "code": "MSG_2",
+     "label_ru": "ECU 2 / Инвертор",
+     "label_en": "ECU 2 / Inverter",
+     "status_byte": 0,
+     "id_known": false,
+     "adapted": false,
+     "mac_verified": false,
+     "response_sent": false
+    },
+    {
+     "index": 3,
+     "code": "MSG_3",
+     "label_ru": "ECU 3",
+     "label_en": "ECU 3",
+     "status_byte": 0,
+     "id_known": false,
+     "adapted": false,
+     "mac_verified": false,
+     "response_sent": false
+    },
+    {
+     "index": 4,
+     "code": "MSG_4",
+     "label_ru": "ECU 4",
+     "label_en": "ECU 4",
+     "status_byte": 0,
+     "id_known": false,
+     "adapted": false,
+     "mac_verified": false,
+     "response_sent": false
+    },
+    {
+     "index": 5,
+     "code": "ELV",
+     "label_ru": "ELV (Блокиратор руля)",
+     "label_en": "ELV (Steering lock)",
+     "status_byte": 0,
+     "id_known": false,
+     "adapted": false,
+     "mac_verified": false,
+     "response_sent": false
+    },
+    {
+     "index": 6,
+     "code": "OCU",
+     "label_ru": "OCU (Телематика)",
+     "label_en": "OCU (Telematics)",
+     "status_byte": 0,
+     "id_known": false,
+     "adapted": false,
+     "mac_verified": false,
+     "response_sent": false
+    },
+    {
+     "index": 7,
+     "code": "VTS",
+     "label_ru": "VTS (Охранная система)",
+     "label_en": "VTS (Vehicle tracking)",
+     "status_byte": 0,
+     "id_known": false,
+     "adapted": false,
+     "mac_verified": false,
+     "response_sent": false
+    }
+   ]
+  }
+ },
+ "fpke_start_coil_key_learning": {
+  "ok": true,
+  "summary": {
+   "$tr": "can.fpke.learning_session_opened_2e_02f7_accepted_allowed",
+   "fields": {
+    "allowed_keys": "2",
+    "learned_keys": "0"
+   }
+  },
+  "allowed_keys": 2,
+  "poll": {
+   "ok": true,
+   "unavailable": [],
+   "key_list_complete": true,
+   "key_ids_kl15_off": false,
+   "coil_id_read": true,
+   "summary": {
+    "$tr": "can.fpke.lf_coil_coil_txt_mode_mode_txt",
+    "fields": {
+     "coil_txt": {
+      "$tr": "can.fpke.chip_coil_coil_key_id_state_tag",
+      "fields": {
+       "coil_key_id": "90D59A27",
+       "state_tag": {
+        "$tr": "can.fpke.own_locked_unlisted"
+       }
+      }
+     },
+     "mode_txt": {
+      "$tr": "can.fpke.key_learning_3_5"
+     },
+     "learned": "0",
+     "rem_keys": "2"
+    }
+   },
+   "coil_key_id": "90D59A27",
+   "coil_key_raw_hex": "279AD590",
+   "learned_key_ids": [],
+   "learned_keys": 0,
+   "remaining_keys": 2,
+   "mode_family": 3,
+   "power_class": 55,
+   "power_class_hex": "0x37",
+   "keyless_coded": false,
+   "lockout_minutes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "challenge_r": "AABBCCDD",
+   "slaves_02ee": {
+    "raw_hex": "BC000000000000000000",
+    "s0_s1_present": 188,
+    "slots_a_b_loaded": 0,
+    "key_status_byte": 188,
+    "transponder_var_ok": true,
+    "transponder_known": false,
+    "transponder_locked": true,
+    "partners": [
+     {
+      "index": 0,
+      "code": "MSG_1",
+      "label_ru": "ECU 1 (Двигатель)",
+      "label_en": "ECU 1 (Engine)",
+      "status_byte": 0,
+      "id_known": false,
+      "adapted": false,
+      "mac_verified": false,
+      "response_sent": false
+     },
+     {
+      "index": 1,
+      "code": "GSG",
+      "label_ru": "TCU (Коробка передач)",
+      "label_en": "TCU (Gearbox)",
+      "status_byte": 0,
+      "id_known": false,
+      "adapted": false,
+      "mac_verified": false,
+      "response_sent": false
+     },
+     {
+      "index": 2,
+      "code": "MSG_2",
+      "label_ru": "ECU 2 / Инвертор",
+      "label_en": "ECU 2 / Inverter",
+      "status_byte": 0,
+      "id_known": false,
+      "adapted": false,
+      "mac_verified": false,
+      "response_sent": false
+     },
+     {
+      "index": 3,
+      "code": "MSG_3",
+      "label_ru": "ECU 3",
+      "label_en": "ECU 3",
+      "status_byte": 0,
+      "id_known": false,
+      "adapted": false,
+      "mac_verified": false,
+      "response_sent": false
+     },
+     {
+      "index": 4,
+      "code": "MSG_4",
+      "label_ru": "ECU 4",
+      "label_en": "ECU 4",
+      "status_byte": 0,
+      "id_known": false,
+      "adapted": false,
+      "mac_verified": false,
+      "response_sent": false
+     },
+     {
+      "index": 5,
+      "code": "ELV",
+      "label_ru": "ELV (Блокиратор руля)",
+      "label_en": "ELV (Steering lock)",
+      "status_byte": 0,
+      "id_known": false,
+      "adapted": false,
+      "mac_verified": false,
+      "response_sent": false
+     },
+     {
+      "index": 6,
+      "code": "OCU",
+      "label_ru": "OCU (Телематика)",
+      "label_en": "OCU (Telematics)",
+      "status_byte": 0,
+      "id_known": false,
+      "adapted": false,
+      "mac_verified": false,
+      "response_sent": false
+     },
+     {
+      "index": 7,
+      "code": "VTS",
+      "label_ru": "VTS (Охранная система)",
+      "label_en": "VTS (Vehicle tracking)",
+      "status_byte": 0,
+      "id_known": false,
+      "adapted": false,
+      "mac_verified": false,
+      "response_sent": false
+     }
+    ]
+   },
+   "transponder_known": false,
+   "transponder_locked": true,
+   "transponder_var_ok": true,
+   "transponder_own_unlisted": true
+  }
+ },
+ "fpke_start_relearn_existing_keys_mode3": {
+  "ok": true,
+  "mode": 3,
+  "summary": {
+   "$tr": "can.fpke.odis_mode3_opened_first_key_relearned_no_uhf",
+   "fields": {
+    "learned": "1",
+    "allowed_keys": "4",
+    "rem": "3",
+    "ids_str": "0A046B5F"
+   }
+  },
+  "allowed_keys": 4,
+  "learned_keys": 1,
+  "remaining_keys": 3,
+  "learned_key_ids": [
+   "0A046B5F"
+  ],
+  "coil_key_id": "0A046B5F",
+  "own_locked_0x9911_recovered": true,
+  "poll": {
+   "ok": true,
+   "unavailable": [],
+   "key_list_complete": true,
+   "key_ids_kl15_off": false,
+   "coil_id_read": true,
+   "summary": {
+    "$tr": "can.fpke.lf_coil_coil_txt_mode_mode_txt",
+    "fields": {
+     "coil_txt": {
+      "$tr": "can.fpke.chip_coil_coil_key_id_state_tag",
+      "fields": {
+       "coil_key_id": "0A046B5F",
+       "state_tag": {
+        "$tr": "can.fpke.known_learned"
+       }
+      }
+     },
+     "mode_txt": {
+      "$tr": "can.fpke.key_learning_3_5"
+     },
+     "learned": "1",
+     "rem_keys": "3"
+    }
+   },
+   "coil_key_id": "0A046B5F",
+   "coil_key_raw_hex": "5F6B040A",
+   "learned_key_ids": [
+    "0A046B5F"
+   ],
+   "learned_keys": 1,
+   "remaining_keys": 3,
+   "mode_family": 3,
+   "power_class": 73,
+   "power_class_hex": "0x49",
+   "keyless_coded": true,
+   "lockout_minutes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "challenge_r": "893BD6D1",
+   "slaves_02ee": {
+    "raw_hex": "7C00C000000000C00000",
+    "s0_s1_present": 124,
+    "slots_a_b_loaded": 0,
+    "key_status_byte": 124,
+    "transponder_var_ok": false,
+    "transponder_known": true,
+    "transponder_locked": true,
+    "partners": [
+     {
+      "index": 0,
+      "code": "MSG_1",
+      "label_ru": "ECU 1 (Двигатель)",
+      "label_en": "ECU 1 (Engine)",
+      "status_byte": 192,
+      "id_known": false,
+      "adapted": false,
+      "mac_verified": false,
+      "response_sent": false
+     },
+     {
+      "index": 1,
+      "code": "GSG",
+      "label_ru": "TCU (Коробка передач)",
+      "label_en": "TCU (Gearbox)",
+      "status_byte": 0,
+      "id_known": false,
+      "adapted": false,
+      "mac_verified": false,
+      "response_sent": false
+     },
+     {
+      "index": 2,
+      "code": "MSG_2",
+      "label_ru": "ECU 2 / Инвертор",
+      "label_en": "ECU 2 / Inverter",
+      "status_byte": 0,
+      "id_known": false,
+      "adapted": false,
+      "mac_verified": false,
+      "response_sent": false
+     },
+     {
+      "index": 3,
+      "code": "MSG_3",
+      "label_ru": "ECU 3",
+      "label_en": "ECU 3",
+      "status_byte": 0,
+      "id_known": false,
+      "adapted": false,
+      "mac_verified": false,
+      "response_sent": false
+     },
+     {
+      "index": 4,
+      "code": "MSG_4",
+      "label_ru": "ECU 4",
+      "label_en": "ECU 4",
+      "status_byte": 0,
+      "id_known": false,
+      "adapted": false,
+      "mac_verified": false,
+      "response_sent": false
+     },
+     {
+      "index": 5,
+      "code": "ELV",
+      "label_ru": "ELV (Блокиратор руля)",
+      "label_en": "ELV (Steering lock)",
+      "status_byte": 192,
+      "id_known": false,
+      "adapted": false,
+      "mac_verified": false,
+      "response_sent": false
+     },
+     {
+      "index": 6,
+      "code": "OCU",
+      "label_ru": "OCU (Телематика)",
+      "label_en": "OCU (Telematics)",
+      "status_byte": 0,
+      "id_known": false,
+      "adapted": false,
+      "mac_verified": false,
+      "response_sent": false
+     },
+     {
+      "index": 7,
+      "code": "VTS",
+      "label_ru": "VTS (Охранная система)",
+      "label_en": "VTS (Vehicle tracking)",
+      "status_byte": 0,
+      "id_known": false,
+      "adapted": false,
+      "mac_verified": false,
+      "response_sent": false
+     }
+    ]
+   },
+   "transponder_known": true,
+   "transponder_locked": true,
+   "transponder_var_ok": false,
+   "transponder_own_unlisted": false
+  }
+ },
+ "get_active_fpke_link": "<FpkeCanLink>",
+ "open_or_reuse_fpke_link": "<FpkeCanLink>"
+}
