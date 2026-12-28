@@ -1,5 +1,30 @@
 # Changelog / История изменений
 
+## 2.3.0-rc63-fork.1 — 2026-12-28
+
+> [!NOTE]
+> Versione personalizzata basata sulla **RC63 ufficiale** di PerkTheFox (`be0162c`). Qui sono elencate solo le modifiche proprie di questa versione. Le novità ufficiali sono nelle sezioni RC61, RC62 e RC63 qui sotto, scritte dal loro autore.
+>
+> A custom version based on PerkTheFox's **official RC63** (`be0162c`). Only the changes specific to this version are listed here. The official changes are in the author's own RC61, RC62 and RC63 sections below.
+
+### 🇮🇹 Modifiche rispetto a 2.3.0-rc60-fork.1
+
+- **Base aggiornata da RC60 a RC63**, con tutte le funzioni e le correzioni ufficiali.
+- **Italiano completo e incluso nel programma:** 1883 testi tradotti, comprese le novità di RC61–RC63. Non serve più installare un file separato. I testi su immobilizer, protezione componenti, firme e trasferimento dati sono elencati in [REVIEW.it.md](translations/REVIEW.it.md) per una rilettura da parte di un esperto.
+- **Testi rimasti in inglese in tutte le lingue:** tradotti l'esito di `can write-eeprom` e il filtro dei file di «Scrivi file EEPROM…».
+
+### 🇬🇧 Changes since 2.3.0-rc60-fork.1
+
+- **Base updated from RC60 to RC63**, with every official feature and fix.
+- **Italian is complete and bundled:** 1883 texts translated, including those new in RC61–RC63. A separate file is no longer needed. Texts about the immobilizer, component protection, signatures and data transfer are listed in [REVIEW.it.md](translations/REVIEW.it.md) for an expert to reread.
+- **Texts that stayed English in every language:** the result of `can write-eeprom` and the file filter of “Write EEPROM file…” are now translated.
+
+### Già presenti in 2.3.0-rc60-fork.1 / Already in 2.3.0-rc60-fork.1
+
+- Lingua del sistema rilevata all'avvio. File di lingua importabili, esportabili e rimovibili dal programma, anche per aggiornare le lingue incluse. / System language detected at startup. Language files can be imported, exported and removed in the app, also to update the bundled languages.
+- Impostazioni estese, cartella di lavoro a scelta, posizione della finestra ricordata, finestre adatte a schermi piccoli o ingranditi. / Extended settings, a working folder of choice, remembered window position, windows that fit small or scaled screens.
+- Aggiornamenti di questa versione separati da quelli ufficiali. `libusb` incluso nei pacchetti Windows. / Updates of this version kept apart from official ones. `libusb` included in Windows packages.
+
 ## 2.3.0-rc63 — 2026-12-28
 
 > [!IMPORTANT]

@@ -31,6 +31,8 @@
 | **Pick this one** for rock-solid daily `J533` servicing. Switch to the `candidate` update channel in **Settings** anytime. | **Unstable channel:** features may fail, misbehave, or be outright broken. Bench use with full backups only — please report bugs in [Issues](https://github.com/perkthefox/mqb_contitool/issues). |
 | 👉 **[Download stable v2.2.1a](https://github.com/perkthefox/mqb_contitool/releases/latest)** | 👉 **[Try v2.3.0-rc36](https://github.com/perkthefox/mqb_contitool/releases/tag/v2.3.0-rc36)** |
 
+> **This repository is a [custom version](https://github.com/MattiaFontana997/mqb_contitool) of PerkTheFox's ContiTool, based on the official `v2.3.0-rc63`.** It adds the complete Italian interface, language pack management, extended settings and its own update check. [What it changes](CHANGELOG.md). The badges and download links on this page lead to the official releases, which do not contain these changes.
+
 **New in `v2.3.0-rc28`.** Select an ECU in the list or on the vehicle diagram. To work offline, drop a folder or files into the window. These screenshots use test data.
 
 ![ECU selection on the vehicle diagram and the drop area for local files](assets/screenshots/en_reskin_start.png)
@@ -154,9 +156,9 @@ Run `pip install -r requirements-dev.txt`, then `python3 scripts/build_release.p
 
 ## Languages and translations
 
-RC32 includes Russian, English, Turkish and Simplified Chinese. Select a language in the top right. Use **View → Languages and translations…** to install a JSON file and refresh the translation while the app is running.
+Russian, English, Italian, Turkish and Simplified Chinese are included. Select a language in the top right. Use **View → Languages and translations…** to install a JSON file and refresh the translation while the app is running.
 
-[Add a language, validate your translation and update it for a new release](TRANSLATING.en.md) · [Download the RC36 translation kit](https://github.com/perkthefox/mqb_contitool/releases/download/v2.3.0-rc36/ContiTool-v2.3.0-rc36-translations.zip)
+[Add a language, validate your translation and update it for a new release](TRANSLATING.en.md) · Build the translation kit for this version with `python3 scripts/build_release.py --translation-kit DIR`
 
 ## Bench Wiring Reference
 
