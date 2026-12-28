@@ -2559,6 +2559,8 @@
     "demo.outcome.lost": "Bağlantı koptu",
     "demo.outcome.normal": "Başarılı",
     "demo.outcome.timeout": "Zaman aşımı",
+    "demo.report.intro": "Bu hata benzetimdir. Rapor önizlenebilir ve örnek olarak kaydedilebilir, ancak demo GitHub'ı açmaz: raporu yayımlamayın.",
+    "demo.report.saved": "Örnek rapor kaydedildi: {dest_html}",
     "demo.result.done": "Benzetim işlemi tamamlandı",
     "demo.samples.missing": "Demo örnekleri bulunamadı: {folder}",
     "demo.samples.refused": "{name} uydurma demo verisi içerir ve bir kontrol ünitesine asla ulaşmamalıdır. Demo modunda açın.",

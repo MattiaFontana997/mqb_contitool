@@ -2559,6 +2559,8 @@
     "demo.outcome.lost": "连接中断",
     "demo.outcome.normal": "成功",
     "demo.outcome.timeout": "超时",
+    "demo.report.intro": "此错误为模拟错误。可以预览报告并将其保存为示例，但演示模式不会打开 GitHub：请勿发布。",
+    "demo.report.saved": "示例报告已保存：{dest_html}",
     "demo.result.done": "模拟操作已完成",
     "demo.samples.missing": "未找到演示示例：{folder}",
     "demo.samples.refused": "{name} 包含虚构的演示数据，绝不能写入控制单元。请在演示模式下打开。",

@@ -2559,6 +2559,8 @@
     "demo.outcome.lost": "Connection lost",
     "demo.outcome.normal": "Succeeds",
     "demo.outcome.timeout": "Timeout",
+    "demo.report.intro": "This failure was simulated. The report can be previewed and saved as an example, but the demo does not open GitHub: do not post it.",
+    "demo.report.saved": "Example report saved: {dest_html}",
     "demo.result.done": "Simulated operation completed",
     "demo.samples.missing": "The demo samples were not found: {folder}",
     "demo.samples.refused": "{name} holds made-up demo data, which must never reach a control unit. Open it in demo mode.",

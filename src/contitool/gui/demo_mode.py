@@ -53,6 +53,7 @@ class DemoBar(QFrame):
         self.retranslate_ui()
 
     def retranslate_ui(self) -> None:
+        self.badge.setText(tr("demo.badge"))
         self.text.setText(tr("demo.bar.text"))
         self.caption.setText(tr("demo.bar.outcome"))
         self.samples.setText(tr("demo.bar.samples"))

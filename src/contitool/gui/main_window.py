@@ -2316,6 +2316,7 @@ class MainWindow(QMainWindow):
         self.act_demo.setText(tr("demo.menu.start"))
         if self.demo_bar is not None:
             self.demo_bar.retranslate_ui()
+            demo_mode.connect_demo_adapter(self.conn)  # its name is a text of the catalog too
         self.menu_file.setTitle(tr("common.file"))
         self.act_scan.setText(tr("ui.main_window.scan_can_bus"))
         self.act_read.setText(tr("ui.main_window.read_ecu_over_can"))

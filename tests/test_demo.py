@@ -24,6 +24,7 @@ from contitool.demo import engine, guard, samples
 from contitool.demo.bus import DemoBus
 from contitool.demo.scenario import KINDS, SCENARIO, DemoError
 from contitool.gui import app as gui_app, demo_mode
+from contitool.i18n import set_lang, tr
 from contitool.progress import OperationCancelledError, OperationReporter
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -229,6 +230,32 @@ def test_choice_in_the_bar_decides_the_next_operation(window: Any) -> None:
     for index, kind in enumerate(KINDS):
         win.demo_bar.scenario.setCurrentIndex(index)
         assert SCENARIO.kind == kind
+
+
+def test_demo_texts_follow_a_language_change(window: Any) -> None:
+    app, win = window
+    for lang in ("en", "it", "ru", "tr", "zh"):
+        set_lang(lang)
+        app.processEvents()
+        assert win.demo_bar.badge.text() == tr("demo.badge"), lang
+        assert win.demo_bar.text.text() == tr("demo.bar.text"), lang
+        assert win.conn.title == tr("demo.adapter.title"), lang
+        assert win.header._adapter_name.startswith(tr("demo.adapter.title")), lang
+
+
+def test_simulated_failure_never_leads_to_github(window: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from contitool.gui.dialogs import problem_report
+    from contitool.report import Failure
+
+    _app, win = window
+    opened: list[str] = []
+    monkeypatch.setattr(problem_report.QDesktopServices, "openUrl", staticmethod(lambda url: opened.append(url.toString())))
+    monkeypatch.setattr(problem_report, "_reveal", lambda _path: None)
+    dialog = problem_report.ProblemReportDialog(win, Failure("DEMO", "DEMO"), win.conn)
+    assert dialog._intro.text() == tr("demo.report.intro")
+    assert dialog.create(tmp_path / "report.zip") is not None
+    assert opened == [] and "GitHub" not in dialog.lbl_status.text()
+    dialog.close()
 
 
 def test_demo_keeps_its_own_settings_and_folder(window: Any, demo_on: Path) -> None:

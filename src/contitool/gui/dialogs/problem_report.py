@@ -14,6 +14,7 @@ from PySide6.QtCore import QEventLoop, Qt, QUrl
 from PySide6.QtGui import QDesktopServices, QGuiApplication
 from PySide6.QtWidgets import QApplication, QCheckBox, QFileDialog, QLabel, QListWidget, QListWidgetItem, QPlainTextEdit, QSplitter, QWidget
 
+from contitool import demo
 from contitool.gui.connection import CanConnection
 from contitool.gui.theme import mono_font, set_tone
 from contitool.gui.widgets.page import Callout, Dialog, button, hint, run_dialog
@@ -152,7 +153,8 @@ class ProblemReportDialog(Dialog):
         self.setWindowTitle(tr("ui.dialog.problem_report.report_problem"))
         self._lbl_title.setText(self.windowTitle())
         self._lbl_subtitle.setText(self._subtitle(self.failure))
-        self._intro.setText(tr("ui.dialog.problem_report.contitool_saves_zip_operation_log_system_details"))
+        self._intro.setText(tr("demo.report.intro") if demo.is_active() else
+                            tr("ui.dialog.problem_report.contitool_saves_zip_operation_log_system_details"))
         if hasattr(self, "vnci_callout"):
             self.vnci_callout.label.setText(tr("common.vnci_instability_warning"))
         self._note.label.setText(tr("ui.dialog.problem_report.review_zip_before_posting_logs_may_contain"))
@@ -216,7 +218,9 @@ class ProblemReportDialog(Dialog):
             QApplication.restoreOverrideCursor()
         size = dest.stat().st_size
         dest_html = html.escape(str(dest))
-        if size > GITHUB_ATTACH_LIMIT:
+        if demo.is_active():
+            self._status("demo.report.saved", "ok", dest_html=dest_html)
+        elif size > GITHUB_ATTACH_LIMIT:
             self._status(
                 "ui.dialog.problem_report.archive_saved_dest_html_it_size_mb",
                 "warn",
@@ -227,7 +231,9 @@ class ProblemReportDialog(Dialog):
             self._status(
                 "ui.dialog.problem_report.archive_saved_selected_its_folder_dest_html", "ok", dest_html=dest_html
             )
-        if open_browser:
+        if open_browser and demo.is_active():  # an invented failure is nobody's issue
+            _reveal(dest)
+        elif open_browser:
             shared = any(entry.name == "issue.md" for entry in entries)  # left out in the preview: send no text at all
             QDesktopServices.openUrl(QUrl(issue_url(self.failure, env, self.log_text) if shared else ISSUES_URL))
             _reveal(dest)
