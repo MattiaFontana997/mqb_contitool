@@ -1,6 +1,6 @@
-# Voci italiane da revisionare separatamente
+# Voci italiane da far rileggere a un esperto
 
-1809 voci non tradotte: l'app le mostra in inglese. Quasi tutte riguardano antifurto, protezione componenti, firme, livelli di accesso, contachilometri o il trasferimento di dati tra unità. La selezione è prudente e per parole chiave, quindi può includere anche qualche testo ordinario. Vanno tradotte e verificate da chi conosce la procedura, perché un errore può cambiare il senso di un'operazione sulla centralina.
+1809 voci tradotte per ultime, quando il catalogo è stato completato sulla base RC63. Quasi tutte riguardano antifurto, protezione componenti, firme, livelli di accesso, contachilometri o il trasferimento di dati tra unità. La selezione è prudente e per parole chiave, quindi può includere anche qualche testo ordinario. La traduzione è completa, ma va riletta da chi conosce la procedura, perché un errore può cambiare il senso di un'operazione sulla centralina.
 
 I gruppi sono assegnati per parole chiave: una voce può riguardare più di un tema.
 
@@ -1843,6 +1843,85 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 - `ui.mrr.inspect_n_code_flash_sites`
 - `ui.mrr.inspect_points_count_code_flash_sites`
 - `ui.mrr.writes_00be_00bd`
+
+## Voci nuove di RC61–RC63
+
+74 voci: scrittura della EEPROM, filtro diagnostico, previsione autonomia e radar ARS4B.
+
+- `can.diag_filter.history_not_read`
+- `can.diag_filter.not_reported`
+- `can.diag_filter.off`
+- `can.diag_filter.off_km_left`
+- `can.diag_filter.on_advisory`
+- `can.diag_filter.reading_history`
+- `can.diag_filter.reading_status`
+- `can.diag_filter.unexpected_answer`
+- `can.workflows.eeprom_already_matches`
+- `can.workflows.eeprom_file_bad_crc`
+- `can.workflows.eeprom_file_not_a_gateway_eeprom`
+- `can.workflows.eeprom_file_other_software`
+- `can.workflows.eeprom_owner_dumps_missing`
+- `can.workflows.eeprom_readback_mismatch`
+- `can.workflows.eeprom_write_failed`
+- `can.workflows.eeprom_write_protected`
+- `can.workflows.eeprom_writing_pages`
+- `can.workflows.eeprom_written_verified`
+- `cli.main.eeprom_programmed_verified`
+- `cli.main.write_eeprom_requires_input`
+- `common.electric_range`
+- `core.ars4b.unexpected_bytes_cp_is_active_early_0x_va_bytes`
+- `core.ars4b.unexpected_bytes_ks_auth_init_gate_0x_va_bytes`
+- `core.hw_extra.diag_filter_records_not_found`
+- `core.zdc.range_block_missing_or_unknown`
+- `core.zdc.range_off_limit_below_on_limit`
+- `core.zdc.updated_range_zdc_3`
+- `labels.core.constants.electric_range_prediction_byte_19_bit`
+- `ui.dialog.zdc.range_ac_max_w`
+- `ui.dialog.zdc.range_climate_max_w`
+- `ui.dialog.zdc.range_comes_on_at_km`
+- `ui.dialog.zdc.range_dcdc_max_w`
+- `ui.dialog.zdc.range_goes_off_above_km`
+- `ui.dialog.zdc.range_low_warning`
+- `ui.dialog.zdc.range_low_warning_and_calculation`
+- `ui.dialog.zdc.range_no_settings`
+- `ui.dialog.zdc.range_route_data_source`
+- `ui.dialog.zdc.range_smoothing_s`
+- `ui.dialog.zdc.range_unknown_layout_or_checksum`
+- `ui.dialog.zdc.range_vehicle_mass_kg`
+- `ui.dialog.zdc.range_warning_enabled`
+- `ui.dialog.zdc.range_warning_goes_off_only`
+- `ui.ecu.diagnostic_filter`
+- `ui.ecu.diagnostic_filter_description`
+- `ui.ecu.filter_activated`
+- `ui.ecu.filter_clear`
+- `ui.ecu.filter_clear_confirm`
+- `ui.ecu.filter_cleared`
+- `ui.ecu.filter_clearing`
+- `ui.ecu.filter_function`
+- `ui.ecu.filter_history`
+- `ui.ecu.filter_history_empty`
+- `ui.ecu.filter_history_not_read`
+- `ui.ecu.filter_km_left`
+- `ui.ecu.filter_km_value`
+- `ui.ecu.filter_not_activated`
+- `ui.ecu.filter_now`
+- `ui.ecu.filter_off`
+- `ui.ecu.filter_on`
+- `ui.ecu.filter_reason`
+- `ui.ecu.filter_reason_bonnet`
+- `ui.ecu.filter_reason_n`
+- `ui.ecu.filter_reason_none`
+- `ui.ecu.filter_status`
+- `ui.ecu.gateway_diagnostic_filter`
+- `ui.ecu.range_warning_and_calculation`
+- `ui.ecu.range_warning_from_km`
+- `ui.ecu.range_warning_off`
+- `ui.ecu.read_diagnostic_filter`
+- `ui.ecu.reading_diagnostic_filter`
+- `ui.ecu.saving_range_parameters_zdc_3`
+- `ui.ecu.write_eeprom_confirm`
+- `ui.ecu.write_eeprom_file`
+- `ui.ecu.writing_eeprom`
 
 ## Testi ancora scritti nel codice
 

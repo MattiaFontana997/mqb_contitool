@@ -99,3 +99,30 @@ def test_range_dialog(synth_dflash) -> None:
     assert not dlg.btn_ok.isEnabled()
     dlg.close()
     app.processEvents()
+
+
+def test_range_dialog_is_translated_and_not_cut_off(synth_dflash) -> None:
+    pytest.importorskip("PySide6")
+    from PySide6.QtWidgets import QApplication, QCheckBox, QPushButton
+
+    from contitool import i18n
+    from contitool.gui.dialogs.zdc import RangeEditorDialog
+
+    app = QApplication.instance() or QApplication([])
+    previous = i18n.get_lang()
+    titles = set()
+    try:
+        for code in i18n.available_languages():
+            i18n.set_lang(code)
+            dlg = RangeEditorDialog(_with_range(synth_dflash))
+            dlg.btn_adv.setChecked(True)
+            dlg.show()
+            app.processEvents()
+            titles.add(dlg.chk_warn.text())
+            for control in dlg.findChildren(QPushButton) + dlg.findChildren(QCheckBox):
+                if control.isVisible():
+                    assert control.width() >= control.minimumSizeHint().width(), (code, control.text())
+            dlg.close()
+    finally:
+        i18n.set_lang(previous)
+    assert len(titles) == len(i18n.available_languages())

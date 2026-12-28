@@ -258,10 +258,13 @@ def test_previous_revision_ignores_translations_updated_together(
     assert "changed: common.file" in errors and "changed: common.cancel" not in errors
 
 
-def test_italian_draft_is_valid_and_matches_the_current_english() -> None:
-    path = Path(__file__).resolve().parents[1] / "translations/drafts/it.json"
-    if not path.is_file():
-        pytest.skip("the draft has been completed and bundled")
-    assert main(["check", str(path)]) == 0
-    draft = read_catalog(path)
-    assert draft.source.keys() == draft.messages.keys()
+def test_bundled_italian_is_complete_and_has_no_leftover_draft(capsys: pytest.CaptureFixture[str]) -> None:
+    root = Path(__file__).resolve().parents[1]
+    assert not (root / "translations/drafts/it.json").exists()
+    path = root / "src/contitool/locales/it.json"
+    assert main(["check", str(path), "--strict"]) == 0
+    assert "0 missing" in capsys.readouterr().out
+    italian = read_catalog(path)
+    assert italian.messages.keys() == bundled()["en"].messages.keys()
+    # Fingerprints tell a later release which of these texts have to be reviewed again.
+    assert italian.source.keys() == italian.messages.keys()

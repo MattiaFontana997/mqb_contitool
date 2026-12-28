@@ -7698,7 +7698,7 @@
     "ui.ecu.replace_key": "Sostituisci chiave…",
     "ui.ecu.request": "su richiesta",
     "ui.ecu.requires_dump_items": "Dump necessario: {items}",
-    "ui.ecu.requires_modules_16_byte_ika_key_its": "Richiede la chiave IKA da 16 byte del modulo (dal relativo dump), oppure generare una chiave e scriverla in entrambe le unità.",
+    "ui.ecu.requires_modules_16_byte_ika_key_its": "Serve la chiave IKA da 16 byte del modulo (dal relativo dump). In alternativa, generare una chiave e scriverla in entrambe le unità.",
     "ui.ecu.reserved_bits_ok": "bit riservati OK",
     "ui.ecu.restore_factory": "Ripristina originale…",
     "ui.ecu.restore_factory_2": "Ripristina originale",

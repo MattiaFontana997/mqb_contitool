@@ -195,6 +195,15 @@ def test_cli_write_eeprom(ecu: Any, dump: Path, tmp_path: Path, capsys: pytest.C
     assert "2 pages" in capsys.readouterr().out
 
 
+@pytest.mark.parametrize("lang, text", (("ru", "страниц: 2"), ("tr", "2 sayfa"), ("zh", "2 页"), ("it", "2 pagine")))
+def test_cli_write_eeprom_reports_in_the_chosen_language(
+    ecu: Any, dump: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str], lang: str, text: str
+) -> None:
+    out = tmp_path / "out"
+    assert cli_main(["--lang", lang, "can", "write-eeprom", "--port", "mock0", "-i", str(dump), "-o", str(out), "--yes"]) == 0
+    assert text in capsys.readouterr().out
+
+
 def test_gui_write_asks_first_and_keeps_the_open_dump(
     ecu: Any, dump: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

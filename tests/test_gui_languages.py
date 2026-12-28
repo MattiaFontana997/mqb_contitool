@@ -77,7 +77,7 @@ def test_all_shipped_languages_are_selectable_without_losing_the_workspace(windo
     switch = win.header.language
     assert switch.selector.isVisible()
     names = i18n.available_languages()
-    assert {"en": "English", "tr": "Türkçe", "zh": "简体中文", "ru": "Русский"}.items() <= names.items()
+    assert {"en": "English", "it": "Italiano", "tr": "Türkçe", "zh": "简体中文", "ru": "Русский"}.items() <= names.items()
     assert switch.language_actions.keys() == names.keys()
     for code in (*(code for code in names if code != "ru"), "ru"):
         name = names[code]
@@ -271,11 +271,6 @@ def test_bus_pin_mode_and_filter_labels_follow_all_five_languages(window) -> Non
     from contitool.gui.widgets.pinout_card import PinoutCard
 
     app, _win = window
-    directory = i18n.language_directory()
-    directory.mkdir(exist_ok=True, parents=True)
-    draft = Path(__file__).parent.parent / "translations" / "drafts" / "it.json"
-    (directory / "it.json").write_bytes(draft.read_bytes())
-    i18n.reload_languages()
     assert not i18n.language_problems()
     targets = {target.code: target for target in TARGETS}
     card = PinoutCard()

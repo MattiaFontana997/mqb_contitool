@@ -13,7 +13,7 @@ It is built for legitimate independent automotive diagnostics, ECU bench repair/
 
 - `conti_cp_tool.py` — Convenience entry point (launches the Qt 6 Desktop GUI when invoked without arguments, or dispatches to the CLI when subcommands are passed).
 - `src/contitool/`
-  - `i18n.py` — Runtime bilingual localization (`ru` / `en`) with live observer callbacks.
+  - `i18n.py` — Runtime localization (`ru` / `en` / `it` / `tr` / `zh`, plus user packs) with live observer callbacks.
   - `progress.py` — Thread-safe `OperationReporter` streaming step `[i/N]`, `%`, byte throughput (`KB/s`), elapsed time, `ETA`, and structured logs to both GUI and CLI.
   - `storage.py` — Per-gateway run directory layout (`contitool_runs/<part>_<fazit>/dumps/` with `base_read`, `*_read`, and `*_flashed` + `manifest.json`, and `writes/` for write/diagnostic session logs and pre-write backups).
   - `updates.py` + `gui/update_check.py` — Privacy-preserving GitHub release checker (queries only the public latest-release endpoint).
