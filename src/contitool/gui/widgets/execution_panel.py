@@ -30,6 +30,7 @@ from contitool.cli.formatting import format_bytes_human, format_eta
 from contitool.gui import icons, theme
 from contitool.gui.widgets.labels import PathLabel
 from contitool.gui.widgets.find_bar import FindBar
+from contitool.gui.widgets.log_follow import LogFollower
 from contitool.gui.theme import mono_font, set_tone, ui_font
 from contitool.gui.widgets.page import button, vdivider
 from contitool.gui.worker import OperationRunner
@@ -126,13 +127,15 @@ class ExecutionPanel(QFrame):
             choices.addWidget(b)
         hdr.addLayout(choices)
         hdr.addStretch(1)
+        self.btn_latest = button("", "GhostBtn", slot=self._on_latest, symbol="latest")
+        self.btn_latest.setVisible(False)
         self.btn_open_dir = button("", "GhostBtn", slot=self._on_open_target, symbol="folder")
         self.btn_open_dir.setVisible(False)
         self.btn_copy = button("", "GhostBtn", slot=self._on_copy_logs, symbol="copy")
         self.btn_clear = button("", "GhostBtn", slot=self.clear_logs, symbol="trash")
         self.btn_hide = button("", "IconBtn", symbol="down")
         self.find_bar = FindBar(self, self._active_log)
-        for b in (self.btn_open_dir, self.find_bar.trigger, self.btn_copy, self.btn_clear, self.btn_hide):
+        for b in (self.btn_latest, self.btn_open_dir, self.find_bar.trigger, self.btn_copy, self.btn_clear, self.btn_hide):
             hdr.addWidget(b, 0, Qt.AlignmentFlag.AlignVCenter)
         lay.addWidget(hdr_bar)
         lay.addWidget(self.find_bar)
@@ -145,6 +148,9 @@ class ExecutionPanel(QFrame):
         self.txt_full.setFont(mono_font(12))
         self.txt_full.setMaximumBlockCount(20000)
         self.txt_full.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
+        self._short_follow, self._full_follow = LogFollower(self.txt_short), LogFollower(self.txt_full)
+        for follower in (self._short_follow, self._full_follow):
+            follower.changed.connect(self._show_latest_button)
         self.views = QStackedWidget()
         self.views.addWidget(self.txt_short)
         self.views.addWidget(self.txt_full)
@@ -219,6 +225,8 @@ class ExecutionPanel(QFrame):
         self.btn_short.setText(tr("ui.execution_panel.summary"))
         self.btn_full.setText(tr("ui.execution_panel.detailed"))
         self.btn_full.setToolTip(tr("ui.execution_panel.full_technical_log_addresses_uds_can"))
+        self.btn_latest.setText(tr("ui.execution_panel.latest_line"))
+        self.btn_latest.setToolTip(tr("ui.execution_panel.go_to_latest_line"))
         self.btn_open_dir.setText(tr("common.open_folder"))
         self.btn_copy.setText(tr("ui.execution_panel.copy_log"))
         self.btn_copy.setToolTip(tr("ui.execution_panel.copy_complete_log_including_technical_messages"))
@@ -251,8 +259,18 @@ class ExecutionPanel(QFrame):
     def _active_log(self) -> QPlainTextEdit | QTextBrowser:
         return self.txt_full if self.views.currentWidget() is self.txt_full else self.txt_short
 
+    def _follower(self) -> LogFollower:
+        return self._full_follow if self._active_log() is self.txt_full else self._short_follow
+
+    def _show_latest_button(self) -> None:
+        self.btn_latest.setVisible(not self._follower().following)
+
+    def _on_latest(self) -> None:
+        self._follower().to_end()
+
     def _on_view_toggled(self, short: bool) -> None:
         self.views.setCurrentWidget(self.txt_short if short else self.txt_full)
+        self._show_latest_button()
         self.find_bar.restart()
         QSettings().setValue("log/detailed", not short)
 
@@ -361,17 +379,19 @@ class ExecutionPanel(QFrame):
     # ────────────────────────────── journal ──────────────────────────────
     def _add_item(self, item: _Op | _Note) -> None:
         self._items.append(item)
-        del self._items[:-_MAX_ITEMS]
+        if self._short_follow.following:  # the text above what is being read stays until the user is back at the end
+            del self._items[:-_MAX_ITEMS]
         self._render_short()
 
     def _full_line(self, html_line: str, blank_before: bool = False) -> None:
-        sb = self.txt_full.verticalScrollBar()
-        follow = sb.value() >= sb.maximum() - 2
-        if blank_before and not self.txt_full.document().isEmpty():
-            self.txt_full.appendPlainText("")
-        self.txt_full.appendHtml(html_line)
-        if follow:
-            sb.setValue(sb.maximum())
+        with self._full_follow.updating():
+            document = self.txt_full.document()
+            blank = blank_before and not document.isEmpty()
+            expected = document.blockCount() + 1 + blank if not document.isEmpty() else 1
+            if blank:
+                self.txt_full.appendPlainText("")
+            self.txt_full.appendHtml(html_line)
+            self._full_follow.lines_dropped(expected - document.blockCount())
 
     def _render_short(self) -> None:
         mono = mono_font().family()
@@ -386,7 +406,8 @@ class ExecutionPanel(QFrame):
             idle = html.escape(
                 tr("ui.execution_panel.log_empty_read_write_diagnostic_progress_appears")
             )
-            self.txt_short.setHtml(f"<div style='color:{muted}; padding-top:2px'>{idle}</div>")
+            with self._short_follow.updating():
+                self.txt_short.setHtml(f"<div style='color:{muted}; padding-top:2px'>{idle}</div>")
             return
         rows: list[str] = []
         for it in self._items:
@@ -422,11 +443,8 @@ class ExecutionPanel(QFrame):
                     f"&nbsp;&nbsp;<span style='color:{tcol}'>{html.escape(text)}</span></td></tr>"
                 )
             rows.append("<tr><td colspan='3' style='font-size:4px'>&nbsp;</td></tr>")
-        sb = self.txt_short.verticalScrollBar()
-        position = sb.value()
-        follow = position >= sb.maximum() - 2
-        self.txt_short.setHtml(f"<table width='100%' cellspacing='0' cellpadding='3'>{''.join(rows)}</table>")
-        sb.setValue(sb.maximum() if follow else position)
+        with self._short_follow.updating():
+            self.txt_short.setHtml(f"<table width='100%' cellspacing='0' cellpadding='3'>{''.join(rows)}</table>")
 
     # ────────────────────────────── actions ──────────────────────────────
     def _on_open_target(self) -> None:
@@ -450,3 +468,5 @@ class ExecutionPanel(QFrame):
         self._items.clear()
         self.txt_full.clear()
         self._render_short()
+        self._short_follow.to_end()
+        self._full_follow.to_end()

@@ -330,3 +330,17 @@ def test_demo_command_starts_the_demo(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(cli, "cmd_gui", lambda _args: calls.append("window") or 0)
     assert cli.main(["demo"]) == 0
     assert calls == ["activate", "window"]
+
+
+def test_all_samples_stay_open_without_a_scan(window: Any) -> None:
+    app, win = window
+    for count, kind in enumerate(samples.KINDS, 1):
+        demo_mode.open_unit(win, kind)
+        _settle(app, win)
+        assert sum(doc.is_open for doc in win._documents.values()) == count, kind
+    assert not win.bus_screen.has_scan
+    for kind in samples.KINDS:
+        assert win.header.units[kind].isVisible()
+        win.header.units[kind].click()
+        app.processEvents()
+        assert win.stack.currentWidget() is win._screens[kind]

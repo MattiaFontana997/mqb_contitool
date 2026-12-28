@@ -13,6 +13,8 @@
 - **Separazione:** la demo ha impostazioni e cartella proprie. Il programma reale rifiuta i file dimostrativi.
 - **Grafica:** nell'editor del serbatoio le righe non si coprono più e non serve scorrere di lato. Allargati i campi dei FEC aggiuntivi e della Power Class; i valori lunghi di FBL e ELV hanno un suggerimento con il testo intero.
 - **Quadri Kombi:** generare, caricare e ripristinare la chiave FBL non è disponibile, perché la sua posizione non è nota. Prima quelle azioni usavano la posizione di FPK_E e finivano in errore, senza scrivere nella centralina.
+- **Registro operazioni:** segue le nuove righe solo quando si è in fondo, anche dopo averlo nascosto e riaperto. Se si leggono righe precedenti, la visualizzazione non si sposta e compare il pulsante «Ultima riga».
+- **Centraline aperte:** aprire o leggere un quadro senza una scansione non chiude più il gateway J533, e aprire un gateway non chiude più i quadri con le loro modifiche. Resta aperta una centralina per tipo.
 
 ### 🇬🇧 Changes since 2.3.0-rc63-fork.3
 
@@ -20,6 +22,8 @@
 - **Separation:** the demo has its own settings and folder. The real program refuses the demo files.
 - **Layout:** rows of the fuel tank editor no longer cover each other and need no sideways scrolling. The fields for additional FeCs and Power Class are wider; long FBL and ELV values have a tooltip with the full text.
 - **Kombi clusters:** generating, loading and restoring the FBL key is not available, because its location is not known. Those actions used the FPK_E location before and ended in an error, without writing to the unit.
+- **Operation log:** it follows new lines only while you are at the end, also after hiding and reopening it. While you read earlier lines the view does not move and a "Latest line" button appears.
+- **Open units:** opening or reading a cluster without a bus scan no longer closes the J533 gateway, and opening a gateway no longer closes the clusters together with their edits. One unit of each kind stays open.
 
 ## 2.3.0-rc63-fork.3 — 2026-12-28
 

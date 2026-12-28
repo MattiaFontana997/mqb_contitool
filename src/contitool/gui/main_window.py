@@ -842,16 +842,12 @@ class MainWindow(QMainWindow):
                 and not any(k in kombi_files for k in ("dflash", "eel_logical"))
             )
             if kombi_files and not prefer_fpke:
-                if self.ws.is_open and not self.bus_screen.has_scan:
-                    self.ws.close()
                 self._active_screen = "kombi"
                 self.kombi_screen.open_from_files(kombi_files, folder=folder_path, source="disk")
                 self._refresh_header()
                 self._refresh_screen()
                 return
             if fpke_files:
-                if self.ws.is_open and not self.bus_screen.has_scan:
-                    self.ws.close()
                 self._active_screen = "fpke"
                 self.fpke_screen.open_from_files(fpke_files, folder=folder_path, source="disk")
                 self._refresh_header()
@@ -921,11 +917,6 @@ class MainWindow(QMainWindow):
             missing = self.ws.open_folder(folder_path)
             if self.ws.is_open:
                 self._active_screen = "j533"
-                if not self.bus_screen.has_scan:
-                    if self.fpke_screen.is_open:
-                        self.fpke_screen.close_kombi()
-                    if self.kombi_screen.is_open:
-                        self.kombi_screen.close_kombi()
             self._report_missing(missing, folder_path)
             self._refresh_header()
             self._refresh_screen()
@@ -955,16 +946,12 @@ class MainWindow(QMainWindow):
             and not any(k in kombi_files for k in ("dflash", "eel_logical"))
         )
         if kombi_files and not prefer_fpke:
-            if self.ws.is_open and not self.bus_screen.has_scan:
-                self.ws.close()
             self._active_screen = "kombi"
             self.kombi_screen.open_from_files(kombi_files, folder=file_list[0].parent if file_list else None, source="disk")
             self._refresh_header()
             self._refresh_screen()
             return
         if fpke_files:
-            if self.ws.is_open and not self.bus_screen.has_scan:
-                self.ws.close()
             self._active_screen = "fpke"
             self.fpke_screen.open_from_files(fpke_files, folder=file_list[0].parent if file_list else None, source="disk")
             self._refresh_header()
@@ -1036,11 +1023,6 @@ class MainWindow(QMainWindow):
         rejected = self.ws.open_files(file_list)
         if self.ws.is_open:
             self._active_screen = "j533"
-            if not self.bus_screen.has_scan:
-                if self.fpke_screen.is_open:
-                    self.fpke_screen.close_kombi()
-                if self.kombi_screen.is_open:
-                    self.kombi_screen.close_kombi()
             self._refresh_header()
             self._refresh_screen()
             if rejected:
@@ -1283,7 +1265,7 @@ class MainWindow(QMainWindow):
         else:
             self.restore_backup(force_j533=True)
 
-    def _restore_cluster_backup(self, kind: str, ident: dict[str, Any], *, close_gateway: bool = False) -> None:
+    def _restore_cluster_backup(self, kind: str, ident: dict[str, Any]) -> None:
         from contitool.gui.cluster.state import ClusterDocument
 
         screen = self.kombi_screen if kind == "kombi" else self.fpke_screen
@@ -1293,8 +1275,6 @@ class MainWindow(QMainWindow):
             # Bricked / bootloader cluster returned no ident: detach the unrelated open document
             # without touching its saved files on disk so recovery can proceed immediately.
             screen.document = ClusterDocument()
-        if close_gateway and self.ws.is_open and not self.bus_screen.has_scan:
-            self.ws.close()
         self._active_screen = kind
         screen.open_from_ident(ident)
         self._refresh_header()
@@ -1382,7 +1362,7 @@ class MainWindow(QMainWindow):
                 return
             if dlg.restore_chosen:
                 if is_v850_kombi or is_fpke_cluster:
-                    self._restore_cluster_backup("kombi" if is_v850_kombi else "fpke", ident, close_gateway=True)
+                    self._restore_cluster_backup("kombi" if is_v850_kombi else "fpke", ident)
                 else:
                     self._force_j533_restore = True
                     try:
@@ -1765,8 +1745,6 @@ class MainWindow(QMainWindow):
         def done(res: dict[str, Any]) -> None:
             folder = Path(str(res.get("session_dir", sdir)))
             detected = detect_fpke_files([folder])
-            if self.ws.is_open and not self.bus_screen.has_scan:
-                self.ws.close()
             self._active_screen = "fpke"
             self.fpke_screen.begin_can_read_result(ident_list)
             self.fpke_screen.idauth_info = res.get("idauth")
@@ -1816,8 +1794,6 @@ class MainWindow(QMainWindow):
         def done(res: dict[str, Any]) -> None:
             folder = Path(str(res.get("session_dir", sdir)))
             detected = detect_kombi_files([folder])
-            if self.ws.is_open and not self.bus_screen.has_scan:
-                self.ws.close()
             self._active_screen = "kombi"
             self.kombi_screen.begin_can_read_result(ident_list)
             self.kombi_screen.open_from_files(

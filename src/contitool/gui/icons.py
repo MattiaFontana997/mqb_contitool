@@ -46,6 +46,7 @@ _PATHS = {
     "next": "M9 5L16 12L9 19",
     "back": "M20 12H4M11 5L4 12L11 19",
     "down": "M5 9L12 16L19 9",
+    "latest": "M6 4L12 10L18 4M6 11L12 17L18 11M5 21H19",
     "close": "M6 6L18 18M18 6L6 18",
     "check": "M4 12L9 17L20 6",
     "send": "M3 4L22 12L3 20L6 12ZM6 12H21",
