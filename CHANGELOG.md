@@ -1,6 +1,11 @@
 # Changelog / История изменений
 
-## Non pubblicato / Unreleased
+## 2.3.0-rc63-fork.3 — 2026-12-28
+
+> [!NOTE]
+> Versione personalizzata, sempre basata sulla **RC63 ufficiale** di PerkTheFox (`be0162c`). Le funzioni diagnostiche non cambiano rispetto a fork.2.
+>
+> A custom version, still based on PerkTheFox's **official RC63** (`be0162c`). The diagnostic functions are the same as in fork.2.
 
 ### 🇮🇹 Modifiche rispetto a 2.3.0-rc63-fork.2
 
@@ -9,6 +14,9 @@
 - **Avviso VNCI:** quando è visibile insieme al registro, il registro cede un po' di altezza alla pagina. L'avviso resta intero, e un'altezza del registro scelta a mano non viene toccata.
 - **Controllo automatico:** `scripts/check_ui_strings.py`, eseguito anche dai test, segnala i nuovi testi scritti direttamente nel codice.
 - **Segnalazione di un problema:** le chiavi del veicolo vengono nascoste in tutte le lingue anche quando il testo che le accompagna cambia, per esempio il CS dell'ELV, S0/S1, K_ffb e le chiavi CP e FD11 dei rapporti dei quadri.
+- **Dati personali e credenziali:** la segnalazione nasconde anche password, token, chiavi private, indirizzi e-mail e di rete, nomi dell'utente e del PC, cartelle fuori da quelle di ContiTool, numeri di serie, VCRN e identificativi delle chiavi. Un VIN o un FAZIT viene riconosciuto anche dentro una risposta UDS.
+- **Tracce grezze escluse:** tracce CAN, registri del driver D-PDU e rapporti di testo non entrano più nello ZIP. Le tracce si possono allegare con una casella a parte, con un avviso. I registri originali restano sul PC senza modifiche.
+- **Anteprima:** prima di salvare si vede l'esatto contenuto dello ZIP e ogni file si può escludere. Senza `issue.md`, nemmeno il suo testo viene inviato a GitHub.
 
 ### 🇬🇧 Changes since 2.3.0-rc63-fork.2
 
@@ -17,6 +25,9 @@
 - **VNCI notice:** when it is shown together with the log, the log gives some of its height to the page. The notice is never cut, and a log height set by hand is kept.
 - **Automatic check:** `scripts/check_ui_strings.py`, also run by the tests, reports new texts written directly in the code.
 - **Problem report:** vehicle keys are hidden in every language whatever the text around them, for example the ELV CS, S0/S1, K_ffb and the CP and FD11 keys of the cluster reports.
+- **Personal data and credentials:** the report also hides passwords, tokens, private keys, e-mail and network addresses, user and computer names, folders outside ContiTool's own, serial numbers, VCRN and key IDs. A VIN or FAZIT is recognized inside a UDS answer too.
+- **Raw traces left out:** CAN traces, D-PDU driver logs and text reports no longer go into the ZIP. Traces can be attached with a check box of their own, with a warning. The original logs stay on the PC unchanged.
+- **Preview:** before saving you see exactly what the ZIP will contain, and can leave out any file. Without `issue.md`, its text is not sent to GitHub either.
 
 ## 2.3.0-rc63-fork.2 — 2026-12-28
 

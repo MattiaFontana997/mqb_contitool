@@ -9,7 +9,7 @@
 <br>
 
 [![English](https://img.shields.io/badge/English-README-2563EB?style=for-the-badge)](README.en.md)
-[![Fork v2.3.0-rc63-fork.2](https://img.shields.io/badge/Fork-v2.3.0--rc63--fork.2-7C3AED?style=for-the-badge)](https://github.com/MattiaFontana997/mqb_contitool)
+[![Fork v2.3.0-rc63-fork.3](https://img.shields.io/badge/Fork-v2.3.0--rc63--fork.3-7C3AED?style=for-the-badge)](https://github.com/MattiaFontana997/mqb_contitool)
 [![Official stable v2.2.1a](https://img.shields.io/badge/Official%20stable-v2.2.1a-16A34A?style=for-the-badge)](https://github.com/perkthefox/mqb_contitool/releases/latest)
 [![Official RC v2.3.0-rc63](https://img.shields.io/badge/Official%20RC-v2.3.0--rc63-D97706?style=for-the-badge)](https://github.com/perkthefox/mqb_contitool/releases/tag/v2.3.0-rc63)
 [![Platforms](https://img.shields.io/badge/GUI%20%2B%20CLI-Windows%20%7C%20macOS%20%7C%20Linux-0F172A?style=for-the-badge)](#быстрый-запуск)
@@ -32,7 +32,7 @@
 | **Выбирайте её**, если нужна спокойная ежедневная работа со шлюзами J533. В «Настройках» можно в любой момент переключиться на канал `candidate`. | **Нестабильный канал:** часть функций может не работать, вести себя криво или быть сломана. Работайте только на столе с полным бэкапом и присылайте баги в [Issues](https://github.com/perkthefox/mqb_contitool/issues). |
 | 👉 **[Скачать стабильный v2.2.1a](https://github.com/perkthefox/mqb_contitool/releases/latest)** | 👉 **[Попробовать v2.3.0-rc63](https://github.com/perkthefox/mqb_contitool/releases/tag/v2.3.0-rc63)** |
 
-> **Этот репозиторий — [изменённая версия](https://github.com/MattiaFontana997/mqb_contitool) ContiTool от PerkTheFox на основе официальной `v2.3.0-rc63`.** В ней есть полный итальянский интерфейс, управление языковыми файлами, расширенные настройки и отдельная проверка обновлений. [Что изменено](CHANGELOG.md). Это версия `v2.3.0-rc63-fork.2`, готовых сборок для неё пока нет: [запустите её из исходного кода или соберите сами](#запуск-из-исходного-кода-python-312). Всё, что на этой странице названо официальным, и все ссылки на выпуски ведут в исходный проект, сборки которого не содержат этих изменений.
+> **Этот репозиторий — [изменённая версия](https://github.com/MattiaFontana997/mqb_contitool) ContiTool от PerkTheFox на основе официальной `v2.3.0-rc63`.** В ней есть полный итальянский интерфейс, управление языковыми файлами, расширенные настройки и отдельная проверка обновлений. [Что изменено](CHANGELOG.md). Это версия `v2.3.0-rc63-fork.3`, готовых сборок для неё пока нет: [запустите её из исходного кода или соберите сами](#запуск-из-исходного-кода-python-312). Всё, что на этой странице названо официальным, и все ссылки на выпуски ведут в исходный проект, сборки которого не содержат этих изменений.
 
 **Новый интерфейс в `v2.3.0-rc28`.** Выберите блок в списке или на схеме автомобиля. Чтобы работать без адаптера, перетащите в окно папку или файлы. Снимки сделаны на тестовых данных.
 
@@ -289,7 +289,7 @@ ODIS не нужен — проверенный драйвер D-PDU `27.2` ле
 Если в `F15B` попал ненулевой отпечаток, ContiTool сам предупредит до отправки ключа и предложит одношаговое лечение прошивкой родного `CodeFlash` или `FRF`/`ODX` с нулевым отпечатком. Если шлюз в `FBL`, нажмите на стартовом экране **«Залить бэкап…»** — программа проверит `FAZIT` по UDS без `RAM-Loader` и сразу восстановит приложение.
 
 **Как сообщить об ошибке?**
-Нажмите **«Создать отчёт…»** (или «Справка → Сообщить о проблеме…») — ContiTool соберёт архив с логами (без дампов и с автоматической очисткой секретных ключей по умолчанию) и откроет новый [GitHub Issue](https://github.com/perkthefox/mqb_contitool/issues).
+Нажмите **«Создать отчёт…»** (или «Справка → Сообщить о проблеме…») — ContiTool покажет содержимое и соберёт архив с логами (по умолчанию без дампов, сырых трасс CAN и журналов D-PDU, ключи и личные данные замаскированы) и откроет новый [GitHub Issue](https://github.com/perkthefox/mqb_contitool/issues).
 
 ---
 
