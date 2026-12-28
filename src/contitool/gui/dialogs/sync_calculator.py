@@ -41,6 +41,7 @@ from contitool.core.fpke import (
     is_fpke_dflash,
     is_mqb_immo_bin,
     parse_mqb_immo_bin,
+    wfs5_sync_warnings,
 )
 from contitool.core.kombi import (
     analyze_kombi_dflash,
@@ -100,14 +101,8 @@ class ClusterSyncCalculatorDialog(Dialog):
     ) -> None:
         super().__init__(
             parent,
-            tr(
-                "Калькулятор WFS5 S0 / S1 и 32 Б Dealer Sync (AKL)",
-                "WFS5 S0 / S1 & 32-Byte Dealer Sync Calculator (AKL)",
-            ),
-            tr(
-                "Расчёт секретов иммобилайзера MQB по CS блоков (00..23) • импорт/экспорт иммо-даты VVDI / Autel (189 Б)",
-                "MQB immobilizer secret solver from module CS keys (00..23) • 189 B VVDI / Autel Immo Data import/export",
-            ),
+            tr("ui.sync_calculator.title"),
+            tr("ui.sync_calculator.subtitle"),
             width=820,
         )
         self.conn = conn
@@ -136,20 +131,17 @@ class ClusterSyncCalculatorDialog(Dialog):
 
         footer_btns: list[QPushButton] = []
         self.btn_save_sync = button(
-            tr("Сохранить Sync .txt...", "Save Sync .txt..."),
+            tr("ui.sync_calculator.save_sync_txt"),
             "GhostBtn",
             slot=self.save_sync_txt,
         )
         self.btn_export_mqb = button(
-            tr("Сохранить иммо-дату (VVDI / Autel)...", "Save Immo Data (VVDI / Autel)..."),
+            tr("ui.sync_calculator.save_immo_data"),
             "GhostBtn",
             slot=self.export_mqb_immo,
         )
         self.btn_export_mqb.setToolTip(
-            tr(
-                "Сохранить 189-байтный файл иммо-даты приборки (.bin) для VVDI2, Key Tool Plus, Autel",
-                "Save 189-byte cluster immobilizer data (.bin) for VVDI2, Key Tool Plus, Autel",
-            )
+            tr("ui.sync_calculator.save_immo_data_tip")
         )
         footer_btns.append(self.btn_save_sync)
         footer_btns.append(self.btn_export_mqb)
@@ -157,7 +149,7 @@ class ClusterSyncCalculatorDialog(Dialog):
         self.btn_apply_s01: QPushButton | None = None
         if self._on_apply_s0_s1 is not None:
             self.btn_apply_s01 = button(
-                tr("Подставить S0 / S1", "Apply S0 / S1"),
+                tr("ui.sync_calculator.apply"),
                 "PrimaryBtn",
                 slot=self.apply_and_close,
             )
@@ -198,13 +190,10 @@ class ClusterSyncCalculatorDialog(Dialog):
     def _build_cluster_section(self) -> None:
         sec = compact_section(Section())
         sec.set_text(
-            tr(
-                "1. Данные приборки (17 Dash / иммо-дата)",
-                "1. Cluster Data (17 Dash / Immo Data)",
-            ),
+            tr("ui.sync_calculator.section_cluster"),
         )
         self.btn_load_cluster = button(
-            tr("Загрузить дамп / иммо-дату...", "Load Dump / Immo Data..."),
+            tr("ui.sync_calculator.load_cluster"),
             "InlineBtn",
             slot=self.pick_cluster_file,
         )
@@ -229,14 +218,14 @@ class ClusterSyncCalculatorDialog(Dialog):
 
         self.cmb_mask = QComboBox()
         self.cmb_mask.addItem(
-            tr("Не проверять (авто по введённым CS)", "Unchecked (auto from entered CS)"),
+            tr("ui.sync_calculator.mask_unchecked"),
             None,
         )
         for m in _STANDARD_SYNC_MASKS:
             desc = fpke_describe_sync_modules_mask(m)
             self.cmb_mask.addItem(localized(desc["label_ru"], desc["label_en"]), m)
         c_mask, b_mask = field_box(
-            tr("Конфигурация модулей (0x41)", "Sync Modules Config (0x41)"),
+            tr("ui.sync_calculator.modules_config"),
             self.cmb_mask,
         )
         b_mask.setVisible(False)
@@ -284,25 +273,19 @@ class ClusterSyncCalculatorDialog(Dialog):
     def _build_partner_cs_section(self) -> None:
         sec = compact_section(Section())
         sec.set_text(
-            tr(
-                "2. Известные CS привязанных блоков (16 Б = 32 HEX)",
-                "2. Known Partner Module CS Values (16 B = 32 HEX)",
-            ),
+            tr("ui.sync_calculator.section_partners"),
         )
         self.btn_decode_s0_s1 = button(
-            tr("Из S0 / S1...", "From S0 / S1..."),
+            tr("ui.sync_calculator.from_s0_s1"),
             "InlineBtn",
             slot=self.prompt_decode_s0_s1,
         )
         self.btn_decode_s0_s1.setToolTip(
-            tr(
-                "Разложить известные S0 (16 Б) и S1 (16 Б) во все 16-байтные CS блоков (ECU, TCU, ELV, OCU, MSG_2)",
-                "Derive all 16-byte partner module CS keys (ECU, TCU, ELV, OCU, MSG_2) from known S0 (16 B) and S1 (16 B)",
-            )
+            tr("ui.sync_calculator.from_s0_s1_tip")
         )
         sec.head.addWidget(self.btn_decode_s0_s1, 0, Qt.AlignmentFlag.AlignVCenter)
         self.btn_decode_sync = button(
-            tr("Декодировать Sync (64 HEX)...", "Decode Sync (64 HEX)..."),
+            tr("ui.sync_calculator.decode_sync"),
             "InlineBtn",
             slot=self.prompt_decode_existing_sync,
         )
@@ -315,14 +298,14 @@ class ClusterSyncCalculatorDialog(Dialog):
         self.ed_ecu_cs.setFont(mono_font(11))
         self.ed_ecu_cs.setPlaceholderText("32 HEX (S0[0..15])")
         btn_cp_ecu = copy_button(slot=lambda: self._copy_text(self.ed_ecu_cs.text(), "ECU CS"))
-        c_ecu, b_ecu = field_box("ECU CS (01 Engine / MSG_1)", self.ed_ecu_cs, trailing=(btn_cp_ecu,))
+        c_ecu, b_ecu = field_box(tr("ui.sync_calculator.ecu_field"), self.ed_ecu_cs, trailing=(btn_cp_ecu,))
         bind_hex_validator(self.ed_ecu_cs, b_ecu, 16, allow_empty=True)
 
         self.ed_tcu_cs = QLineEdit()
         self.ed_tcu_cs.setFont(mono_font(11))
         self.ed_tcu_cs.setPlaceholderText("32 HEX (S1[0..6] || S0[7..15])")
         btn_cp_tcu = copy_button(slot=lambda: self._copy_text(self.ed_tcu_cs.text(), "TCU CS"))
-        c_tcu, b_tcu = field_box("TCU CS (02 Gearbox / GSG)", self.ed_tcu_cs, trailing=(btn_cp_tcu,))
+        c_tcu, b_tcu = field_box(tr("ui.sync_calculator.tcu_field"), self.ed_tcu_cs, trailing=(btn_cp_tcu,))
         bind_hex_validator(self.ed_tcu_cs, b_tcu, 16, allow_empty=True)
 
         row_et.addWidget(c_ecu, 1)
@@ -333,14 +316,14 @@ class ClusterSyncCalculatorDialog(Dialog):
         self.ed_elv_cs.setFont(mono_font(11))
         self.ed_elv_cs.setPlaceholderText("32 HEX (Slot A = S0[0..3] || S1[4..11] || S0[12..15])")
         btn_cp_elv = copy_button(slot=lambda: self._copy_text(self.ed_elv_cs.text(), "ELV CS"))
-        c_elv, b_elv = field_box("ELV CS (2B Steering Lock / J764)", self.ed_elv_cs, trailing=(btn_cp_elv,))
+        c_elv, b_elv = field_box(tr("ui.sync_calculator.elv_field"), self.ed_elv_cs, trailing=(btn_cp_elv,))
         bind_hex_validator(self.ed_elv_cs, b_elv, 16, allow_empty=True)
         sec.body.addWidget(c_elv)
 
         elv_btn_row = QHBoxLayout()
         elv_btn_row.setSpacing(8)
         self.btn_load_elv_dump = button(
-            tr("Из дампа 2B ELV...", "From 2B ELV Dump..."),
+            tr("ui.sync_calculator.from_elv_dump"),
             "InlineBtn",
             slot=self.pick_elv_dump_file,
         )
@@ -349,28 +332,25 @@ class ClusterSyncCalculatorDialog(Dialog):
         self.btn_from_open_elv: QPushButton | None = None
         if self._is_hex16(self._initial_elv_cs_hex):
             self.btn_from_open_elv = button(
-                tr("Взять из открытого 2B ELV", "Use Open 2B ELV Tab"),
+                tr("ui.sync_calculator.use_open_elv"),
                 "InlineBtn",
                 slot=lambda: self.ed_elv_cs.setText(self._initial_elv_cs_hex),
             )
             elv_btn_row.addWidget(self.btn_from_open_elv)
 
         self.btn_recover_elv_can = button(
-            tr("Подобрать ELV CS по CAN (22 02F9)", "Recover ELV CS via CAN (22 02F9)"),
+            tr("ui.sync_calculator.recover_elv_can"),
             "InlineBtn",
             slot=self.run_recover_elv_cs_can,
         )
         self.btn_recover_elv_can.setToolTip(
-            tr(
-                "Перебирает 256 математических кандидатов ELV CS (при известных ECU CS + TCU CS + CRC-32 Slot A) по одному read-only запросу UDS 22 02F9 без чтения DFlash защёлки.",
-                "Pinpoints the exact 1-of-256 ELV CS candidate (when ECU CS + TCU CS + CRC-32 Slot A are known) via a single read-only UDS 22 02F9 query without reading ELV DataFlash.",
-            )
+            tr("ui.sync_calculator.recover_elv_can_tip")
         )
         elv_btn_row.addWidget(self.btn_recover_elv_can)
         elv_btn_row.addStretch(1)
 
         self.chk_extra_partners = WrapCheckBox(
-            tr("Доп. блоки (OCU / MSG_2)", "Extra modules (OCU / MSG_2)")
+            tr("ui.sync_calculator.extra_modules")
         )
         self.chk_extra_partners.setChecked(False)
         elv_btn_row.addWidget(self.chk_extra_partners)
@@ -384,7 +364,7 @@ class ClusterSyncCalculatorDialog(Dialog):
         self.ed_ocu_cs = QLineEdit()
         self.ed_ocu_cs.setFont(mono_font(11))
         self.ed_ocu_cs.setPlaceholderText("32 HEX (S0[0..8] || S1[9..15])")
-        c_ocu, b_ocu = field_box("OCU CS (75 Telematics)", self.ed_ocu_cs)
+        c_ocu, b_ocu = field_box(tr("ui.sync_calculator.ocu_field"), self.ed_ocu_cs)
         bind_hex_validator(self.ed_ocu_cs, b_ocu, 16, allow_empty=True)
 
         self.ed_msg2_cs = QLineEdit()
@@ -407,13 +387,10 @@ class ClusterSyncCalculatorDialog(Dialog):
     def _build_result_section(self) -> None:
         sec = compact_section(Section())
         sec.set_text(
-            tr(
-                "3. Результат: 32 Б Dealer Sync и S0 / S1",
-                "3. Calculated Result: 32-Byte Dealer Sync & S0 / S1",
-            ),
+            tr("ui.sync_calculator.section_result"),
         )
         self.lbl_calc_status = status_readout(
-            tr("Введите CRC-32 A/B", "Enter CRC-32 A/B"),
+            tr("ui.sync_calculator.enter_crc"),
             "warn",
         )
         sec.head.addWidget(self.lbl_calc_status, 0, Qt.AlignmentFlag.AlignVCenter)
@@ -426,19 +403,13 @@ class ClusterSyncCalculatorDialog(Dialog):
         self.ed_dealer_sync.setReadOnly(True)
         self.ed_dealer_sync.setFont(mono_font(11, bold=True))
         self.ed_dealer_sync.setPlaceholderText(
-            tr(
-                "64 HEX (32 Б Megamos AES Page 7..8 — укажите Dash CS + CRC-32 A/B)",
-                "64 HEX (32 B Megamos AES Page 7..8 — provide Dash CS + CRC-32 A/B)",
-            )
+            tr("ui.sync_calculator.sync_placeholder")
         )
         self.btn_cp_sync = copy_button(
             slot=lambda: self._copy_text(self.ed_dealer_sync.text(), "Dealer Sync (32 B)")
         )
         c_sync, self.b_sync = field_box(
-            tr(
-                "Dealer Key Sync Data (32 Б = 64 HEX для VVDI2 / Key Tool / Autel)",
-                "Dealer Key Sync Data (32 B = 64 HEX for VVDI2 / Key Tool / Autel)",
-            ),
+            tr("ui.sync_calculator.sync_field"),
             self.ed_dealer_sync,
             trailing=(self.btn_cp_sync,),
         )
@@ -653,10 +624,7 @@ class ClusterSyncCalculatorDialog(Dialog):
             info = analyze_fpke_dflash(raw, cflash_bytes)
         else:
             raise ValueError(
-                tr(
-                    f"Файл ({len(raw)} Б) не распознан как DataFlash приборки (64/32 КБ, EelLogical) или MQB-IMMO.bin (189 Б).",
-                    f"File ({len(raw)} B) is not recognized as a cluster DataFlash (64/32 KB, EelLogical) or MQB-IMMO.bin (189 B).",
-                )
+                tr("ui.sync_calculator.not_cluster_dump", size=len(raw))
             )
         self._raw_cluster_bytes = raw
         self._raw_cflash_bytes = cflash_bytes
@@ -668,12 +636,9 @@ class ClusterSyncCalculatorDialog(Dialog):
         start_dir = str(self._source_path.parent if self._source_path is not None else Path.home())
         picked, _ = QFileDialog.getOpenFileName(
             self,
-            tr(
-                "Выберите дамп приборки (Dflash / EelLogical), MQB-IMMO.bin или Immo JSON",
-                "Select cluster dump (Dflash / EelLogical), MQB-IMMO.bin, or Immo JSON",
-            ),
+            tr("ui.sync_calculator.pick_cluster_title"),
             start_dir,
-            f"Cluster Dump / MQB-IMMO / JSON (*.bin *.raw *.json);;{tr("common.all_files")} (*)",
+            f"{tr("ui.sync_calculator.cluster_filter")} (*.bin *.raw *.json);;{tr("common.all_files")} (*)",
         )
         if not picked:
             return
@@ -699,15 +664,12 @@ class ClusterSyncCalculatorDialog(Dialog):
                         cf_bytes = sib_cf.read_bytes()
                 self._load_cluster_bytes(raw, cflash_bytes=cf_bytes, source_path=p)
             self.note.emit(
-                tr(
-                    f"Загружены иммо-данные приборки из {p.name}.",
-                    f"Loaded cluster immobilizer data from {p.name}.",
-                )
+                tr("ui.sync_calculator.cluster_loaded", name=p.name)
             )
         except Exception as exc:
             QMessageBox.warning(
                 self,
-                tr("Ошибка чтения файла", "File Read Error"),
+                tr("ui.sync_calculator.file_read_error"),
                 str(exc),
             )
 
@@ -715,10 +677,7 @@ class ClusterSyncCalculatorDialog(Dialog):
         start_dir = str(self._source_path.parent if self._source_path is not None else Path.home())
         picked, _ = QFileDialog.getOpenFileName(
             self,
-            tr(
-                "Выберите дамп DataFlash 2B ELV (32 КБ / 64 КБ)",
-                "Select 2B ELV DataFlash dump (32 KB / 64 KB)",
-            ),
+            tr("ui.sync_calculator.pick_elv_title"),
             start_dir,
             f"ELV DataFlash (*.bin *.raw);;{tr("common.all_files")} (*)",
         )
@@ -731,32 +690,23 @@ class ClusterSyncCalculatorDialog(Dialog):
             raw = p.read_bytes()
             if not (elv_is_dflash_bytes(raw) or elv_is_spc_dflash_bytes(raw, filename=p.name)):
                 raise ValueError(
-                    tr(
-                        f"{p.name} ({len(raw)} Б) не распознан как DataFlash защёлки Marquardt 2B ELV (32/64 КБ).",
-                        f"{p.name} ({len(raw)} B) is not recognized as a Marquardt 2B ELV DataFlash (32/64 KB).",
-                    )
+                    tr("ui.sync_calculator.not_elv_dflash", name=p.name, size=len(raw))
                 )
             parsed = elv_parse_dflash(raw)
             b34 = parsed.get("block34") or {}
             k5 = _clean_hex(str(b34.get("slot_a_hex") or ""))
             if not self._is_hex16(k5):
                 raise ValueError(
-                    tr(
-                        f"Не удалось расшифровать Block 34 (ELV CS) из {p.name} (возможно защёлка обнулена или требуется seed10 PFlash).",
-                        f"Could not decrypt Block 34 (ELV CS) from {p.name} (unit may be virgin or requires PFlash seed10).",
-                    )
+                    tr("ui.sync_calculator.block34_failed", name=p.name)
                 )
             self.ed_elv_cs.setText(k5)
             self.note.emit(
-                tr(
-                    f"ELV CS загружен из {p.name}: {k5}",
-                    f"ELV CS loaded from {p.name}: {k5}",
-                )
+                tr("ui.sync_calculator.elv_loaded", name=p.name, elv_cs=k5)
             )
         except Exception as exc:
             QMessageBox.warning(
                 self,
-                tr("Ошибка чтения дампа 2B ELV", "2B ELV Dump Error"),
+                tr("ui.sync_calculator.elv_dump_error"),
                 str(exc),
             )
 
@@ -776,11 +726,8 @@ class ClusterSyncCalculatorDialog(Dialog):
 
         dlg = Dialog(
             self,
-            tr("Получить CS блоков из S0 / S1", "Derive Module CS from S0 / S1"),
-            tr(
-                "Введите 16-байтные секреты S0 и S1 (например, вычитанные из ОЗУ приборки с рабочим ключом в катушке)",
-                "Enter 16-byte S0 and S1 secrets (e.g. extracted from cluster RAM with a working key in the LF coil)",
-            ),
+            tr("ui.sync_calculator.derive_title"),
+            tr("ui.sync_calculator.derive_subtitle"),
             width=580,
         )
         dlg.body.setSpacing(10)
@@ -805,18 +752,15 @@ class ClusterSyncCalculatorDialog(Dialog):
             if not (_is_valid_hex(s0_v, 16) and _is_valid_hex(s1_v, 16)):
                 QMessageBox.warning(
                     dlg,
-                    tr("Проверьте S0 / S1", "Check S0 / S1"),
-                    tr(
-                        "S0 и S1 должны содержать ровно по 32 HEX-символа (16 байт).",
-                        "S0 and S1 must each be exactly 32 HEX characters (16 bytes).",
-                    ),
+                    tr("ui.sync_calculator.check_s0_s1"),
+                    tr("ui.sync_calculator.check_s0_s1_text"),
                 )
                 return
             self.apply_s0_s1(s0_v, s1_v)
             dlg.accept()
 
         btn_ok = button(
-            tr("Разложить в CS блоков", "Derive Module CS"),
+            tr("ui.sync_calculator.derive_button"),
             "PrimaryBtn",
             slot=_accept_s01,
         )
@@ -827,11 +771,8 @@ class ClusterSyncCalculatorDialog(Dialog):
         if not _is_valid_hex(self.ed_dash_cs.text(), 16):
             QMessageBox.information(
                 self,
-                tr("Требуется Dash CS", "Dash CS Required"),
-                tr(
-                    "Сначала введите или загрузите 16-байтный MQB CS (Dash / K_c) приборки, чтобы расшифровать 32-байтную строку Sync.",
-                    "Enter or load the 16-byte cluster MQB CS (Dash / K_c) first to decrypt a 32-byte Sync string.",
-                ),
+                tr("ui.sync_calculator.dash_cs_required"),
+                tr("ui.sync_calculator.dash_cs_required_text"),
             )
             return
         cb = QGuiApplication.clipboard()
@@ -839,11 +780,8 @@ class ClusterSyncCalculatorDialog(Dialog):
         default_txt = clip_hex if (_is_valid_hex(clip_hex, 32)) else ""
         txt, ok = QInputDialog.getText(
             self,
-            tr("Декодировать 32-байтную Dealer Sync", "Decode 32-Byte Dealer Sync"),
-            tr(
-                "Вставьте 64 HEX (32 Б) строки синхронизации дилерского ключа:",
-                "Paste 64 HEX (32 B) dealer key synchronization string:",
-            ),
+            tr("ui.sync_calculator.decode_title"),
+            tr("ui.sync_calculator.decode_prompt"),
             text=default_txt,
         )
         if not ok or not txt.strip():
@@ -854,7 +792,7 @@ class ClusterSyncCalculatorDialog(Dialog):
         except Exception as exc:
             QMessageBox.warning(
                 self,
-                tr("Ошибка декодирования Sync", "Sync Decode Error"),
+                tr("ui.sync_calculator.decode_error"),
                 str(exc),
             )
 
@@ -880,11 +818,8 @@ class ClusterSyncCalculatorDialog(Dialog):
         if not self._can_recover_elv_ready():
             QMessageBox.information(
                 self,
-                tr("Требуются ECU CS + TCU CS + CRC-32(A)", "ECU CS + TCU CS + CRC-32(A) Required"),
-                tr(
-                    "Для мгновенного подбора ELV CS по UDS 22 02F9 заполните ECU CS (32 HEX), TCU CS (32 HEX) и CRC-32 Slot A (8 HEX).",
-                    "Fill in ECU CS (32 HEX), TCU CS (32 HEX), and CRC-32 Slot A (8 HEX) to recover ELV CS via UDS 22 02F9.",
-                ),
+                tr("ui.sync_calculator.recover_requires"),
+                tr("ui.sync_calculator.recover_requires_text"),
             )
             return
         if not ensure_ready(self.conn, self):
@@ -932,17 +867,11 @@ class ClusterSyncCalculatorDialog(Dialog):
                             )
                             break
                 self.note.emit(
-                    tr(
-                        f"2B ELV CS подобран по CAN (22 02F9): {elv_hex}",
-                        f"2B ELV CS recovered over CAN (22 02F9): {elv_hex}",
-                    )
+                    tr("ui.sync_calculator.elv_recovered", elv_cs=elv_hex)
                 )
 
         self.runner.run_task(
-            tr(
-                "Подбор 2B ELV CS по CAN (UDS 22 02F9)",
-                "Recovering 2B ELV CS via CAN (UDS 22 02F9)",
-            ),
+            tr("ui.sync_calculator.recovering_elv"),
             _task,
             on_success=lambda res: QTimer.singleShot(0, lambda r=res: _on_done(r)),
         )
@@ -1020,7 +949,7 @@ class ClusterSyncCalculatorDialog(Dialog):
         ):
             if val and not _is_valid_hex(val, exp_b):
                 self._clear_outputs(
-                    tr(f"Неверный формат {label}", f"Invalid {label} format"),
+                    tr("ui.sync_calculator.invalid_format", label=label),
                     "warn",
                     preserve_s0_s1=preserve_s0_s1,
                 )
@@ -1028,12 +957,9 @@ class ClusterSyncCalculatorDialog(Dialog):
 
         if not crc_a_raw and not crc_b_raw and not has_manual_s01 and not (ecu_raw and tcu_raw and elv_raw):
             self._clear_outputs(
-                tr("Ожидание данных приборки", "Awaiting cluster data"),
+                tr("ui.sync_calculator.awaiting_cluster"),
                 "warn",
-                tr(
-                    "Загрузите дамп приборки / MQB-IMMO.bin (или введите Dash CS и CRC-32 Slot A/B), либо введите известные S0 / S1 для расчёта CS блоков.",
-                    "Load a cluster dump / MQB-IMMO.bin (or enter Dash CS and CRC-32 Slot A/B), or enter known S0 / S1 to derive partner module CS keys.",
-                ),
+                tr("ui.sync_calculator.awaiting_cluster_text"),
                 "info",
                 preserve_s0_s1=preserve_s0_s1,
             )
@@ -1058,7 +984,7 @@ class ClusterSyncCalculatorDialog(Dialog):
             )
         except ValueError as exc:
             self._clear_outputs(
-                tr("Ошибка / конфликт данных", "Error / Data Conflict"),
+                tr("ui.sync_calculator.data_conflict"),
                 "err",
                 str(exc),
                 "err",
@@ -1084,38 +1010,35 @@ class ClusterSyncCalculatorDialog(Dialog):
         preview_lines = [
             f"Slot A (ELV) : {calc['slot_a_hex']}  [CRC-32={calc['crc_a_le_hex']}, {calc['slot_a_mode']}]",
             f"Slot B       : {calc['slot_b_hex']}  [CRC-32={calc['crc_b_le_hex']}, {calc['slot_b_mode']}]",
-            f"Derived TCU  : {drv['tcu']}" + (f"  •  K_ffb (09 BCM): {calc['k_ffb_hex']}" if calc["k_ffb_hex"] else ""),
+            f"{tr("ui.sync_calculator.derived_tcu"):<12} : {drv['tcu']}" + (f"  •  K_ffb (09 BCM): {calc['k_ffb_hex']}" if calc["k_ffb_hex"] else ""),
             f"OCU / MSG_2  : {drv['ocu']}  •  {drv['msg2']}",
         ]
         self.lbl_derived_preview.setText("\n".join(preview_lines))
 
-        warnings_list = calc["warnings_ru"] if localized("ru", "en") == "ru" else calc["warnings_en"]
+        warnings_list = wfs5_sync_warnings(calc)
         extra_notes: list[str] = list(warnings_list)
         if calc["elv_256_recoverable"] and self.conn is not None:
             extra_notes.append(
-                tr(
-                    "Подсказка: введены ECU CS + TCU CS (осталось всего 256 кандидатов ELV CS). Если защёлка руля на связи по CAN/OBD, нажмите «Подобрать ELV CS по CAN (22 02F9)», чтобы получить 100% заводской оригинал!",
-                    "Tip: ECU CS + TCU CS are filled (only 256 ELV CS candidates remain). If 2B ELV is reachable over CAN/OBD, click 'Recover ELV CS via CAN (22 02F9)' to recover the 100% factory original!",
-                )
+                tr("ui.sync_calculator.recover_tip")
             )
 
         if not calc["all_adapted_partners_covered"]:
             self.lbl_calc_status.setText(
-                tr("Не хватает CS привязанных блоков", "Missing CS of adapted ECUs")
+                tr("ui.sync_calculator.missing_partner_cs")
             )
             set_tone(self.lbl_calc_status, "warn")
             self._show_callout("\n".join(extra_notes), "warn")
         elif calc["exact_factory_s0_s1"]:
             self.lbl_calc_status.setText(
-                tr("100% заводской оригинал S0 / S1", "100% Factory Original S0 / S1")
+                tr("ui.sync_calculator.factory_original")
             )
             set_tone(self.lbl_calc_status, "ok")
             self._show_callout("", "ok")
         else:
             self.lbl_calc_status.setText(
                 tr(
-                    f"Подобрано под CRC-32 ({localized(calc['input_mode_label_ru'], calc['input_mode_label_en'])})",
-                    f"CRC-32 Matched ({localized(calc['input_mode_label_ru'], calc['input_mode_label_en'])})",
+                    "ui.sync_calculator.crc_matched",
+                    mode=localized(calc['input_mode_label_ru'], calc['input_mode_label_en']),
                 )
             )
             set_tone(self.lbl_calc_status, "ok")
@@ -1123,10 +1046,7 @@ class ClusterSyncCalculatorDialog(Dialog):
                 self._show_callout("\n".join(extra_notes), "info")
             else:
                 self._show_callout(
-                    tr(
-                        "Неиспользуемые байты партнёров синтезированы под CRC-32(A/B) приборки (100% совместимо с генераторами синхры MQB для обучения дилерского ключа).",
-                        "Unused partner bytes were synthesized to match cluster CRC-32(A/B) (100% compatible with MQB sync generators for dealer key learning).",
-                    ),
+                    tr("ui.sync_calculator.synthesized_note"),
                     "info",
                 )
 
@@ -1141,7 +1061,7 @@ class ClusterSyncCalculatorDialog(Dialog):
         default_name = f"[Sync]_{vin}.txt" if vin else "MQB_Dealer_Sync.txt"
         dest, _ = QFileDialog.getSaveFileName(
             self,
-            tr("Сохранить отчёт Dealer Sync (.txt)", "Save Dealer Sync Report (.txt)"),
+            tr("ui.sync_calculator.save_report_title"),
             str(base_dir / default_name),
             f"{tr("common.text_files")} (*.txt);;{tr("common.all_files")} (*)",
         )
@@ -1156,10 +1076,7 @@ class ClusterSyncCalculatorDialog(Dialog):
             QMessageBox.warning(self, tr("common.save_error"), str(exc))
             return
         self.note.emit(
-            tr(
-                f"Файл синхронизации сохранён: {out_path}",
-                f"Sync report saved: {out_path}",
-            )
+            tr("ui.sync_calculator.report_saved", path=out_path)
         )
 
     def export_mqb_immo(self) -> None:
@@ -1175,15 +1092,9 @@ class ClusterSyncCalculatorDialog(Dialog):
         default_name = f"MQB-IMMO-{vin}.bin" if vin else "MQB-IMMO.bin"
         dest, _ = QFileDialog.getSaveFileName(
             self,
-            tr(
-                "Сохранить иммо-дату приборки (189 Б для VVDI2 / Key Tool / Autel)",
-                "Save Cluster Immo Data (189 B for VVDI2 / Key Tool / Autel)",
-            ),
+            tr("ui.cluster.files.save_immo_data_title"),
             str(base_dir / default_name),
-            tr(
-                "Иммо-дата MQB 189 Б — VVDI / Autel (*.bin);;Все файлы (*)",
-                "MQB Immo Data 189 B — VVDI / Autel (*.bin);;All files (*)",
-            ),
+            tr("ui.cluster.files.immo_data_filter"),
         )
         if not dest:
             return
@@ -1195,10 +1106,7 @@ class ClusterSyncCalculatorDialog(Dialog):
             QMessageBox.warning(self, tr("common.save_error"), str(exc))
             return
         self.note.emit(
-            tr(
-                f"Сохранена иммо-дата приборки (189 Б, VVDI / Autel): {out_path}",
-                f"Saved cluster immo data (189 B, VVDI / Autel): {out_path}",
-            )
+            tr("ui.cluster.files.immo_data_saved", path=out_path)
         )
 
     def apply_and_close(self) -> None:

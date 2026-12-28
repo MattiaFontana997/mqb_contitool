@@ -68,15 +68,12 @@ def build_identity_page(screen: FpkeScreen, lay: QVBoxLayout) -> None:
         st_lbl = status_readout(tr("ui.cluster.identity.virgin_blank"), "warn")
     if hasattr(screen, "export_mqb_immo_file"):
         btn_mqb_bin = button(
-            tr("Сохранить иммо-дату", "Save Immo Data"),
+            tr("ui.cluster.identity.save_immo_data"),
             "InlineBtn",
             slot=screen.export_mqb_immo_file,
         )
         btn_mqb_bin.setToolTip(
-            tr(
-                "Сохранить 189-байтный файл иммо-даты приборки (.bin) для VVDI2, Key Tool Plus, Autel и калькуляторов синхры",
-                "Save 189-byte cluster immobilizer data (.bin) for VVDI2, Key Tool Plus, Autel, and sync calculators",
-            )
+            tr("ui.cluster.identity.save_immo_data_tip")
         )
         sec_immo.head.addWidget(btn_mqb_bin, 0, Qt.AlignmentFlag.AlignVCenter)
     sec_immo.head.addWidget(st_lbl, 0, Qt.AlignmentFlag.AlignVCenter)
@@ -194,7 +191,7 @@ def _vehicle_fields(
     c_vin, b_vin = field_box(
         tr("common.vehicle_vin"),
         ed_vin,
-        tip="EEL 0x68 + 0x17 (DID F190, 17 ASCII bytes)",
+        tip=tr("ui.cluster.identity.vin_tip"),
     )
 
     def _upd_vin(txt: str) -> None:
@@ -260,7 +257,7 @@ def _vehicle_fields(
     c_kpath, _ = field_box(
         tr("ui.cluster.identity.key_reader"),
         cmb_kpath,
-        tip="EEL 0x68 + 0x4D bit 7 (0x80)",
+        tip=tr("ui.cluster.identity.bit_tip"),
     )
 
     row1.addWidget(c_vin, 4)
@@ -286,7 +283,7 @@ def _key_fields(screen: FpkeScreen, sec_immo: Section, by_id: dict[str, Any]) ->
         tr("ui.cluster.identity.immo_secret_cs_kc_16_b"),
         ed_kc,
         trailing=(btn_copy_kc,),
-        tip="EEL 0x68 + 0x28..0x37 (16 bytes)",
+        tip=tr("ui.cluster.controls.cs_tip"),
     )
     bind_hex_validator(ed_kc, b_kc, 16)
 
@@ -375,7 +372,7 @@ def _slot_fields(
     ed_status.setFont(mono_font(12))
     ed_status.setMinimumWidth(0)
     ed_status.setPlaceholderText("10 HEX")
-    btn_copy_status = copy_button(slot=lambda: copy_hex(screen, ed_status.text(), "Status"))
+    btn_copy_status = copy_button(slot=lambda: copy_hex(screen, ed_status.text(), tr("common.report_status")))
     c_status, b_status = field_box(
         tr("ui.cluster.identity.immo_status_5_b"),
         ed_status,
@@ -394,12 +391,12 @@ def _slot_fields(
     ed_config.setFont(mono_font(12))
     ed_config.setMinimumWidth(0)
     ed_config.setPlaceholderText("12 HEX")
-    btn_copy_config = copy_button(slot=lambda: copy_hex(screen, ed_config.text(), "Config"))
+    btn_copy_config = copy_button(slot=lambda: copy_hex(screen, ed_config.text(), tr("common.report_config")))
     c_config, b_config = field_box(
         tr("ui.cluster.identity.immo_config_6_b"),
         ed_config,
         trailing=(btn_copy_config,),
-        tip="EEL 0x68/0x67: [partners, lf_cfg, key_path, keys(learned|allowed), brand, flags] (6 B)",
+        tip=tr("ui.cluster.identity.config_tip"),
     )
     bind_hex_validator(ed_config, b_config, 6)
 

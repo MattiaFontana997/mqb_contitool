@@ -46,6 +46,7 @@ from contitool.core.fpke import (
     WFS5_PARTNER_CS_SLICES,
     WFS5_PARTNER_MASK_BITS,
     _clean_ascii,
+    cluster_item_label,
     _crc32_le_ok,
     _eel_record_bytes,
     _inspect_eel_0x60_odometer,
@@ -2405,13 +2406,13 @@ def summarize_kombi_dflash_changes(before_dflash: bytes, after_dflash: bytes) ->
         short_tags.append(f"PC → {im2.get('power_class_hex') or '—'}")
 
     if im1.get("status") != im2.get("status"):
-        lines.append(f"Status: {im1.get('status') or '—'} → {im2.get('status') or '—'}")
+        lines.append(f"{tr("common.report_status")}: {im1.get('status') or '—'} → {im2.get('status') or '—'}")
         if im1.get("power_class_hex") == im2.get("power_class_hex"):
-            short_tags.append("Status")
+            short_tags.append(tr("common.report_status"))
 
     if im1.get("config") != im2.get("config"):
-        lines.append(f"Config: {im1.get('config') or '—'} → {im2.get('config') or '—'}")
-        short_tags.append("Config")
+        lines.append(f"{tr("common.report_config")}: {im1.get('config') or '—'} → {im2.get('config') or '—'}")
+        short_tags.append(tr("common.report_config"))
 
     mf1, mf2 = im1.get("mode_and_flags") or {}, im2.get("mode_and_flags") or {}
     if (
@@ -2637,21 +2638,21 @@ def format_kombi_transfer_plan(plan: dict[str, Any]) -> str:
         f"  VDO CS+ (A / B)           : {tx.get('crc32_a_le') or '—'} / {tx.get('crc32_b_le') or '—'}",
         f"  PowerClass                : {tx.get('power_class_hex') or '—'}",
         f"  MAC4 (DASH + ECU)         : {tx.get('mac4') or '—'}",
-        f"  {tr("core.kombi.wfs5_partners"):<26}: {tx.get('partners_mask_hex') or '—'} ({', '.join(tx.get('adapted_partner_codes') or []) or 'none'})",
+        f"  {tr("core.kombi.wfs5_partners"):<26}: {tx.get('partners_mask_hex') or '—'} ({', '.join(tx.get('adapted_partner_codes') or []) or tr("common.none")})",
         f"  {tr("core.kombi.keys_eel_0x67"):<26}: {', '.join(str(k) for k in (tx.get('keys') or []) if k) or '—'}",
         "",
         tr("core.kombi.2_preserved_recipient_b"),
-        f"  Part Number / SW (0x45)   : {pr.get('part_number') or '—'} / {pr.get('sw_version_eel') or '—'}",
-        f"  Dataset (0x46)            : {pr.get('dataset_pn') or '—'}",
-        f"  Coding (0x30)             : {pr.get('coding_hex') or '—'}",
+        f"  {tr("common.report_part_number") + " / SW (0x45)":<26}: {pr.get('part_number') or '—'} / {pr.get('sw_version_eel') or '—'}",
+        f"  {tr("common.report_dataset") + " (0x46)":<26}: {pr.get('dataset_pn') or '—'}",
+        f"  {tr("common.report_coding") + " (0x30)":<26}: {pr.get('coding_hex') or '—'}",
         "",
         tr("common.3_odometer_component_protection_separate_areas"),
         (
             f"  {tr("common.odometer_b_eel_0x60"):<26}: "
             f"{od.get('donor_a_km')} km  →  {tr("common.current_b")}: {od.get('recipient_b_km')} km"
         ),
-        f"  Donor A IKA /3            : {(cp.get('donor_a') or {}).get('ika_cp3') or '—'}",
-        f"  Recipient B IKA /3 (0x6B) : {(cp.get('recipient_b') or {}).get('ika_cp3') or '—'}",
+        f"  {tr("core.kombi.donor") + " IKA /3":<26}: {(cp.get('donor_a') or {}).get('ika_cp3') or '—'}",
+        f"  {tr("core.kombi.report_recipient_b") + " IKA /3 (0x6B)":<26}: {(cp.get('recipient_b') or {}).get('ika_cp3') or '—'}",
         f"  S0/S1 (0x69)              : {pol.get('donor_s0_s1_state')}",
     ]
     if plan.get("warnings"):
@@ -2813,11 +2814,11 @@ def format_kombi_report(
             lines.append(f"  VIN (EEL 0x68 / F190)    : {meta['vin']}")
         if meta.get("part_number"):
             sw_s = f" (SW {meta['sw_version_eel']})" if meta.get("sw_version_eel") else ""
-            lines.append(f"  Part Number (EEL 0x45)   : {meta['part_number']}{sw_s}")
+            lines.append(f"  {tr("common.report_part_number") + " (EEL 0x45)":<24} : {meta['part_number']}{sw_s}")
         if meta.get("asam_odx"):
             lines.append(f"  ASAM / ODX (EEL 0x45)    : {meta['asam_odx']}")
         if meta.get("dataset_pn"):
-            lines.append(f"  Dataset (EEL 0x46)       : {meta['dataset_pn']}")
+            lines.append(f"  {tr("common.report_dataset") + " (EEL 0x46)":<24} : {meta['dataset_pn']}")
         if meta.get("coding_hex"):
             crc_ok = meta.get("coding_crc16_valid")
             crc_tag = (
@@ -2825,13 +2826,13 @@ def format_kombi_report(
                 if crc_ok is not None
                 else ""
             )
-            lines.append(f"  Coding (EEL 0x30)        : {meta['coding_hex']}{crc_tag}")
+            lines.append(f"  {tr("common.report_coding") + " (EEL 0x30)":<24} : {meta['coding_hex']}{crc_tag}")
         if meta.get("power_class"):
             lines.append(f"  PowerClass (EEL 0x68+40) : {meta['power_class']}")
         if "odometer_km" in meta:
             lines.append(
-                f"  Odometer (EEL 0x60)      : {meta['odometer_km']} km "
-                f"(unanimous={meta.get('odometer_unanimous')}, repair_cnt={meta.get('odometer_repair_count', 0)})"
+                f"  {tr("common.report_odometer") + " (EEL 0x60)":<24} : {meta['odometer_km']} km "
+                f"({tr("core.kombi.report_odometer_state", unanimous=meta.get('odometer_unanimous'), count=meta.get('odometer_repair_count', 0))})"
             )
 
         by_id = {it["key_id"]: it for it in dflash_info.get("items", [])}
@@ -2854,21 +2855,21 @@ def format_kombi_report(
         if immo_cfg.get("power_class_hex"):
             lines.append(f"  {'PowerClass (P_class)':<28} : {immo_cfg['power_class_hex']}")
         if immo_cfg.get("immo_mode") is not None:
-            lines.append(f"  {'Immo Mode (0x68+0x4B)':<28} : {immo_cfg['immo_mode']}")
+            lines.append(f"  {tr("core.kombi.report_immo_mode") + " (0x68+0x4B)":<28} : {immo_cfg['immo_mode']}")
         if immo_cfg.get("mac4"):
             lines.append(f"  {'MAC4 (DASH + ECU)':<28} : {immo_cfg['mac4']}")
         if immo_cfg.get("EEL_0x68_present") or immo_cfg.get("EEL_0x66_present"):
             if immo_cfg.get("cluster_mac_id"):
-                lines.append(f"  {'Cluster MAC ID (DASH)':<28} : {immo_cfg['cluster_mac_id']}")
+                lines.append(f"  {tr("common.report_cluster_mac"):<28} : {immo_cfg['cluster_mac_id']}")
             lines.append(
-                f"  {'Adapted Partners Mask':<28} : {immo_cfg.get('partners_mask_hex', '0x00')} "
-                f"({', '.join(immo_cfg.get('adapted_partner_codes') or []) or 'none'})"
+                f"  {tr("common.report_partners_mask"):<28} : {immo_cfg.get('partners_mask_hex', '0x00')} "
+                f"({', '.join(immo_cfg.get('adapted_partner_codes') or []) or tr("common.none")})"
             )
             for p in immo_cfg.get("partners", []):
                 if p.get("adapted") or p.get("mac_id_hex"):
                     st_lbl = tr("common.adapted") if p.get("adapted") else tr("common.inactive")
                     lines.append(
-                        f"    Partner {p['index']} ({p['code']:<5})          : ID={p['mac_id_hex'] or '----'} ({st_lbl}, {localized(p['label_ru'], p['label_en'])})"
+                        f"    {tr("common.report_partner_no", number=p['index'], code=p['code']):<26} : ID={p['mac_id_hex'] or '----'} ({st_lbl}, {localized(p['label_ru'], p['label_en'])})"
                     )
         if tp.get("EEL_0x67_present"):
             from contitool.coil_state import key_slot_states
@@ -2877,7 +2878,7 @@ def format_kombi_report(
             states = key_slot_states(ids, tp["learned_keys"], tp["allowed_keys"])
             keys_list = [key for key, state in zip(ids, states) if state == "active"]
             lines.append(
-                f"  {'Keys (EEL 0x67)':<28} : {tp['learned_keys']}/{tp['allowed_keys']}"
+                f"  {tr("core.kombi.keys_eel_0x67"):<28} : {tp['learned_keys']}/{tp['allowed_keys']}"
                 + (f" ({', '.join(keys_list)})" if keys_list else "")
             )
             if len(keys_list) != tp["learned_keys"] or "invalid" in states:
@@ -2885,7 +2886,7 @@ def format_kombi_report(
             for index, state in enumerate(states):
                 if state in ("invalid", "outside_learned_count"):
                     tag = tr("common.invalid_key_id") if state == "invalid" else tr("core.fpke.outside_learned_count")
-                    lines.append(f"    Key {index + 1}: {ids[index] or '—'} ({tag})")
+                    lines.append(f"    {tr("common.report_key_no", number=index + 1)}: {ids[index] or '—'} ({tag})")
         elif tp:
             lines.append(tr("common.not_read_yet"))
         if slots.get("S0") or slots.get("S1"):
@@ -2899,10 +2900,10 @@ def format_kombi_report(
         )
         for item in dflash_info.get("items", []):
             if item["key_id"].startswith(("ika_", "cp1_", "cp4_")):
-                lines.append(f"  {item['name']:<28} : {item['hex'].upper()}")
+                lines.append(f"  {cluster_item_label(item['name']):<28} : {item['hex'].upper()}")
         cp_st = dflash_info.get("component_protection_state") or {}
         if cp_st.get("error_counter") is not None:
-            lines.append(f"  {'CP Error Counter (0x6D)':<28} : {cp_st['error_counter']} (adapted={cp_st.get('adapted')})")
+            lines.append(f"  {tr("common.report_cp_error_counter"):<28} : {cp_st['error_counter']} ({tr("common.adapted")}={cp_st.get('adapted')})")
         if cp_st.get("prng_0"):
             lines.append(f"  {'CP PRNG /0 (EEL 0x6C)':<28} : {cp_st['prng_0'].upper()}")
         if cp_st.get("record_2_first_10"):
@@ -2913,11 +2914,11 @@ def format_kombi_report(
             tr("core.kombi.continental_vendor_access_fd11_eel_0x63_0x64")
         )
         if dflash_info.get("fd11_identifier"):
-            lines.append(f"  {'FD11 Identifier':<28} : {dflash_info['fd11_identifier'].upper()}")
+            lines.append(f"  {tr("common.report_fd11_identifier"):<28} : {dflash_info['fd11_identifier'].upper()}")
         for item in dflash_info.get("items", []):
             if item["key_id"].startswith(("fd11_", "aux_")):
                 crc_tag = f"  [CRC-32: {'OK' if item['crc_valid'] else 'FAIL'}]" if item["crc_valid"] is not None else ""
-                lines.append(f"  {item['name']:<28} : {item['hex'].upper()}{crc_tag}")
+                lines.append(f"  {cluster_item_label(item['name']):<28} : {item['hex'].upper()}{crc_tag}")
 
     return "\n".join(lines)
 

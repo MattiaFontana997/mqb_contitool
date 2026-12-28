@@ -573,8 +573,8 @@ def test_issue_276_immo_status_config_ground_truth_edit_roundtrip_gui_sync_and_5
     assert fpke_info["transponder_records"]["learned_keys"] == 3
     assert fpke_info["transponder_records"]["allowed_keys"] == 4
     fpke_diff = summarize_fpke_dflash_changes(fpke_df, fpke_edited)
-    assert any("Status:" in ln for ln in fpke_diff["lines"])
-    assert any("Config:" in ln for ln in fpke_diff["lines"])
+    assert any("Статус:" in ln for ln in fpke_diff["lines"])
+    assert any("Конфигурация:" in ln for ln in fpke_diff["lines"])
 
     kombi_df = build_kombi_eel_dflash(_build_synthetic_kombi_records())
     kombi_edited = apply_kombi_dflash_edits(
@@ -589,8 +589,8 @@ def test_issue_276_immo_status_config_ground_truth_edit_roundtrip_gui_sync_and_5
     assert kombi_info["immo_config"]["key_over_can"] is False
     assert kombi_info["immo_config"]["cp_deferred"] is True
     kombi_diff = summarize_kombi_dflash_changes(kombi_df, kombi_edited)
-    assert any("Status:" in ln for ln in kombi_diff["lines"])
-    assert any("Config:" in ln for ln in kombi_diff["lines"])
+    assert any("Статус:" in ln for ln in kombi_diff["lines"])
+    assert any("Конфигурация:" in ln for ln in kombi_diff["lines"])
 
     # 4. Headless GUI check: `Status` <-> `Power Class` and `Config` <-> `Partners` / `Key Reader` live sync + commit
     conn = CanConnection()

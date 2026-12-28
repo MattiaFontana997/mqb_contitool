@@ -74,7 +74,7 @@ def build_calculator(screen: FpkeScreen, lay: QVBoxLayout, initial_kc: str = "")
     )
     if hasattr(screen, "open_sync_calculator_dialog"):
         btn_open_sync = button(
-            tr("Калькулятор S0 / S1 и Sync (AKL)...", "S0 / S1 & Sync Calculator (AKL)..."),
+            tr("ui.cluster.fields.sync_calculator_akl"),
             "InlineBtn",
             slot=screen.open_sync_calculator_dialog,
         )
@@ -93,7 +93,7 @@ def build_calculator(screen: FpkeScreen, lay: QVBoxLayout, initial_kc: str = "")
         tr("ui.cluster.fields.immo_secret_cs_kc_16_b"),
         ed_kc_in,
         trailing=(btn_cp_kc_in,),
-        tip="EEL 0x68 + 0x28..0x37 (16 bytes)",
+        tip=tr("ui.cluster.controls.cs_tip"),
     )
     bind_hex_validator(ed_kc_in, b_kc_in, 16)
 

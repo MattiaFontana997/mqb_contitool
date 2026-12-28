@@ -435,8 +435,11 @@ def test_fpke_extra_area_validation_and_report() -> None:
         extra_info=info,
         idauth_info={"idst_before": "00000001", "idst_after_idcode": "00000000", "idst_after_relock": "00000001"},
     )
-    assert "IKA / CP working key /3" in report_txt
+    assert "Рабочий ключ IKA / CP /3" in report_txt
     assert "ПРИНЯТ (00000000)" in report_txt
+    set_lang("en")
+    assert "IKA / CP working key /3" in format_fpke_report(dflash_info=analyze_fpke_dflash(build_synthetic_fpke_dflash()))
+    set_lang("ru")
 
     bad_ex = bytearray(ex)
     bad_ex[0] = 0x00
@@ -4302,6 +4305,8 @@ from PySide6.QtCore import QSettings
 QSettings.setDefaultFormat(QSettings.Format.IniFormat)
 QSettings.setPath(QSettings.Format.IniFormat, QSettings.Scope.UserScope, "settings")
 sys.argv = [sys.argv[1]]
+from contitool.gui import motion
+motion.enabled = lambda _widget: False  # measure the settled layout, not a frame of the sliding log
 from contitool.gui.app import create_window
 from contitool.i18n import available_languages, set_lang
 app, win = create_window()
@@ -4311,16 +4316,24 @@ win.fpke_screen.set_recipient_dflash(Path("dump/Dflash.bin"))
 win.show()
 win._set_console_visible(True)
 area = win.fpke_screen.page_area
-for lang in available_languages():
+for vnci, lang in ((vnci, lang) for vnci in (False, True) for lang in available_languages()):
+    if vnci and not win.conn.is_vnci:
+        win.conn.interface, win.conn.port = "dpdu", "test"  # a notice above the pages, the log still open
+        win._refresh_header()
     set_lang(lang)
     for size in sizes:
         win.resize(*size)
         app.processEvents()
+        app.processEvents()
+        notice = win.vnci_banner.label
+        assert win.vnci_banner.isVisible() == vnci
+        assert not vnci or notice.height() >= notice.heightForWidth(notice.width()), (lang, size, "notice cut")
+        assert win.console.height() >= 120 and win.console.views.height() >= 60, (lang, size, win.console.height())
         for key in ("read", "can_ctrl", "secrets", "cp", "keys", "transfer", "extra"):
             win.fpke_screen.select(key)
             app.processEvents()
             page, bar = area.widget(), area.verticalScrollBar()
-            where = (lang, size, key, bar.maximum())
+            where = (vnci, lang, size, key, bar.maximum(), win.console.height())
             assert (win.width(), win.height()) == size, where
             assert page.minimumSizeHint().width() <= area.viewport().width(), where
             if size[0] >= 1180 and size[1] >= 840:

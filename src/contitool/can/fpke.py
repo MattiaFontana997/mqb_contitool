@@ -8960,7 +8960,7 @@ def fpke_write_dflash_blocks_in_session(
     skipped_icus_offsets: list[int] = []
     warned_icus = False
     reporter.reset_stage_timer()
-    reporter.progress(0, len(block_jobs), unit="blk", detail="FACI DataFlash Write")
+    reporter.progress(0, len(block_jobs), unit="blk", detail=tr("can.fpke.dataflash_write_progress"))
 
     with _applet_ram_guard(
         link,

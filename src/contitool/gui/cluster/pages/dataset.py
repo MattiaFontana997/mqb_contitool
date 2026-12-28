@@ -239,9 +239,9 @@ def build_dataset_page(screen: FpkeScreen, lay: QVBoxLayout) -> None:
         b2 = int(info.get("coding_byte2") or 0)
         b18 = info.get("coding_byte18")
         if gen == "32slot" and b18 is not None:
-            coding_disp = f"Byte 2: 0x{b2:02X}   ·   Byte 18: 0x{int(b18):02X}   ·   {info.get('coding_hex', '—')}"
+            coding_disp = f"{tr("common.report_byte", number=2)}: 0x{b2:02X}   ·   {tr("common.report_byte", number=18)}: 0x{int(b18):02X}   ·   {info.get('coding_hex', '—')}"
         else:
-            coding_disp = f"Byte 2: 0x{b2:02X}   ·   {info.get('coding_hex', '—')}"
+            coding_disp = f"{tr("common.report_byte", number=2)}: 0x{b2:02X}   ·   {info.get('coding_hex', '—')}"
         lbl_coding_val = QLabel(coding_disp)
         lbl_coding_val.setFont(mono_font(11))
         set_tone(lbl_coding_val, "muted")
@@ -448,7 +448,7 @@ def build_dataset_page(screen: FpkeScreen, lay: QVBoxLayout) -> None:
             new_df,
             tr(
                 "ui.fpke_dataset.log_donor_applied",
-                source=donor.get("label") or "donor",
+                source=donor.get("label") or tr("ui.cluster.navigation.donor"),
                 count=len(rep["changed_eel_ids"]),
                 notes=extra_notes,
             ),

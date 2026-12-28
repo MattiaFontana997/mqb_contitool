@@ -309,8 +309,9 @@ class Dialog(QDialog):
         self._title_row.setSpacing(12)
         self._title_row.addWidget(self._lbl_title, 1, Qt.AlignmentFlag.AlignVCenter)
         heading.addLayout(self._title_row)
+        self._lbl_subtitle = hint(subtitle)
         if subtitle:
-            heading.addWidget(hint(subtitle))
+            heading.addWidget(self._lbl_subtitle)
         outer.addWidget(self._heading)
         self._scroll = QScrollArea()
         self._scroll.setWidgetResizable(True)

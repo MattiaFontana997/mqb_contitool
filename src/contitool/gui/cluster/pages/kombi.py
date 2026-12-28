@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QCheckBox, QGridLayout, QLabel, QVBoxLayout
 
+from contitool.core.fpke import cluster_item_label
 from contitool.gui.cluster.pages.memory import add_repair_section
 from contitool.gui.theme import mono_font
 from contitool.gui.widgets.page import Callout, Section, button, status_readout
@@ -103,7 +104,7 @@ def build_extra_page(screen: KombiScreen, lay: QVBoxLayout) -> None:
     for it in items:
         kid = str(it.get("key_id", ""))
         if kid.startswith(("fd11_", "aux_63", "aux_64")):
-            rows.append((str(it.get("name", kid)), str(it.get("hex", "")).upper(), it.get("crc_valid")))
+            rows.append((cluster_item_label(str(it.get("name", kid))), str(it.get("hex", "")).upper(), it.get("crc_valid")))
 
     for r_idx, (lbl_txt, val_txt, crc_ok) in enumerate(rows):
         lbl = QLabel(lbl_txt)

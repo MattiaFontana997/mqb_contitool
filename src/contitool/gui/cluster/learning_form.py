@@ -141,7 +141,7 @@ def _add_fields(
         slot=dialog.run_extract_s0_s1,
     )
     dialog.btn_calc_sync = button(
-        tr("Калькулятор по CS (AKL)...", "Calculate from CS (AKL)..."),
+        tr("ui.cluster.learning_form.calculate_from_cs"),
         "GhostBtn",
         slot=dialog.open_sync_calculator,
     )

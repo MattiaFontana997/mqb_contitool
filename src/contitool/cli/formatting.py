@@ -329,7 +329,7 @@ def format_uflash_report(summary: UflashSummary, style: Style | None = None, pat
         lines.append(f"  {tr("common.file")}:          {path_label}")
     lines.extend(
         [
-            f"  {tr("cli.formatting.fbl_signature")}: {st.badge_ok('OK') if summary.signature_found else st.badge_warn('CUSTOM')}",
+            f"  {tr("cli.formatting.fbl_signature")}: {st.badge_ok('OK') if summary.signature_found else st.badge_warn(tr("cli.formatting.custom"))}",
             f"  {tr("cli.formatting.rsa_status")}:    {rsa_str}",
             f"  SHA-256:       {summary.sha256}",
         ]
@@ -353,7 +353,7 @@ def format_dflash_report(
     if path_label:
         lines.append(f"  {tr("common.file")}: {path_label}")
     header = (
-        f"  {'#':>2}  {'VAG':<4}  {'Offset':<8}  {tr("cli.formatting.state"):<14}  "
+        f"  {'#':>2}  {'VAG':<4}  {tr("cli.formatting.offset"):<8}  {tr("cli.formatting.state"):<14}  "
         f"{'CRC-32':<10}  {tr("cli.formatting.key_16_b_header"):<34}  {tr("cli.formatting.vag_ecu")}"
     )
     lines.append(st.dim(header))
@@ -368,7 +368,7 @@ def format_dflash_report(
         elif s.kind == "SHE":
             st_col = st.cyan(pad_ansi(tr("cli.formatting.she_stock"), 14))
         elif s.kind == "EMPTY":
-            st_col = st.dim(pad_ansi("EMPTY (FF)", 14))
+            st_col = st.dim(pad_ansi(tr("cli.formatting.empty_ff"), 14))
         else:
             st_col = st.yellow(pad_ansi(s.kind[:14], 14))
 
@@ -402,7 +402,7 @@ def format_dflash_report(
         lines.append(f"  {tr("cli.formatting.supported_fecs")}:   {sup_hex}")
         for blk in dataset_summary.blocks:
             bst = (
-                st.dim("EMPTY")
+                st.dim(tr("cli.formatting.empty"))
                 if blk.empty
                 else (
                     st.green(f"OK {('[' + blk.version_tag + '] ') if blk.version_tag else ''}0x{blk.crc_stored:08X}")
@@ -428,7 +428,7 @@ def format_dflash_report(
         )
         for fsc in swap_summary.active_fscs:
             fec_names = KNOWN_GATEWAY_FECS.get(fsc.fec_code)
-            desc = (localized(fec_names[0], fec_names[1])) if fec_names else "Custom FeC"
+            desc = (localized(fec_names[0], fec_names[1])) if fec_names else tr("cli.formatting.custom_fec")
             kind_tag = "[Multi-FSC]" if fsc.factory_eol else "[RSA-FSC]"
             ds_badge = ""
             if dataset_summary is not None:
@@ -436,7 +436,7 @@ def format_dflash_report(
                 ds_badge = (
                     f"  {st.badge_ok(tr("cli.formatting.dataset_ok"))}"
                     if sup.supported
-                    else f"  {st.badge_warn('Unsupported Dataset')}"
+                    else f"  {st.badge_warn(tr("cli.formatting.unsupported_dataset"))}"
                 )
             lines.append(
                 f"    • #{fsc.slot_idx:02d} @ 0x{fsc.dflash_off:04X}: FeC 0x{fsc.fec_code:08X} {kind_tag} ({desc}){ds_badge}"
@@ -448,7 +448,7 @@ def format_dflash_report(
             )
             for fsc in swap_summary.foreign_fscs:
                 fec_names = KNOWN_GATEWAY_FECS.get(fsc.fec_code)
-                desc = (localized(fec_names[0], fec_names[1])) if fec_names else "Custom FeC"
+                desc = (localized(fec_names[0], fec_names[1])) if fec_names else tr("cli.formatting.custom_fec")
                 vin_tag = f", VIN={fsc.vin}" if fsc.vin else ""
                 lines.append(
                     f"    • #{fsc.slot_idx:02d} @ 0x{fsc.dflash_off:04X}: FeC 0x{fsc.fec_code:08X} "
@@ -667,12 +667,12 @@ def format_banks_table(style: Style | None = None) -> str:
             tr("cli.formatting.reference_table_all_12_slave_cp_banks")
         ),
         st.dim(
-            f"  {'#':>2}  {'VAG':<4}  {'NvM':<6}  {'Primary/Mirror':<15}  {'CP CAN TX / RX':<21}  {tr("cli.formatting.vag_ecu")}"
+            f"  {'#':>2}  {'VAG':<4}  {'NvM':<6}  {tr("cli.formatting.primary_mirror"):<15}  {'CP CAN TX / RX':<21}  {tr("cli.formatting.vag_ecu")}"
         ),
         "  " + ("─" * 102),
     ]
     for spec in (MASTER_SLOT, *SLAVE_SLOTS):
-        can_pair = f"0x{spec.cp_tx:08X}/0x{spec.cp_rx:08X}" if spec.slot > 0 else "Master Key (NvM)"
+        can_pair = f"0x{spec.cp_tx:08X}/0x{spec.cp_rx:08X}" if spec.slot > 0 else tr("cli.formatting.master_key_nvm")
         offs = f"0x{spec.off1:04X}/0x{spec.off2:04X}"
         lines.append(
             f"  {spec.slot:>2}  {spec.ecu_addr:<4}  0x{spec.nvm_id:02X}    "
@@ -699,7 +699,7 @@ def format_guide_text(style: Style | None = None) -> str:
     ]
     for pin, sig, desc_ru, desc_en in T20_BENCH_PINS:
         desc = localized(desc_ru, desc_en)
-        lines.append(f"   • Pin {pin:>2} ({sig:<12}) — {desc}")
+        lines.append(f"   • {tr("cli.formatting.pin", pin=f"{pin:>2}")} ({sig:<12}) — {desc}")
     lines.extend(
         [
             st.yellow(
@@ -713,7 +713,7 @@ def format_guide_text(style: Style | None = None) -> str:
     )
     for pin, sig, desc_ru, desc_en in T8_MRR_BENCH_PINS:
         desc = localized(desc_ru, desc_en)
-        lines.append(f"   • Pin {pin:>2} ({sig:<12}) — {desc}")
+        lines.append(f"   • {tr("cli.formatting.pin", pin=f"{pin:>2}")} ({sig:<12}) — {desc}")
     lines.extend(
         [
             "",

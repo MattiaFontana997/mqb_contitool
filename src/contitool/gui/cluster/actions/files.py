@@ -372,15 +372,9 @@ def export_mqb_immo_file(screen: FpkeScreen) -> None:
     default_name = f"MQB-IMMO-{vin}.bin" if vin else f"MQB-IMMO-{screen.part_number}.bin"
     dest, _ = QFileDialog.getSaveFileName(
         screen,
-        tr(
-            "Сохранить иммо-дату приборки (189 Б для VVDI2 / Key Tool / Autel)",
-            "Save Cluster Immo Data (189 B for VVDI2 / Key Tool / Autel)",
-        ),
+        tr("ui.cluster.files.save_immo_data_title"),
         str(default_dir / default_name),
-        tr(
-            "Иммо-дата MQB 189 Б — VVDI / Autel (*.bin);;Все файлы (*)",
-            "MQB Immo Data 189 B — VVDI / Autel (*.bin);;All files (*)",
-        ),
+        tr("ui.cluster.files.immo_data_filter"),
     )
     if not dest:
         return
@@ -392,10 +386,7 @@ def export_mqb_immo_file(screen: FpkeScreen) -> None:
         QMessageBox.warning(screen, tr("common.save_error"), str(exc))
         return
     screen.note.emit(
-        tr(
-            f"Сохранена иммо-дата приборки (189 Б, VVDI / Autel): {out_path}",
-            f"Saved cluster immo data (189 B, VVDI / Autel): {out_path}",
-        )
+        tr("ui.cluster.files.immo_data_saved", path=out_path)
     )
 
 

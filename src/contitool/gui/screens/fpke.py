@@ -565,14 +565,14 @@ class FpkeScreen(UnitScreen):
                 head_row.addWidget(btn_immo_json)
             else:
                 btn_sync_calc = button(
-                    tr("Калькулятор S0 / S1", "S0 / S1 Calculator"),
+                    tr("ui.fpke.sync_calculator"),
                     "InlineBtn",
                     slot=self.open_sync_calculator_dialog,
                 )
                 head_row.addWidget(btn_sync_calc)
         elif self._key == "keys":
             btn_sync_calc = button(
-                tr("Калькулятор S0 / S1", "S0 / S1 Calculator"),
+                tr("ui.fpke.sync_calculator"),
                 "InlineBtn",
                 slot=self.open_sync_calculator_dialog,
             )
@@ -692,10 +692,7 @@ class FpkeScreen(UnitScreen):
             self._cached_s0_hex = s0_hex
             self._cached_s1_hex = s1_hex
             self.note.emit(
-                tr(
-                    "Рассчитанные S0 / S1 сохранены для мастера привязки ключей через катушку LF.",
-                    "Calculated S0 / S1 cached for the stock LF coil key learning wizard.",
-                )
+                tr("ui.fpke.s0_s1_cached")
             )
 
         dlg = ClusterSyncCalculatorDialog(

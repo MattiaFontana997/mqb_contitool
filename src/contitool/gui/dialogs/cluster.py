@@ -33,8 +33,8 @@ class _FpkeOdxSignDialog(Dialog):
     """Dialog for signing an FPK_E ODX `<FLASHDATA>` block (`SHA-1(BE32(addr) || BE32(usize) || data)`, RSA-1024 `e = 3`)."""
 
     _ADDR_PRESETS: tuple[tuple[str, str, int | None], ...] = (
-        ("RH850 Application SW_2 (0x00070000)", "RH850 Application SW_2 (0x00070000)", 0x00070000),
-        ("FD_01 Erase/Prog Routine (0x000000F0)", "FD_01 Erase/Prog Routine (0x000000F0)", 0x000000F0),
+        (*source_pair("labels.dialog.cluster.application_sw2"), 0x00070000),
+        (*source_pair("labels.dialog.cluster.erase_prog_routine"), 0x000000F0),
         (*source_pair("labels.dialog.cluster.custom_address_manual_input"), None),
     )
 

@@ -288,50 +288,50 @@ def format_bcm_report_text(result: dict[str, Any]) -> str:
     op = str(result.get("operation") or "status")
     via_gw = bool(result.get("via_gateway", False))
     bridged = bool(result.get("gateway_bridged", False))
-    conn_desc = "J533 RAM-Bridge" if bridged else ("Via J533 Gateway (UDS)" if via_gw else "Direct Komfort CAN")
+    conn_desc = tr("can.bcm.report_ram_bridge") if bridged else (tr("common.via_j533_gateway_uds") if via_gw else tr("can.bcm.report_direct"))
     prof_id = str(profile.get("id") or "-")
     prof_label = str(profile.get("label") or "")
 
     lines: list[str] = [
         "============================================================",
-        "ContiTool — 09 BCM (J519) Readout Report",
+        tr("can.bcm.report_title"),
         "============================================================",
-        f"Timestamp (UTC) : {ts}",
-        f"Operation       : {op}",
-        f"Connection      : {conn_desc}",
-        f"Profile         : {prof_id}" + (f" ({prof_label})" if prof_label else ""),
+        f"{tr("can.bcm.report_timestamp"):<15} : {ts}",
+        f"{tr("can.bcm.report_operation"):<15} : {op}",
+        f"{tr("can.bcm.report_connection"):<15} : {conn_desc}",
+        f"{tr("can.bcm.report_profile"):<15} : {prof_id}" + (f" ({prof_label})" if prof_label else ""),
         "",
-        "[Passport]",
-        f"Part Number (F187) : {passport.get('part_number') or '-'}",
-        f"SW Version  (F189) : {passport.get('sw_version') or '-'}",
-        f"HW Number   (F191) : {passport.get('hw_part_number') or '-'}",
-        f"HW Version  (F1A3) : {passport.get('hw_version') or '-'}",
+        f"[{tr("can.bcm.report_passport")}]",
+        f"{tr("common.report_part_number"):<11} (F187) : {passport.get('part_number') or '-'}",
+        f"{tr("can.bcm.report_sw_version"):<11} (F189) : {passport.get('sw_version') or '-'}",
+        f"{tr("can.bcm.report_hw_number"):<11} (F191) : {passport.get('hw_part_number') or '-'}",
+        f"{tr("can.bcm.report_hw_version"):<11} (F1A3) : {passport.get('hw_version') or '-'}",
         f"FAZIT       (F17C) : {passport.get('fazit') or '-'}",
-        f"System Name (F197) : {passport.get('system_name') or '-'}",
+        f"{tr("can.bcm.report_system_name"):<11} (F197) : {passport.get('system_name') or '-'}",
         f"ASAM / ODX  (F19E) : {passport.get('asam_odx') or '-'}",
         f"VIN         (F190) : {passport.get('vin') or '-'}",
-        f"Coding      (0600) : {passport.get('coding_hex') or '-'}",
+        f"{tr("common.report_coding"):<11} (0600) : {passport.get('coding_hex') or '-'}",
         "",
-        "[Keys — Full Unmasked]",
+        f"[{tr("can.bcm.report_keys")}]",
         f"IKA  (DID 0x00BE)       : {ika_hex}",
         f"GFA  (DID 0x00BD)       : {gfa_hex}",
     ]
     if gfa_raw_hex != "-":
-        lines.append(f"GFA  (raw SRAM)         : {gfa_raw_hex}")
+        lines.append(f"{f"GFA  ({tr("can.bcm.report_raw_sram")})":<23} : {gfa_raw_hex}")
     lines.append(f"K_ffb (NvM 0x02, 16 B)  : {k_ffb_hex}")
     if result.get("error"):
-        lines.append(f"Error                   : {result['error']}")
+        lines.append(f"{tr("common.error"):<23} : {result['error']}")
 
-    lines.extend(["", "[Component Protection & RF Status]"])
+    lines.extend(["", f"[{tr("can.bcm.report_cp_rf")}]"])
     if status:
         cp_cnt = status.get("cp_mismatch_counter")
         cp_active = status.get("cp_active_fault") if "cp_active_fault" in status else status.get("cp_active")
         if cp_cnt is None and cp_active is False:
             cp_str = "-"
         elif cp_active is True:
-            cp_str = "ACTIVE (SAFE CP)"
+            cp_str = tr("can.bcm.report_cp_active")
         elif cp_active is False:
-            cp_str = "OK (inactive)"
+            cp_str = tr("can.bcm.report_cp_inactive")
         else:
             cp_str = "-"
         virgin = status.get("ika_virgin")
@@ -340,22 +340,22 @@ def format_bcm_report_text(result: dict[str, Any]) -> str:
         rf_raw = status.get("rf_0a65_hex") or "-"
         ffb_cnt = status.get("ffb_learned_count")
         ffb_1983 = status.get("ffb_1983_hex") or "-"
-        lines.append(f"CP Status       : {cp_str}" + (f" (0x03DE={cp_cnt})" if cp_cnt is not None else ""))
+        lines.append(f"{tr("can.bcm.report_cp_status"):<15} : {cp_str}" + (f" (0x03DE={cp_cnt})" if cp_cnt is not None else ""))
         if virgin is not None:
             cp_0440 = str(status.get("cp_0440_hex") or "").strip().upper()
             suffix_0440 = f" (0x0440={cp_0440})" if cp_0440 else ""
-            lines.append(f"IKA Virgin      : {'YES' if virgin else 'NO'}{suffix_0440}")
+            lines.append(f"{tr("can.bcm.report_ika_virgin"):<15} : {tr("can.bcm.report_yes") if virgin else tr("can.bcm.report_no")}{suffix_0440}")
         lines.append(
-            f"RF Frequency    : {freq_lbl}"
+            f"{tr("can.bcm.report_rf_frequency"):<15} : {freq_lbl}"
             + (f" (code=0x{int(freq_code):02X}, DID 0x0A65={rf_raw})" if freq_code is not None else f" (DID 0x0A65={rf_raw})")
         )
         lines.append(
-            f"FFB Learned     : {ffb_cnt if ffb_cnt is not None else '-'} (DID 0x1983={ffb_1983})"
+            f"{tr("can.bcm.report_ffb_learned"):<15} : {ffb_cnt if ffb_cnt is not None else '-'} (DID 0x1983={ffb_1983})"
         )
     else:
-        lines.append("Status          : -")
+        lines.append(f"{tr("can.bcm.report_status"):<15} : -")
 
-    lines.extend(["", "[FFB Remote Key Slots (KeyID / Counter / Sync)]"])
+    lines.extend(["", f"[{tr("can.bcm.report_ffb_slots")}]"])
     slots = [s for s in (status.get("ffb_slots") or []) if isinstance(s, dict)]
     populated_slots = [s for s in slots if s.get("populated")]
     if populated_slots:
@@ -377,27 +377,36 @@ def format_bcm_report_text(result: dict[str, Any]) -> str:
                 sync_raw = str(sync_fallback).upper() if sync_fallback not in (None, "") else "-"
             flags: list[str] = []
             if s.get("desynced"):
-                flags.append("desynced")
+                flags.append(tr("can.bcm.report_desynced"))
             if s.get("mask_learned") or s.get("learned"):
-                flags.append("learned")
+                flags.append(tr("common.learned"))
             if s.get("mask_synced") or s.get("synced"):
-                flags.append("synced")
-            flag_str = ",".join(flags) if flags else "populated"
+                flags.append(tr("can.bcm.report_synced"))
+            flag_str = ",".join(flags) if flags else tr("can.bcm.report_populated")
             le_part = f" (LE={le_hex})" if le_hex else ""
-            lines.append(f"Slot #{slot_no}: KeyID={disp_id}{le_part}  Counter={cnt_val}  Sync={sync_raw}  Status={flag_str}")
+            lines.append(
+                tr(
+                    "can.bcm.report_slot_line",
+                    slot=slot_no,
+                    key_id=f"{disp_id}{le_part}",
+                    counter=cnt_val,
+                    sync=sync_raw,
+                    state=flag_str,
+                )
+            )
     elif not slots and status and (status.get("ffb_learned_count") or 0) > 0:
-        lines.append("(NvM slots not polled)")
+        lines.append(tr("can.bcm.report_slots_not_polled"))
     else:
-        lines.append("(no learned FFB key slots)")
+        lines.append(tr("can.bcm.report_no_slots"))
 
     if result.get("dtc_warning"):
-        lines.extend(["", "[DTCs]", str(result["dtc_warning"])])
+        lines.extend(["", f"[{tr("can.bcm.report_dtcs")}]", str(result["dtc_warning"])])
     elif isinstance(dtcs, list) and dtcs:
-        lines.extend(["", f"[DTCs ({len(dtcs)})]"])
+        lines.extend(["", f"[{tr("can.bcm.report_dtcs")} ({len(dtcs)})]"])
         for d in dtcs:
             if not isinstance(d, dict):
                 continue
-            tag = "ACTIVE" if d.get("active") else "STORED"
+            tag = tr("can.bcm.report_dtc_active") if d.get("active") else tr("can.bcm.report_dtc_stored")
             lines.append(
                 f"[{tag}] {d.get('display') or d.get('code')} ({d.get('code')}, {d.get('status')}) — {d.get('description') or ''}"
             )
