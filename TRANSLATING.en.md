@@ -2,7 +2,7 @@
 
 [Русский](TRANSLATING.md) · [English source](src/contitool/locales/en.json) · [Russian source](src/contitool/locales/ru.json)
 
-You can install a translation with a text editor and a single JSON file. No build, Python installation or connection to a vehicle is required. Russian, English, Turkish and Simplified Chinese ship with the application.
+You can install a translation with a text editor and a single JSON file. No build, Python installation or connection to a vehicle is required. Russian, English, Italian, Turkish and Simplified Chinese ship with the application.
 
 ## Try a small translation
 
@@ -49,7 +49,7 @@ Choose **System language** in **Settings** to follow the operating system again 
 
 ## Update a bundled language
 
-You can correct English, Russian, Turkish or Chinese without waiting for a release. Export the language, edit the texts, keep `language` as it is and import the file. A short file with only the texts you want to change works too.
+You can correct English, Russian, Italian, Turkish or Chinese without waiting for a release. Export the language, edit the texts, keep `language` as it is and import the file. A short file with only the texts you want to change works too.
 
 - The catalogs that ship with ContiTool are never written to. The update is a separate file in the translations folder, and ContiTool combines the two when it loads them.
 - Import asks first, showing how many texts will change, and saves only the differing entries. The untouched texts keep receiving the improvements of later releases.
@@ -105,3 +105,5 @@ python3 scripts/translations.py check updated/fr.json --strict
 Place the completed file in `src/contitool/locales/` as `<code>.json` and run `python3 scripts/translations.py check --strict`. The application, tests and build find the catalog automatically. For language names such as `Italiano` in `--lang`, add an alias in `src/contitool/i18n.py`, and set the thousands separator in `grouped_number` if it is not a comma. Check the narrowest window, ECU selection, language switching, warnings and help. In your pull request, mention the language and the screens you checked.
 
 For developers, use stable identifiers such as `tr("ui.start.open_recent", folder=path.name)`. When revising a sentence, keep its key if the meaning is the same. Add or update the values in every bundled catalog. Format numbers, addresses and filenames in code.
+
+`python3 scripts/check_ui_strings.py` finds user-facing text written directly in the code, unknown keys and missing placeholder values. The test suite runs it too. If a text must stay the same in every language, such as an identifier or a protocol term, add it to the exceptions in that script with the reason.

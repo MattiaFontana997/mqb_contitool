@@ -1,5 +1,21 @@
 # Changelog / История изменений
 
+## Non pubblicato / Unreleased
+
+### 🇮🇹 Modifiche rispetto a 2.3.0-rc63-fork.2
+
+- **Traduzioni:** i testi che restavano in inglese o in russo, qualunque lingua fosse scelta, sono ora nei cataloghi in tutte e cinque le lingue. Riguardano finestre, suggerimenti, avvisi, rapporti e riga di comando.
+- **Cambio lingua:** la finestra «Segnala un problema», che può restare aperta accanto alla principale, segue subito la nuova lingua.
+- **Avviso VNCI:** quando è visibile insieme al registro, il registro cede un po' di altezza alla pagina. L'avviso resta intero, e un'altezza del registro scelta a mano non viene toccata.
+- **Controllo automatico:** `scripts/check_ui_strings.py`, eseguito anche dai test, segnala i nuovi testi scritti direttamente nel codice.
+
+### 🇬🇧 Changes since 2.3.0-rc63-fork.2
+
+- **Translations:** texts that stayed in English or Russian whatever the language are now in the catalogs, in all five languages. They were in windows, tooltips, warnings, reports and the command line.
+- **Language switching:** the problem report window, which can stay open next to the main one, follows the new language at once.
+- **VNCI notice:** when it is shown together with the log, the log gives some of its height to the page. The notice is never cut, and a log height set by hand is kept.
+- **Automatic check:** `scripts/check_ui_strings.py`, also run by the tests, reports new texts written directly in the code.
+
 ## 2.3.0-rc63-fork.2 — 2026-12-28
 
 > [!NOTE]
