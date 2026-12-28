@@ -1307,7 +1307,13 @@ def cmd_can(args: argparse.Namespace) -> int:
                 session_dir=session_dir,
                 reporter=rep,
             )
-            print(f"✓ EEPROM programmed & verified ({res['pages_changed']} pages) | Session: {res['session_dir']}")
+            print(
+                tr(
+                    "cli.main.eeprom_programmed_verified",
+                    pages=res["pages_changed"],
+                    session_dir=res["session_dir"],
+                )
+            )
         elif action == "write-cflash":
             if not args.input:
                 raise ValueError(tr("cli.main.write_cflash_requires_i_input_path_cflash"))

@@ -1378,6 +1378,7 @@
     "cli.main.donor_vin_state_vin_state": "Donör A'nın VIN durumu: {vin_state}.",
     "cli.main.ecu_found": "ECU bulundu:",
     "cli.main.edit_zdc_parameterization_dataflash_fpa_profiles": "DataFlash'taki ZDC parametrelerini düzenle (FPA profilleri, MODE+MFL düğmeleri, Kl.15 belleği, MKE, Start-Stop, BEM, kimlik bilgileri)",
+    "cli.main.eeprom_programmed_verified": "✓ EEPROM programlandı ve doğrulandı ({pages} sayfa) | Oturum: {session_dir}",
     "cli.main.elv_action_modifies_live_state_2b_elv": "elv {action} komutu 2B ELV modülünün mevcut durumunu değiştirir. Onaylamak için --yes ekleyin.",
     "cli.main.elv_adapt_dflash_requires_dflash_input_bin": "elv adapt-dflash için --dflash INPUT.bin ve -o / --output OUTPUT.bin gerekli",
     "cli.main.elv_adapt_requires_cluster_dflash_vin_k5": "elv adapt için --cluster-dflash veya --vin, --k5 ve --power-class gerekli",

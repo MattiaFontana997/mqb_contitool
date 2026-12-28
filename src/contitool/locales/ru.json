@@ -1378,6 +1378,7 @@
     "cli.main.donor_vin_state_vin_state": "Состояние VIN Донора A: {vin_state}.",
     "cli.main.ecu_found": "Блок на связи:",
     "cli.main.edit_zdc_parameterization_dataflash_fpa_profiles": "Редактирование параметрии ZDC в DataFlash (FPA профили, кнопки MODE+MFL, память Kl.15, MKE, Старт-Стоп, BEM, паспорт)",
+    "cli.main.eeprom_programmed_verified": "✓ EEPROM записана и проверена (страниц: {pages}) | Сессия: {session_dir}",
     "cli.main.elv_action_modifies_live_state_2b_elv": "Команда elv {action} изменяет данные в блоке 2B ELV. Для подтверждения добавьте флаг --yes.",
     "cli.main.elv_adapt_dflash_requires_dflash_input_bin": "Для elv adapt-dflash укажите --dflash ВХОДНОЙ.bin и -o / --output ВЫХОДНОЙ.bin",
     "cli.main.elv_adapt_requires_cluster_dflash_vin_k5": "Для elv adapt укажите --cluster-dflash или --vin, --k5 и --power-class",

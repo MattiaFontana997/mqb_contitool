@@ -1435,7 +1435,7 @@ class EcuScreen(UnitScreen):
             self,
             title,
             str(self.ws.path("eeprom") or self.ws.folder or Path.cwd()),
-            "Binary (*.bin *.raw);;All Files (*)",
+            f"{tr('common.binary_files')} (*.bin *.raw);;{tr('common.all_files')} (*)",
         )
         if not chosen:
             return

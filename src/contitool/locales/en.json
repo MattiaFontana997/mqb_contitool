@@ -1378,6 +1378,7 @@
     "cli.main.donor_vin_state_vin_state": "Donor A VIN state is {vin_state}.",
     "cli.main.ecu_found": "ECU found:",
     "cli.main.edit_zdc_parameterization_dataflash_fpa_profiles": "Edit ZDC parameterization in DataFlash (FPA profiles, MODE+MFL buttons, Kl.15 memory, MKE, Start-Stop, BEM, passport)",
+    "cli.main.eeprom_programmed_verified": "✓ EEPROM programmed & verified ({pages} pages) | Session: {session_dir}",
     "cli.main.elv_action_modifies_live_state_2b_elv": "elv {action} modifies live state in the 2B ELV module. Pass --yes to confirm.",
     "cli.main.elv_adapt_dflash_requires_dflash_input_bin": "elv adapt-dflash requires --dflash INPUT.bin and -o / --output OUTPUT.bin",
     "cli.main.elv_adapt_requires_cluster_dflash_vin_k5": "elv adapt requires --cluster-dflash or --vin, --k5, and --power-class",

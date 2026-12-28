@@ -1378,6 +1378,7 @@
     "cli.main.donor_vin_state_vin_state": "供体 A 的 VIN 状态为 {vin_state}。",
     "cli.main.ecu_found": "已找到控制单元：",
     "cli.main.edit_zdc_parameterization_dataflash_fpa_profiles": "编辑 DataFlash 中的 ZDC 参数配置（FPA 驾驶模式、MODE+MFL 按键、Kl.15 记忆、MKE、自动启停、BEM、识别信息）",
+    "cli.main.eeprom_programmed_verified": "✓ EEPROM 已写入并校验（{pages} 页）| 会话：{session_dir}",
     "cli.main.elv_action_modifies_live_state_2b_elv": "elv {action} 会更改 2B ELV 模块的当前状态。请传入 --yes 确认。",
     "cli.main.elv_adapt_dflash_requires_dflash_input_bin": "elv adapt-dflash 需要指定 --dflash INPUT.bin 和 -o / --output OUTPUT.bin",
     "cli.main.elv_adapt_requires_cluster_dflash_vin_k5": "elv adapt 需要指定 --cluster-dflash，或同时指定 --vin、--k5 和 --power-class",
