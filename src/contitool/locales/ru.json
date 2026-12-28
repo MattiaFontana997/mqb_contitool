@@ -6856,6 +6856,8 @@
     "ui.cluster.boot.factory_vag_key": "Заводской ключ VAG",
     "ui.cluster.boot.failed_save_cflash_bin": "Ошибка сохранения Cflash.bin",
     "ui.cluster.boot.fbl_aeskey": "Ключ .FBL_AESKEY",
+    "ui.cluster.boot.fbl_key_unavailable": "Недоступно",
+    "ui.cluster.boot.fbl_key_unavailable_kombi": "Недоступно для приборных панелей Kombi VDD: расположение ключа FBL известно только для FPK_E. Дамп не изменён.",
     "ui.cluster.boot.fbl_rsa_1024_key_embedded_into_dataflash": "Ключ FBL RSA-1024 вшит в DataFlash (0xFF20ED00, N={modulus}…).",
     "ui.cluster.boot.fds_tip": "Данные проекта FDS @ 0xED80",
     "ui.cluster.boot.file": "Из файла…",

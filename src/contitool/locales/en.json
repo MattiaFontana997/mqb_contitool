@@ -6856,6 +6856,8 @@
     "ui.cluster.boot.factory_vag_key": "Factory VAG key",
     "ui.cluster.boot.failed_save_cflash_bin": "Failed to save Cflash.bin",
     "ui.cluster.boot.fbl_aeskey": ".FBL_AESKEY",
+    "ui.cluster.boot.fbl_key_unavailable": "Not available",
+    "ui.cluster.boot.fbl_key_unavailable_kombi": "Not available for Kombi VDD clusters: the location of the FBL key is known only for FPK_E. The dump has not been changed.",
     "ui.cluster.boot.fbl_rsa_1024_key_embedded_into_dataflash": "FBL RSA-1024 key embedded into DataFlash (0xFF20ED00, N={modulus}…).",
     "ui.cluster.boot.fds_tip": "FDS project data @ 0xED80",
     "ui.cluster.boot.file": "From file…",
