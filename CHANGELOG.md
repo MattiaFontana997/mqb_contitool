@@ -1,18 +1,25 @@
 # Changelog / История изменений
 
-## Non pubblicato / Unreleased
+## 2.3.0-rc63-fork.4 — 2026-12-28
 
-### 🇮🇹 Italiano
+> [!NOTE]
+> Versione personalizzata, sempre basata sulla **RC63 ufficiale** di PerkTheFox (`be0162c`). Le funzioni diagnostiche non cambiano rispetto a fork.3.
+>
+> A custom version, still based on PerkTheFox's **official RC63** (`be0162c`). The diagnostic functions are the same as in fork.3.
+
+### 🇮🇹 Modifiche rispetto a 2.3.0-rc63-fork.3
 
 - **Modalità demo:** `ContiTool.exe demo`, o la voce nel menu Guida, apre tutte le sezioni con sette centraline inventate. Nessun comando CAN, nessuna scrittura. Si possono simulare errore, timeout e perdita di connessione. Vedi [`examples/`](examples/README.md#italiano).
 - **Separazione:** la demo ha impostazioni e cartella proprie. Il programma reale rifiuta i file dimostrativi.
 - **Grafica:** nell'editor del serbatoio le righe non si coprono più e non serve scorrere di lato. Allargati i campi dei FEC aggiuntivi e della Power Class; i valori lunghi di FBL e ELV hanno un suggerimento con il testo intero.
+- **Quadri Kombi:** generare, caricare e ripristinare la chiave FBL non è disponibile, perché la sua posizione non è nota. Prima quelle azioni usavano la posizione di FPK_E e finivano in errore, senza scrivere nella centralina.
 
-### 🇬🇧 English
+### 🇬🇧 Changes since 2.3.0-rc63-fork.3
 
 - **Demo mode:** `ContiTool.exe demo`, or the entry in the Help menu, opens every section with seven made-up control units. No CAN command, no write. Error, timeout and lost connection can be simulated. See [`examples/`](examples/README.md#english).
 - **Separation:** the demo has its own settings and folder. The real program refuses the demo files.
 - **Layout:** rows of the fuel tank editor no longer cover each other and need no sideways scrolling. The fields for additional FeCs and Power Class are wider; long FBL and ELV values have a tooltip with the full text.
+- **Kombi clusters:** generating, loading and restoring the FBL key is not available, because its location is not known. Those actions used the FPK_E location before and ended in an error, without writing to the unit.
 
 ## 2.3.0-rc63-fork.3 — 2026-12-28
 
