@@ -8,6 +8,7 @@
 - **Cambio lingua:** la finestra «Segnala un problema», che può restare aperta accanto alla principale, segue subito la nuova lingua.
 - **Avviso VNCI:** quando è visibile insieme al registro, il registro cede un po' di altezza alla pagina. L'avviso resta intero, e un'altezza del registro scelta a mano non viene toccata.
 - **Controllo automatico:** `scripts/check_ui_strings.py`, eseguito anche dai test, segnala i nuovi testi scritti direttamente nel codice.
+- **Segnalazione di un problema:** le chiavi del veicolo vengono nascoste in tutte le lingue anche quando il testo che le accompagna cambia, per esempio il CS dell'ELV, S0/S1, K_ffb e le chiavi CP e FD11 dei rapporti dei quadri.
 
 ### 🇬🇧 Changes since 2.3.0-rc63-fork.2
 
@@ -15,6 +16,7 @@
 - **Language switching:** the problem report window, which can stay open next to the main one, follows the new language at once.
 - **VNCI notice:** when it is shown together with the log, the log gives some of its height to the page. The notice is never cut, and a log height set by hand is kept.
 - **Automatic check:** `scripts/check_ui_strings.py`, also run by the tests, reports new texts written directly in the code.
+- **Problem report:** vehicle keys are hidden in every language whatever the text around them, for example the ELV CS, S0/S1, K_ffb and the CP and FD11 keys of the cluster reports.
 
 ## 2.3.0-rc63-fork.2 — 2026-12-28
 

@@ -81,6 +81,9 @@ _SECRET_JSON_KEYS = (
     "encrypted_ika_final_hex",
     "pdu_80_01_hex",
     "pdu_80_02_hex",
+    "prng_0",
+    "record_2_first_10",
+    "fbl_aes_key_hex",
 )
 _JSON_SECRET_KV = re.compile(
     r'(["\'](?:' + "|".join(_SECRET_JSON_KEYS) + r')["\']\s*:\s*["\'])((?:0x)?[0-9a-fA-F][0-9a-fA-F :\-]{7,})(["\'])',
@@ -94,6 +97,21 @@ _LABELED_SECRET = re.compile(
     r"(?<![A-Za-z0-9_])((?:(?:active_|new_)?IKA|(?:new_)?GFA(?:_working|_raw)?|K_ffb|K_?c|CS|K_?5|S0|S1|IDCODE|SL7_key|FD11(?:_key)?|Seed10|Sync[01]?|Slot [AB])(?:_hex)?"
     r"(?:[ \t]*\([^)\n]{1,24}\))?[ \t]*(?:[:=][ \t]*[\"']?|[ \t]+\(?|\()[ \t]*(?:0x)?)"
     r"((?:[0-9a-fA-F]{2}[ :\-]){31}[0-9a-fA-F]{2}|[0-9a-fA-F]{64}|(?:[0-9a-fA-F]{2}[ :\-]){15}[0-9a-fA-F]{2}|[0-9a-fA-F]{32}|(?:[0-9a-fA-F]{2}[ :\-]){9}[0-9a-fA-F]{2}|[0-9a-fA-F]{20})(?![0-9a-fA-F])",
+    re.IGNORECASE,
+)
+# Labels are translated and reworded, so a key is also recognized by its shape alone: exactly 16 bytes (AES keys, CS,
+# IDCODE, PRNG) or 15 bytes (FD11 identifier). SHA-256, SHA-1, CRC, coding (20 bytes) and CAN frames have other lengths.
+# The "data" of a can.jsonl line is bus traffic, cut to 16 bytes for UDS: it stays readable for diagnostics.
+_KEY_SHAPED = re.compile(
+    r"(?<![0-9a-f])(?<!\"data\":\")(?<!\"data\": \")(?:[0-9a-f]{32}|[0-9a-f]{30})(?![0-9a-f])"
+    r"|(?<![0-9a-f])(?<!\b[0-9a-f]{2}[ :\-])(?:[0-9a-f]{2}[ :\-]){15}[0-9a-f]{2}(?![0-9a-f])(?![ :\-][0-9a-f]{2}\b)",
+    re.IGNORECASE,
+)
+# These lengths belong to harmless values too, so they need a marker on the same line that no language translates:
+# 10 bytes are also a CAN ID with a short frame in driver logs, 32 bytes (the FD11 slot key) are also a SHA-256.
+_MARKED_SECRET = re.compile(
+    r"((?:seed10|CP /2)(?![0-9a-z])[^\n]{0,80}?(?<![0-9a-f]))(?:[0-9a-f]{20}|(?:[0-9a-f]{2}[ :\-]){9}[0-9a-f]{2})(?![0-9a-f])"
+    r"|(FD11(?![0-9a-z])(?:(?!sha)[^\"\n]){0,80}?(?<![0-9a-f]))[0-9a-f]{64}(?![0-9a-f])",
     re.IGNORECASE,
 )
 
@@ -159,6 +177,8 @@ def mask_ids(text: str) -> str:
     text = _JSON_SECRET_KV.sub(r"\1[REDACTED]\3", text)
     text = _JSON_HEX_SECRET.sub(_mask_json_hex_secret, text)
     text = _LABELED_SECRET.sub(r"\1[REDACTED]", text)
+    text = _MARKED_SECRET.sub(r"\1\2[REDACTED]", text)
+    text = _KEY_SHAPED.sub("[REDACTED]", text)
     return _FAZIT.sub(r"\1********", _VIN.sub(_mask_vin_match, text))
 
 
