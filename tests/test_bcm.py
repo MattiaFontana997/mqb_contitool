@@ -54,6 +54,7 @@ from contitool.core.bcm import (
     bcm_unpack_cp_key_container,
 )
 from contitool.i18n import set_lang
+from qt_wait import wait_until_idle
 
 
 def _invert_final_round_for_sim(final_block_16b: bytes, last_round_key_16b: bytes) -> bytes:
@@ -955,7 +956,6 @@ def test_bcm_ffb_zero_counter_and_serial_nvm_mapping() -> None:
 
 
 def test_gui_direct_bcm_flow_skips_topology_and_confirms_before_ika_gfa_read(tmp_path: Path, monkeypatch) -> None:
-    from PySide6.QtCore import QEventLoop, Qt, QTimer
     from PySide6.QtWidgets import QLabel
 
     from contitool.can.bcm import can_bcm_read_all as real_read_all, can_bcm_read_keys as real_read_keys
@@ -1013,13 +1013,7 @@ def test_gui_direct_bcm_flow_skips_topology_and_confirms_before_ika_gfa_read(tmp
 
     monkeypatch.setattr(main_window, "run_dialog", _accept_found_dlg)
 
-    loop = QEventLoop()
-    win.bcm_screen.changed.connect(loop.quit)
-    QTimer.singleShot(4000, loop.quit)
-    win.start_screen.btn_read.click()
-    loop.exec()
-    for _ in range(10):
-        app.processEvents()
+    wait_until_idle(win.runner, win.start_screen.btn_read.click)
 
     assert len(seen_found_dialogs) == 1
     assert "5Q0937084EA" in seen_found_dialogs[0]
@@ -1047,19 +1041,7 @@ def test_gui_direct_bcm_flow_skips_topology_and_confirms_before_ika_gfa_read(tmp
 
     # Accepting BcmReadKeysDialog reads IKA + GFA and preserves learned FFB keys
     monkeypatch.setattr(bcm_screen_mod, "run_dialog", lambda _dlg: True)
-    loop2 = QEventLoop()
-    win.runner.operation_finished.connect(lambda *_: loop2.quit())
-    # A coarse timer can fire 200 ms early, while the simulated worker is still running.
-    deadline = QTimer(loop2)
-    deadline.setTimerType(Qt.TimerType.PreciseTimer)
-    deadline.setSingleShot(True)
-    deadline.timeout.connect(loop2.quit)
-    deadline.start(4000)
-    win.bcm_screen.action_read_keys()
-    loop2.exec()
-    deadline.stop()
-    for _ in range(10):
-        app.processEvents()
+    wait_until_idle(win.runner, win.bcm_screen.action_read_keys)
 
     assert win.bcm_screen._ika_hex == bus.ika.hex()
     assert win.bcm_screen._gfa_hex == bus.gfa.hex()

@@ -32,6 +32,7 @@ from contitool.can import (  # noqa: E402
 )
 from contitool.can.hw_applets import J533_BRIDGE_BURST_DATA, J533_BRIDGE_BURST_FAIL, J533_BRIDGE_BURST_OK  # noqa: E402
 from contitool.i18n import set_lang  # noqa: E402
+from qt_wait import fail_after
 
 
 class FakeMultiEcuBus:
@@ -661,7 +662,7 @@ def test_fpke_session_via_gateway_uses_j533_ram_bridge_when_level8_not_yet_open(
 def test_gui_bus_screen_and_multi_ecu_switching(
     synth_cflash, synth_dflash, synth_uflash, tmp_path: Path, monkeypatch
 ) -> None:
-    from PySide6.QtCore import QEventLoop, QTimer
+    from PySide6.QtCore import QEventLoop
 
     from contitool.gui import main_window
     from contitool.gui.app import create_window
@@ -700,7 +701,7 @@ def test_gui_bus_screen_and_multi_ecu_switching(
     loop = QEventLoop()
     win.runner.operation_finished.connect(lambda *_: loop.quit())
     win.start_screen.btn_scan.click()
-    QTimer.singleShot(4000, loop.quit)
+    fail_after(loop)
     loop.exec()
     for _ in range(10):
         app.processEvents()
@@ -957,7 +958,7 @@ def test_cli_can_scan_and_fpke_via_gateway_arg_parsing(monkeypatch, capsys) -> N
 
 
 def test_bcm_direct_identify_and_connection_dialog_check_link(monkeypatch) -> None:
-    from PySide6.QtCore import QEventLoop, QTimer
+    from PySide6.QtCore import QEventLoop
 
     from contitool.can import FoundAdapter, can_identify
     from contitool.gui import connection
@@ -1012,7 +1013,7 @@ def test_bcm_direct_identify_and_connection_dialog_check_link(monkeypatch) -> No
     loop = QEventLoop()
     dlg._check_link()
     dlg._check.finished.connect(loop.quit)
-    QTimer.singleShot(3000, loop.quit)
+    fail_after(loop)
     loop.exec()
     for _ in range(10):
         app.processEvents()

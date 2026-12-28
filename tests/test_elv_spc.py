@@ -82,6 +82,7 @@ from contitool.core.elv_spc import (
 from contitool.gui.workspace import Workspace, other_ecu_dflash_label
 from contitool.i18n import set_lang
 from contitool.progress import NULL_REPORTER
+from qt_wait import fail_after
 
 
 def _make_c90fl_eee_64k() -> bytes:
@@ -703,7 +704,7 @@ def test_gui_bench_connect_routes_spc560d_and_falls_back_to_status(
     import os
 
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-    from PySide6.QtCore import QEventLoop, QTimer
+    from PySide6.QtCore import QEventLoop
     import contitool.gui.main_window as mw_mod
     from contitool.gui.app import create_window
 
@@ -736,7 +737,7 @@ def test_gui_bench_connect_routes_spc560d_and_falls_back_to_status(
         def _wait() -> None:
             loop = QEventLoop()
             win.runner.operation_finished.connect(lambda *_: loop.quit())
-            QTimer.singleShot(5000, loop.quit)
+            fail_after(loop)
             loop.exec()
             app.processEvents()
 

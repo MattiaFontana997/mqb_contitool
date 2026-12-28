@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import contextlib
 import ctypes as C
 from pathlib import Path
+import sys
 import threading
 import time
+import types
 from collections import defaultdict
 
 import can
@@ -537,11 +540,32 @@ def _fake_dll(path, machine: int = 0x8664) -> None:
     path.write_bytes(bytes(buf))
 
 
+def _registry(monkeypatch, root_file) -> None:
+    """Windows with this D-PDU root file registered, or none, whatever is installed on the PC running the test."""
+    winreg = types.ModuleType("winreg")
+    winreg.HKEY_LOCAL_MACHINE, winreg.KEY_READ, winreg.KEY_WOW64_64KEY = 0x80000002, 0x20019, 0x100
+
+    def open_key(root, path, reserved=0, access=0):
+        assert (root, path) == (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\D-PDU API")
+        assert access & winreg.KEY_WOW64_64KEY  # the driver is 64-bit, so its key is in the 64-bit view
+        if root_file is None:
+            raise FileNotFoundError(2, "The system cannot find the file specified")
+        return contextlib.nullcontext("key")
+
+    def query(key, name):
+        assert (key, name) == ("key", "Root File")
+        return str(root_file), 1
+
+    winreg.OpenKey, winreg.QueryValueEx = open_key, query
+    monkeypatch.setitem(sys.modules, "winreg", winreg)
+    monkeypatch.setattr(dpdu.sys, "platform", "win32")
+
+
 def test_a_driver_copied_next_to_contitool_is_offered_first_and_only_64_bit(monkeypatch, tmp_path) -> None:
     """A PC without the driver installed (no registry key) can still use a copy put in `dpdu/`.
 
     The VW package ships both builds; a 32-bit DLL cannot load into our process and must not shadow a working one."""
-    monkeypatch.setattr(dpdu.sys, "platform", "win32")  # the registry read then fails on its own
+    _registry(monkeypatch, None)
     monkeypatch.setattr(dpdu, "bundled_dpdu_dir", lambda: tmp_path / "dpdu")
     (tmp_path / "dpdu/VW_PDUAPI_OE").mkdir(parents=True)
     (tmp_path / "dpdu/VW_PDUAPI_x86").mkdir(parents=True)
@@ -551,6 +575,28 @@ def test_a_driver_copied_next_to_contitool_is_offered_first_and_only_64_bit(monk
     found = dpdu.discover_dpdu()
     assert [a["name"] for a in found] == ["ContiTool · VW_PDUAPI_OE"]
     assert found[0]["dll"].endswith("PDUAPI_VW.dll")
+
+
+def test_installed_drivers_follow_the_copy_next_to_contitool_with_odis_e_first(monkeypatch, tmp_path) -> None:
+    """A PC with ODIS on it: its registered drivers stay available, after the copy in `dpdu/`."""
+    monkeypatch.setattr(dpdu, "bundled_dpdu_dir", lambda: tmp_path / "dpdu")
+    nodes = []
+    for folder, name in (("dpdu/VW_PDUAPI_27.2", ""), ("Program Files/OS", "VW_D_PDU_API_OS"),
+                         ("Program Files/OE", "VW_D_PDU_API_OE")):  # fmt: skip
+        dll = tmp_path / folder / "PDUAPI_VW.dll"
+        dll.parent.mkdir(parents=True)
+        _fake_dll(dll)
+        if name:
+            uri = dll.as_posix().replace(" ", "%20")
+            nodes.append(f'<MVCI_PDU_API><SHORT_NAME>{name}</SHORT_NAME><LIBRARY_FILE URI="file:///{uri}"/></MVCI_PDU_API>')
+    nodes.append('<MVCI_PDU_API><SHORT_NAME>REMOVED</SHORT_NAME><LIBRARY_FILE URI="file:///gone/PDUAPI_VW.dll"/></MVCI_PDU_API>')
+    root_file = tmp_path / "pdu_api_root.xml"
+    root_file.write_text(f"<MVCI_PDU_API_ROOT>{''.join(nodes)}</MVCI_PDU_API_ROOT>", encoding="utf-8")
+    _registry(monkeypatch, root_file)
+
+    found = dpdu.discover_dpdu()
+    assert [a["name"] for a in found] == ["ContiTool · VW_PDUAPI_27.2", "VW_D_PDU_API_OE", "VW_D_PDU_API_OS"]
+    assert all(Path(a["dll"]).is_file() for a in found)
 
 
 def test_the_driver_the_user_picked_wins_over_a_longer_name_containing_it(monkeypatch) -> None:

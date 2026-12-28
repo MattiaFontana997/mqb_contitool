@@ -10,11 +10,12 @@ from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QEventLoop, QSettings, QTimer  # noqa: E402
+from PySide6.QtCore import QEventLoop, QSettings
 
 from contitool import __version__  # noqa: E402
 from contitool import report  # noqa: E402
 from contitool.i18n import set_lang  # noqa: E402
+from qt_wait import fail_after
 
 VIN, FAZIT = "WVWZZZAUZNW000001", "TST-SYN01.01.2400000001"  # test values the hygiene check allows
 
@@ -90,7 +91,7 @@ def test_failed_operation_offers_a_report(tmp_path: Path) -> None:
     win.conn.out_dir = tmp_path
     loop = QEventLoop()
     win.runner.operation_finished.connect(lambda *_a: loop.quit())
-    QTimer.singleShot(5000, loop.quit)
+    fail_after(loop)
     win.runner.run_task("Reading the ECU memory", lambda _rep: (_ for _ in ()).throw(TimeoutError("No CAN frame from 0x6F1")))
     loop.exec()
     app.processEvents()
@@ -121,7 +122,7 @@ def test_a_silent_stage_1_offers_the_fingerprint_cure_not_a_report() -> None:
     win.offer_fingerprint_cure = lambda: offered.append("cure")
     loop = QEventLoop()
     win.runner.operation_finished.connect(lambda *_a: loop.quit())
-    QTimer.singleShot(5000, loop.quit)
+    fail_after(loop)
     win.runner.run_task("Reading the ECU memory", lambda _rep: (_ for _ in ()).throw(Stage1SilentError("stage 1 silent")))
     loop.exec()
     app.processEvents()

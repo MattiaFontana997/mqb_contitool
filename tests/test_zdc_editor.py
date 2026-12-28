@@ -8,7 +8,7 @@ from pathlib import Path
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import can  # noqa: E402
-from PySide6.QtCore import QEventLoop, Qt, QTimer  # noqa: E402
+from PySide6.QtCore import QEventLoop, Qt
 import pytest  # noqa: E402
 
 from contitool.can import (  # noqa: E402
@@ -59,6 +59,7 @@ from contitool.gui.dialogs.zdc import (  # noqa: E402
     ZdcPassportBlocksDialog,
 )
 from contitool.i18n import set_lang  # noqa: E402
+from qt_wait import fail_after
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -665,7 +666,7 @@ def test_gui_parameterization_page_dialogs_and_swap_integration(
         screen._apply_swap_direct([0x10000300, 0x10001600], vin="", auto_param=ap_cfg)
         loop = QEventLoop()
         win.runner.operation_finished.connect(lambda *_: loop.quit())
-        QTimer.singleShot(8000, loop.quit)
+        fail_after(loop)
         loop.exec()
         app.processEvents()
 

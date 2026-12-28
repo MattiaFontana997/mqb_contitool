@@ -112,6 +112,7 @@ from contitool.core.mrr import (  # noqa: E402
     mrr_xcp_compute_key,
 )
 from contitool.i18n import set_lang  # noqa: E402
+from qt_wait import fail_after
 
 
 def _build_synthetic_mrr_cflash(profile_code: str, *, full_image: bool = True) -> bytes:
@@ -1277,7 +1278,7 @@ def test_can_mrr_activate_swap_and_restore_stock_live_gen1_and_gen2(tmp_path: Pa
 
 
 def test_can_scan_bus_discovers_mrr_and_reads_mrr_dtcs(monkeypatch) -> None:
-    from PySide6.QtCore import QEventLoop, QTimer
+    from PySide6.QtCore import QEventLoop
 
     from contitool.can import FoundAdapter, can_identify
     from contitool.gui import connection
@@ -1321,7 +1322,7 @@ def test_can_scan_bus_discovers_mrr_and_reads_mrr_dtcs(monkeypatch) -> None:
     loop = QEventLoop()
     dlg._check_link()
     dlg._check.finished.connect(loop.quit)
-    QTimer.singleShot(3000, loop.quit)
+    fail_after(loop)
     loop.exec()
     for _ in range(10):
         app.processEvents()
@@ -1408,7 +1409,7 @@ def test_cli_mrr_subcommands(tmp_path: Path, capsys) -> None:
 
 
 def test_gui_mrr_screen_tabs_and_window_integration(tmp_path: Path, monkeypatch) -> None:
-    from PySide6.QtCore import QEventLoop, QTimer
+    from PySide6.QtCore import QEventLoop
 
     from contitool.can import can_identify
     from contitool.gui import main_window
@@ -1443,7 +1444,7 @@ def test_gui_mrr_screen_tabs_and_window_integration(tmp_path: Path, monkeypatch)
     loop = QEventLoop()
     win.runner.operation_finished.connect(lambda *_: loop.quit())
     win._read_mrr_over_can(ident)
-    QTimer.singleShot(5000, loop.quit)
+    fail_after(loop)
     loop.exec()
     for _ in range(10):
         app.processEvents()
@@ -1623,7 +1624,7 @@ def test_cli_mrr_safety_guards_and_validation(tmp_path: Path) -> None:
 
 
 def test_gui_mrr_clear_dtc_offline_isolation_and_close_fallback(tmp_path: Path, monkeypatch) -> None:
-    from PySide6.QtCore import QEventLoop, QTimer
+    from PySide6.QtCore import QEventLoop
 
     from contitool.gui.app import create_window
     from contitool.gui.screens import mrr as mrr_mod
@@ -1656,7 +1657,7 @@ def test_gui_mrr_clear_dtc_offline_isolation_and_close_fallback(tmp_path: Path, 
     loop = QEventLoop()
     win.runner.operation_finished.connect(lambda *_: loop.quit())
     win.mrr_screen.action_clear_dtc()
-    QTimer.singleShot(5000, loop.quit)
+    fail_after(loop)
     loop.exec()
     for _ in range(10):
         app.processEvents()
@@ -1777,7 +1778,7 @@ def test_mrr_swap_status_uds_gen1_gen2_cli_and_gateway_readonly(monkeypatch, cap
 
 
 def test_gui_mrr_inplace_points_toggle_swap_uds_and_recent_ecus(tmp_path: Path, monkeypatch) -> None:
-    from PySide6.QtCore import QEventLoop, QSettings, QTimer
+    from PySide6.QtCore import QEventLoop, QSettings
 
     from contitool.can import can_identify
     from contitool.gui import main_window
@@ -1815,7 +1816,7 @@ def test_gui_mrr_inplace_points_toggle_swap_uds_and_recent_ecus(tmp_path: Path, 
     loop = QEventLoop()
     win.runner.operation_finished.connect(lambda *_: loop.quit())
     win._read_mrr_over_can(ident)
-    QTimer.singleShot(5000, loop.quit)
+    fail_after(loop)
     loop.exec()
     for _ in range(10):
         app.processEvents()
@@ -1836,7 +1837,7 @@ def test_gui_mrr_inplace_points_toggle_swap_uds_and_recent_ecus(tmp_path: Path, 
     loop2 = QEventLoop()
     win.runner.operation_finished.connect(lambda *_: loop2.quit())
     win.mrr_screen.action_read_swap_uds()
-    QTimer.singleShot(5000, loop2.quit)
+    fail_after(loop2)
     loop2.exec()
     for _ in range(10):
         app.processEvents()
@@ -1869,7 +1870,7 @@ def test_gui_mrr_inplace_points_toggle_swap_uds_and_recent_ecus(tmp_path: Path, 
     loop3 = QEventLoop()
     win.runner.operation_finished.connect(lambda *_: loop3.quit())
     win.mrr_screen.action_read_memory("dflash")
-    QTimer.singleShot(5000, loop3.quit)
+    fail_after(loop3)
     loop3.exec()
     for _ in range(10):
         app.processEvents()
@@ -2055,7 +2056,7 @@ def test_mrr_via_gateway_bridge_gafl_and_cp_lockout_upgrade(monkeypatch) -> None
 
 def test_mrr_3c00_cosmetic_stubs_partial_upgrade_0130_tlb_and_gui_layout(tmp_path: Path, monkeypatch) -> None:
     """Verify Gen 1/2 cosmetic 22 3C 00 stubs, legacy 0x0B upgrade, 0130 indirect_r29 TLB, GUI restore & layout."""
-    from PySide6.QtCore import QEventLoop, QTimer
+    from PySide6.QtCore import QEventLoop
     from PySide6.QtWidgets import QLabel, QPushButton
 
     from contitool.gui.app import create_window
@@ -2168,7 +2169,7 @@ def test_mrr_3c00_cosmetic_stubs_partial_upgrade_0130_tlb_and_gui_layout(tmp_pat
         loop_r = QEventLoop()
         win.runner.operation_finished.connect(lambda *_: loop_r.quit())
         win.mrr_screen.action_restore_swap_stock()
-        QTimer.singleShot(5000, loop_r.quit)
+        fail_after(loop_r)
         loop_r.exec()
         for _ in range(10):
             app.processEvents()
@@ -2691,7 +2692,7 @@ def test_mrr_can_flash_frf_normal_gateway_recovery_and_refusals(tmp_path: Path, 
 def test_mrr_cli_and_gui_flash_frf(tmp_path: Path, monkeypatch, capsys) -> None:
     """Verify CLI `mrr inspect --frf` / `mrr flash-frf` and headless Qt 6 GUI FRF card, dialog & workflow."""
     import importlib
-    from PySide6.QtCore import QEventLoop, QTimer
+    from PySide6.QtCore import QEventLoop
     from PySide6.QtWidgets import QPushButton
 
     cli_mod = importlib.import_module("contitool.cli.main")
@@ -2783,7 +2784,7 @@ def test_mrr_cli_and_gui_flash_frf(tmp_path: Path, monkeypatch, capsys) -> None:
         loop = QEventLoop()
         win.runner.operation_finished.connect(lambda *_: loop.quit())
         win.mrr_screen.action_flash_frf()
-        QTimer.singleShot(8000, loop.quit)
+        fail_after(loop)
         loop.exec()
         for _ in range(10):
             app.processEvents()

@@ -11,6 +11,7 @@ import pytest  # noqa: E402
 
 from contitool.can import can_identify  # noqa: E402
 from contitool.i18n import set_lang  # noqa: E402
+from qt_wait import fail_after
 
 # What a 3Q0907530AA gateway answers
 IDENT = {0xF187: b"3Q0907530AA", 0xF191: b"3Q0907530C ", 0xF189: b"5366", 0xF197: b"GW MQB High\x00\x00", 0x0600: bytes.fromhex("030100347f08")}
@@ -70,7 +71,7 @@ def test_silent_ecu_gets_a_wiring_hint() -> None:
 
 
 def test_gui_reads_only_after_the_user_confirms(monkeypatch) -> None:
-    from PySide6.QtCore import QEventLoop, QTimer
+    from PySide6.QtCore import QEventLoop
 
     from contitool.gui import main_window
     from contitool.gui.app import create_window
@@ -90,7 +91,7 @@ def test_gui_reads_only_after_the_user_confirms(monkeypatch) -> None:
         loop = QEventLoop()
         win.runner.operation_finished.connect(loop.quit)
         win.read_over_can()
-        QTimer.singleShot(5000, loop.quit)
+        fail_after(loop)
         loop.exec()  # identification finished
         win.runner.operation_finished.disconnect(loop.quit)
         for _ in range(20):
@@ -98,7 +99,7 @@ def test_gui_reads_only_after_the_user_confirms(monkeypatch) -> None:
         if win.runner.is_busy:  # the backup started: wait for it as well
             loop2 = QEventLoop()
             win.runner.operation_finished.connect(loop2.quit)
-            QTimer.singleShot(5000, loop2.quit)
+            fail_after(loop2)
             loop2.exec()
 
     run(0)
@@ -109,7 +110,7 @@ def test_gui_reads_only_after_the_user_confirms(monkeypatch) -> None:
 
 
 def test_fbl_ecu_warns_and_offers_to_write_backup(monkeypatch) -> None:
-    from PySide6.QtCore import QEventLoop, QTimer
+    from PySide6.QtCore import QEventLoop
 
     from contitool.can import FoundAdapter
     from contitool.gui import connection, main_window
@@ -139,7 +140,7 @@ def test_fbl_ecu_warns_and_offers_to_write_backup(monkeypatch) -> None:
     loop = QEventLoop()
     dlg._check_link()
     dlg._check.finished.connect(loop.quit)
-    QTimer.singleShot(3000, loop.quit)
+    fail_after(loop)
     loop.exec()
     for _ in range(5):
         app.processEvents()
@@ -164,7 +165,7 @@ def test_fbl_ecu_warns_and_offers_to_write_backup(monkeypatch) -> None:
     loop2 = QEventLoop()
     win.runner.operation_finished.connect(loop2.quit)
     win.read_over_can()
-    QTimer.singleShot(5000, loop2.quit)
+    fail_after(loop2)
     loop2.exec()
     win.runner.operation_finished.disconnect(loop2.quit)
     for _ in range(20):
@@ -179,7 +180,7 @@ def test_fbl_ecu_warns_and_offers_to_write_backup(monkeypatch) -> None:
 
 
 def test_unsupported_5q0_and_lear_gateways_are_explained_and_blocked(monkeypatch) -> None:
-    from PySide6.QtCore import QEventLoop, QTimer
+    from PySide6.QtCore import QEventLoop
 
     from contitool.can import FoundAdapter, unsupported_ecu_reason
     from contitool.gui import connection, main_window
@@ -243,7 +244,7 @@ def test_unsupported_5q0_and_lear_gateways_are_explained_and_blocked(monkeypatch
     loop = QEventLoop()
     dlg._check_link()
     dlg._check.finished.connect(loop.quit)
-    QTimer.singleShot(3000, loop.quit)
+    fail_after(loop)
     loop.exec()
     for _ in range(5):
         app.processEvents()
@@ -266,7 +267,7 @@ def test_unsupported_5q0_and_lear_gateways_are_explained_and_blocked(monkeypatch
     loop2 = QEventLoop()
     win.runner.operation_finished.connect(loop2.quit)
     win.read_over_can()
-    QTimer.singleShot(5000, loop2.quit)
+    fail_after(loop2)
     loop2.exec()
     win.runner.operation_finished.disconnect(loop2.quit)
     for _ in range(20):
