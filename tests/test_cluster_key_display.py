@@ -72,7 +72,7 @@ def test_both_reports_distinguish_missing_invalid_and_unregistered_ids(kombi, la
         report = formatter(dflash_info=info)
         assert info["transponder_records"] == snapshot
         assert tr("can.coil.incomplete_list") in report
-        assert any("Key 2:" in line and tr("common.invalid_key_id") in line for line in report.splitlines())
+        assert any(f"{tr("common.report_key_no", number=2)}:" in line and tr("common.invalid_key_id") in line for line in report.splitlines())
     info["transponder_records"] = _records("AA123456", "BB654321", 1)
     lines = formatter(dflash_info=info).splitlines()
     assert any("AA123456" in line and "BB654321" not in line for line in lines)

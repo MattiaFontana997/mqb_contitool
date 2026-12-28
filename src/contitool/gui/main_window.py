@@ -9,8 +9,8 @@ import time
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import QByteArray, QSettings, Qt, QTimer
-from PySide6.QtGui import QAction, QCloseEvent, QKeySequence, QShowEvent
+from PySide6.QtCore import QByteArray, QEvent, QObject, QSettings, Qt, QTimer
+from PySide6.QtGui import QAction, QCloseEvent, QKeySequence, QResizeEvent, QShowEvent
 from PySide6.QtWidgets import (
     QFileDialog,
     QMainWindow,
@@ -133,6 +133,8 @@ from contitool.storage import (
     unit_of_ident,
 )
 
+_DEFAULT_HEIGHT = 840  # the pages are laid out to fit this window with the log open
+
 CURE_TITLE = source_pair("labels.main_window.fixing_programming_fingerprint")
 
 
@@ -143,7 +145,7 @@ class MainWindow(QMainWindow):
         super().__init__()
         self._follows_screen = False
         self.setWindowIcon(build_app_icon())
-        self.resize(1180, 840)
+        self.resize(1180, _DEFAULT_HEIGHT)
         self._fit_minimum()
 
         self.runner = OperationRunner(self)
@@ -165,6 +167,7 @@ class MainWindow(QMainWindow):
         vb_lay.setContentsMargins(16, 6, 16, 4)
         vb_lay.setSpacing(0)
         self.vnci_banner = Callout("warn")
+        self.vnci_banner.layout().setContentsMargins(14, 7, 14, 7)  # always in view: compact, never cut
         self.vnci_banner.label.setText(tr("common.vnci_instability_warning"))
         vb_lay.addWidget(self.vnci_banner)
         self.vnci_banner_wrap.setVisible(False)
@@ -256,6 +259,7 @@ class MainWindow(QMainWindow):
         self.splitter.setStretchFactor(0, 1)
         self.splitter.setSizes([660, 180])
         self._journal_slide = motion.JournalSlide(self.splitter, self.console)
+        self.vnci_banner_wrap.installEventFilter(self)  # its height follows the language and the window width
 
         self.terminal = TerminalScreen(self.conn, self.runner)
         self.conn.in_use = self._adapter_in_use
@@ -291,6 +295,25 @@ class MainWindow(QMainWindow):
         self._refresh_screen()
 
     # ────────────────────────────── window size ──────────────────────────────
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        self._make_room_for_banner()
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if watched is self.vnci_banner_wrap and event.type() in (
+            QEvent.Type.Resize, QEvent.Type.ShowToParent, QEvent.Type.HideToParent,
+        ):  # fmt: skip
+            self._make_room_for_banner()
+        return super().eventFilter(watched, event)
+
+    def _make_room_for_banner(self) -> None:
+        """The VNCI notice takes its lines from the log rather than the page, unless the window has some to spare."""
+        if not hasattr(self, "_journal_slide"):
+            return  # still being built
+        banner = 0 if self.vnci_banner_wrap.isHidden() else self.vnci_banner_wrap.height()
+        spare = max(0, self.height() - _DEFAULT_HEIGHT)
+        self._journal_slide.give_up(max(0, banner - spare))
+
     def _fit_minimum(self) -> None:
         """940x640 where it fits. A small screen, or a large Windows scale factor, leaves fewer logical pixels."""
         avail = self.screen().availableGeometry()
@@ -304,7 +327,7 @@ class MainWindow(QMainWindow):
         else:
             avail = self.screen().availableGeometry()
             self._fit_minimum()
-            self.resize(min(1180, avail.width() - 24), min(840, avail.height() - 64))
+            self.resize(min(1180, avail.width() - 24), min(_DEFAULT_HEIGHT, avail.height() - 64))
             frame = self.frameGeometry()
             frame.moveCenter(avail.center())
             self.move(frame.topLeft())
@@ -2288,7 +2311,7 @@ class MainWindow(QMainWindow):
         self.act_restore.setText(tr("common.write_backup_ecu"))
         self.act_frf.setText(tr("ui.main_window.flash_odis_frf_odx"))
         self.act_sync_calc.setText(
-            tr("Калькулятор WFS5 S0 / S1 / Sync...", "WFS5 S0 / S1 / Sync Calculator...")
+            tr("ui.main_window.sync_calculator")
         )
         self.act_report.setText(tr("common.full_report"))
         self.act_close.setText(tr("common.close_ecu"))

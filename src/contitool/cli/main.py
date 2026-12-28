@@ -717,7 +717,7 @@ def cmd_activate_swap(args: argparse.Namespace) -> int:
     out_p = clean_user_path(args.output)
     out_p.parent.mkdir(parents=True, exist_ok=True)
     out_p.write_bytes(out_df)
-    active_hex = ", ".join(summary["active_fecs"]) or "none"
+    active_hex = ", ".join(summary["active_fecs"]) or tr("cli.main.none")
     print(f"✓ DataFlash Multi-FSC -> {out_p} (NvM 0x7C CRC-32: 0x{summary['nvm_7c_crc32']:08X})")
     print(tr(
         "cli.main.active_fecs_active_fecs_count_active_hex",
@@ -754,7 +754,7 @@ def cmd_parameterize(args: argparse.Namespace) -> int:
 
     for spec in args.export_block or []:
         if "=" not in spec:
-            raise ValueError(f"Expected IDX=PATH for --export-block, got '{spec}'")
+            raise ValueError(tr("cli.main.expected_idx_path", option="--export-block", value=spec))
         idx_s, p_s = spec.split("=", 1)
         idx = int(idx_s, 0)
         dest = clean_user_path(p_s)
@@ -767,7 +767,7 @@ def cmd_parameterize(args: argparse.Namespace) -> int:
 
     for spec in args.import_block or []:
         if "=" not in spec:
-            raise ValueError(f"Expected IDX=PATH for --import-block, got '{spec}'")
+            raise ValueError(tr("cli.main.expected_idx_path", option="--import-block", value=spec))
         idx_s, p_s = spec.split("=", 1)
         idx = int(idx_s, 0)
         blob = clean_user_path(p_s).read_bytes()
@@ -818,7 +818,7 @@ def cmd_parameterize(args: argparse.Namespace) -> int:
 
     for bspec in args.bem_slot or []:
         if "=" not in bspec:
-            raise ValueError(f"Expected SLOT=ROM_IDX for --bem-slot, got '{bspec}'")
+            raise ValueError(tr("cli.main.expected_slot_rom_idx", option="--bem-slot", value=bspec))
         s_tok, r_tok = bspec.split("=", 1)
         s_idx = int(s_tok, 0)
         r_idx = None if r_tok.strip().lower() in ("clear", "empty", "none", "ff") else int(r_tok, 0)
@@ -913,8 +913,8 @@ def cmd_gen_rsa_key(args: argparse.Namespace) -> int:
     disp.finish()
     j_path, priv_path, pub_path = save_rsa1024_keypair_bundle(out_json, kp)
     print(f"✓ JSON        : {j_path}")
-    print(f"✓ Private PEM : {priv_path}")
-    print(f"✓ Public PEM  : {pub_path}")
+    print(f"✓ {tr("cli.main.private_pem"):<11} : {priv_path}")
+    print(f"✓ {tr("cli.main.public_pem"):<11} : {pub_path}")
     return 0
 
 
@@ -939,7 +939,7 @@ def cmd_set_rsa_key(args: argparse.Namespace) -> int:
     elif args.generate_key:
         kp = generate_rsa1024_e3_keypair(reporter=rep)
         j_path, priv_path, _ = save_rsa1024_keypair_bundle(clean_user_path(args.generate_key), kp)
-        print(f"✓ Generated RSA-1024 keypair: {j_path} ({priv_path})")
+        print(tr("cli.main.rsa_keypair_generated", path=j_path, private_path=priv_path))
         swap_mod = bytes.fromhex(kp["n_hex"])
         fbl_mod = swap_mod
     elif args.key:
@@ -1054,7 +1054,7 @@ def cmd_sign_odx(args: argparse.Namespace) -> int:
         out_p = clean_user_path(args.output)
         out_p.parent.mkdir(parents=True, exist_ok=True)
         out_p.write_bytes(sig)
-        print(f"✓ Signature (128 B) -> {out_p}")
+        print(tr("cli.main.signature_saved", path=out_p))
     print(f"<FW-SIGNATURE TYPE=\"A_BYTEFIELD\">{sig.hex().upper()}</FW-SIGNATURE>")
     return 0
 
@@ -1161,7 +1161,7 @@ def cmd_can(args: argparse.Namespace) -> int:
         if action == "verify":
             session_dir = _make_session_dir()
             res = can_verify(args.port, interface=args.interface, session_dir=session_dir, reporter=rep)
-            print(f"✓ RSA status: {res['rsa_status']} | Session: {res['session_dir']}")
+            print(f"✓ {tr("cli.main.rsa_status", status=res['rsa_status'])} | {tr("cli.main.session_part", path=res['session_dir'])}")
         elif action == "backup":
             ident = can_identify(args.port, interface=args.interface)
             print(tr("cli.main.ecu_found"))
@@ -1180,7 +1180,7 @@ def cmd_can(args: argparse.Namespace) -> int:
                 include_extras=not getattr(args, "no_extras", False),
                 reporter=rep,
             )
-            print(f"✓ Backup folder: {res['session_dir']}")
+            print(tr("cli.main.backup_folder", path=res["session_dir"]))
             for w_msg in res.get("warnings") or []:
                 print(f"⚠ {w_msg}", file=sys.stderr)
         elif action == "read-eeprom":
@@ -1196,7 +1196,7 @@ def cmd_can(args: argparse.Namespace) -> int:
                 reporter=rep,
             )
             print(format_eeprom_report(analyze_eeprom(out_bin.read_bytes(), cf_bytes), _out_style(args), str(out_bin)))
-            print(f"✓ Eeprom.bin -> {out_bin} | Session: {res['session_dir']}")
+            print(f"✓ Eeprom.bin -> {out_bin} | {tr("cli.main.session_part", path=res['session_dir'])}")
         elif action == "read-opbt":
             session_dir = _make_session_dir()
             out_bin = clean_user_path(args.out_file) if args.out_file else (session_dir / "Opbt.bin")
@@ -1219,7 +1219,7 @@ def cmd_can(args: argparse.Namespace) -> int:
                     str(out_bin),
                 )
             )
-            print(f"✓ Opbt.bin -> {out_bin} | Session: {res['session_dir']}")
+            print(f"✓ Opbt.bin -> {out_bin} | {tr("cli.main.session_part", path=res['session_dir'])}")
         elif action == "read-mem":
             if args.address is None or args.length is None:
                 raise ValueError(
@@ -1271,7 +1271,7 @@ def cmd_can(args: argparse.Namespace) -> int:
                 session_dir=session_dir,
                 reporter=rep,
             )
-            print(f"✓ Uflash programmed & verified | Session: {res['session_dir']}")
+            print(f"✓ {tr("cli.main.memory_programmed", memory="Uflash")} | {tr("cli.main.session_part", path=res['session_dir'])}")
         elif action == "write-dflash":
             if not args.input:
                 raise ValueError(
@@ -1291,7 +1291,7 @@ def cmd_can(args: argparse.Namespace) -> int:
                 reporter=rep,
             )
             print(
-                f"✓ DataFlash programmed & verified ({res.get('blocks_changed', 0)} blocks) | Session: {res['session_dir']}"
+                f"✓ {tr("cli.main.memory_programmed_blocks", memory="DataFlash", blocks=res.get('blocks_changed', 0))} | {tr("cli.main.session_part", path=res['session_dir'])}"
             )
         elif action == "write-eeprom":
             if not args.input:
@@ -1331,7 +1331,7 @@ def cmd_can(args: argparse.Namespace) -> int:
                 session_dir=session_dir,
                 reporter=rep,
             )
-            print(f"✓ CodeFlash programmed & verified | Session: {res['session_dir']}")
+            print(f"✓ {tr("cli.main.memory_programmed", memory="CodeFlash")} | {tr("cli.main.session_part", path=res['session_dir'])}")
         elif action == "turnkey":
             cp_updates = None
             if args.set_pairs:
@@ -1355,7 +1355,7 @@ def cmd_can(args: argparse.Namespace) -> int:
                 session_dir=session_dir,
                 reporter=rep,
             )
-            print(f"✓ Turnkey CAN workflow complete | Session: {res['session_dir']}")
+            print(f"✓ {tr("cli.main.turnkey_complete")} | {tr("cli.main.session_part", path=res['session_dir'])}")
         elif action == "zdc-upload":
             if not args.input:
                 raise ValueError(
@@ -1450,10 +1450,7 @@ def _run_cli_cluster_sync_or_mqb(
     if action == "export-mqb-immo":
         if not args.dflash or not args.output:
             raise ValueError(
-                tr(
-                    f"{default_family} export-mqb-immo требует --dflash <путь> и -o <MQB-IMMO.bin>.",
-                    f"{default_family} export-mqb-immo requires --dflash <path> and -o <MQB-IMMO.bin>.",
-                )
+                tr("cli.main.export_mqb_immo_requires", family=default_family)
             )
         in_p = clean_user_path(args.dflash)
         out_p = clean_user_path(args.output)
@@ -1466,10 +1463,7 @@ def _run_cli_cluster_sync_or_mqb(
             (parsed.get("sync_modules") or {}).get("label_en", ""),
         )
         print(
-            tr(
-                f"Экспортирован 189 Б MQB-IMMO: {out_p} (VIN: {vin}, модули: {sync_lbl})",
-                f"Exported 189 B MQB-IMMO: {out_p} (VIN: {vin}, modules: {sync_lbl})",
-            )
+            tr("cli.main.mqb_immo_exported", path=out_p, vin=vin, modules=sync_lbl)
         )
         return 0
 
@@ -1510,10 +1504,7 @@ def _run_cli_cluster_sync_or_mqb(
         elv_cs = str((parsed_elv.get("block34") or {}).get("slot_a_hex") or "") or None
         if not elv_cs:
             raise ValueError(
-                tr(
-                    "Не удалось извлечь ELV CS (Block 34) из указанного --elv-dflash.",
-                    "Could not extract ELV CS (Block 34) from --elv-dflash.",
-                )
+                tr("cli.main.elv_cs_not_extracted")
             )
 
     calc = fpke_calculate_s0_s1_from_cs(
@@ -1820,8 +1811,8 @@ def cmd_fpke(args: argparse.Namespace) -> int:
                 reporter=rep,
             )
             print(
-                f"\n✓ DataFlash written & verified ({res['blocks_written']} blocks, erased {res['blocks_erased']}) "
-                f"| Session: {res['session_dir']}"
+                f"\n✓ {tr("cli.main.memory_written_erased", memory="DataFlash", blocks=res['blocks_written'], erased=res['blocks_erased'])} "
+                f"| {tr("cli.main.session_part", path=res['session_dir'])}"
             )
             return 0
         if action == "reset-b2000":
@@ -1878,8 +1869,8 @@ def cmd_fpke(args: argparse.Namespace) -> int:
                     idauth_info=res.get("idauth"),
                 )
             )
-            extra_out = f" | Output: {out_file}" if out_file is not None else ""
-            print(f"\n✓ Session: {res['session_dir']} | Report: {res['report_path']}{extra_out}")
+            extra_out = f" | {tr("cli.main.output_part", path=out_file)}" if out_file is not None else ""
+            print(f"\n✓ {tr("cli.main.session_part", path=res['session_dir'])} | {tr("cli.main.report_part", path=res['report_path'])}{extra_out}")
         else:
             sdir = out_file.parent if out_file is not None else default_session_dir(base_out, f"fpke_{args.mode}")
             res = can_fpke_read_region(
@@ -1911,7 +1902,7 @@ def cmd_fpke(args: argparse.Namespace) -> int:
                         idauth_info=res.get("idauth"),
                     )
                 )
-            print(f"\n✓ Output: {res['output']} | Report: {res['report_path']}")
+            print(f"\n✓ {tr("cli.main.output_part", path=res['output'])} | {tr("cli.main.report_part", path=res['report_path'])}")
     finally:
         disp.finish()
     return 0
@@ -2071,8 +2062,8 @@ def cmd_kombi(args: argparse.Namespace) -> int:
                 reporter=rep,
             )
             print(
-                f"\n✓ 17 Kombi EEL DataFlash written & verified ({res['blocks_written']} records: {', '.join(res.get('written_eel_ids', []))}) "
-                f"| Session: {res['session_dir']}"
+                f"\n✓ {tr("cli.main.kombi_records_written", records=res['blocks_written'], ids=', '.join(res.get('written_eel_ids', [])))} "
+                f"| {tr("cli.main.session_part", path=res['session_dir'])}"
             )
             return 0
         if action == "reset-b2000":
@@ -2112,8 +2103,8 @@ def cmd_kombi(args: argparse.Namespace) -> int:
                 ident=res.get("ident"),
             )
         )
-        extra_out = f" | Output: {out_file}" if out_file is not None else ""
-        print(f"\n✓ Session: {res['session_dir']} | Report: {res['report_path']}{extra_out}")
+        extra_out = f" | {tr("cli.main.output_part", path=out_file)}" if out_file is not None else ""
+        print(f"\n✓ {tr("cli.main.session_part", path=res['session_dir'])} | {tr("cli.main.report_part", path=res['report_path'])}{extra_out}")
     finally:
         disp.finish()
     return 0
@@ -2599,7 +2590,7 @@ def cmd_mrr(args: argparse.Namespace) -> int:
             out_p.write_bytes(fsc)
             print(f"✓ MRR SWaP FSC ({len(fsc)} B) -> {out_p}")
         hex_up = fsc.hex().upper()
-        print(f"SWaP Activation HEX: {hex_up}")
+        print(tr("cli.main.swap_activation_hex", hex=hex_up))
         print(f"UDS 2E 3C 01: 2E3C01{hex_up}")
         return 0
 
@@ -3649,10 +3640,7 @@ def cmd_elv(args: argparse.Namespace) -> int:
                 crc_a_h = (cl_pass.get("immo") or {}).get("crc32_a_le")
             if not (ecu_h and tcu_h and crc_a_h):
                 raise ValueError(
-                    tr(
-                        "elv recover-cs требует --ecu-cs, --tcu-cs и --crc-a (или --cluster-dflash).",
-                        "elv recover-cs requires --ecu-cs, --tcu-cs, and --crc-a (or --cluster-dflash).",
-                    )
+                    tr("cli.main.recover_cs_requires")
                 )
             res = can_elv_recover_cs_via_02f9(
                 port,
@@ -3959,19 +3947,19 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p_canhacker.set_defaults(func=cmd_canhacker)
 
     def _add_sync_calc_args(p: argparse.ArgumentParser) -> None:
-        p.add_argument("--dash-cs", help=tr("16 Б MQB CS приборки (32 HEX)", "16 B cluster MQB CS / K_c (32 HEX)"))
-        p.add_argument("--crc-a", help=tr("CRC-32 Slot A (8 HEX LE, EEL 0x68+0x38)", "CRC-32 Slot A (8 HEX LE, EEL 0x68+0x38)"))
-        p.add_argument("--crc-b", help=tr("CRC-32 Slot B (8 HEX LE, EEL 0x68+0x3C)", "CRC-32 Slot B (8 HEX LE, EEL 0x68+0x3C)"))
-        p.add_argument("--ecu-cs", help=tr("16 Б ECU CS 01 Двигатель (32 HEX)", "16 B 01 Engine ECU CS (32 HEX)"))
-        p.add_argument("--tcu-cs", help=tr("16 Б TCU CS 02 КПП / DSG (32 HEX)", "16 B 02 Gearbox TCU CS (32 HEX)"))
-        p.add_argument("--elv-cs", help=tr("16 Б ELV CS 2B Защёлка руля (32 HEX)", "16 B 2B Steering Lock ELV CS (32 HEX)"))
-        p.add_argument("--elv-dflash", help=tr("Путь к дампу DFlash 2B ELV (32/64 КБ) для автоизвлечения ELV CS", "Path to 2B ELV DFlash (32/64 KB) to auto-extract ELV CS"))
-        p.add_argument("--ocu-cs", help=tr("16 Б OCU CS 75 Телематика (32 HEX)", "16 B 75 Telematics OCU CS (32 HEX)"))
-        p.add_argument("--msg2-cs", help=tr("16 Б MSG_2 CS (32 HEX)", "16 B MSG_2 CS (32 HEX)"))
-        p.add_argument("--partners-mask", type=_parse_u8_hex, help=tr("Байт привязанных модулей EEL 0x68+0x41 (например 03, 21, 23)", "Adapted modules mask byte EEL 0x68+0x41 (e.g. 03, 21, 23)"))
+        p.add_argument("--dash-cs", help=tr("cli.main.dash_cs_help"))
+        p.add_argument("--crc-a", help=tr("cli.main.crc_a_help"))
+        p.add_argument("--crc-b", help=tr("cli.main.crc_b_help"))
+        p.add_argument("--ecu-cs", help=tr("cli.main.ecu_cs_help"))
+        p.add_argument("--tcu-cs", help=tr("cli.main.tcu_cs_help"))
+        p.add_argument("--elv-cs", help=tr("cli.main.elv_cs_help"))
+        p.add_argument("--elv-dflash", help=tr("cli.main.elv_dflash_help"))
+        p.add_argument("--ocu-cs", help=tr("cli.main.ocu_cs_help"))
+        p.add_argument("--msg2-cs", help=tr("cli.main.msg2_cs_help"))
+        p.add_argument("--partners-mask", type=_parse_u8_hex, help=tr("cli.main.partners_mask_help"))
         p.add_argument("--vin", help=tr("cli.main.target_17_character_vehicle_vin"))
         p.add_argument("--power-class", type=_parse_u8_hex, help=tr("cli.main.vehicle_powerclass_byte_hex_e_g_6f"))
-        p.add_argument("--json", dest="json_out", action="store_true", help=tr("Вывести результат calc-sync в формате JSON", "Print calc-sync result as JSON"))
+        p.add_argument("--json", dest="json_out", action="store_true", help=tr("cli.main.calc_sync_json_help"))
 
     p_fpke = _add(
         "fpke",
@@ -4355,9 +4343,9 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p_elv.add_argument("--seed10", help=tr("cli.main.optional_10_byte_eeh_seed10_key_20"))
     p_elv.add_argument("--cluster-dflash", help=tr("cli.main.path_17_fpk_e_cluster_dflash_bin_2"))
     p_elv.add_argument("--cluster-cflash", help=tr("cli.main.optional_17_fpk_e_cluster_cflash_bin"))
-    p_elv.add_argument("--ecu-cs", help=tr("16 Б ECU CS 01 Двигатель (32 HEX, для recover-cs)", "16 B 01 Engine ECU CS (32 HEX, for recover-cs)"))
-    p_elv.add_argument("--tcu-cs", help=tr("16 Б TCU CS 02 КПП / DSG (32 HEX, для recover-cs)", "16 B 02 Gearbox TCU CS (32 HEX, for recover-cs)"))
-    p_elv.add_argument("--crc-a", help=tr("CRC-32 Slot A приборки (8 HEX LE, для recover-cs)", "Cluster CRC-32 Slot A (8 HEX LE, for recover-cs)"))
+    p_elv.add_argument("--ecu-cs", help=tr("cli.main.ecu_cs_recover_help"))
+    p_elv.add_argument("--tcu-cs", help=tr("cli.main.tcu_cs_recover_help"))
+    p_elv.add_argument("--crc-a", help=tr("cli.main.crc_a_recover_help"))
     p_elv.add_argument("--vin", help=tr("cli.main.target_17_character_vehicle_vin"))
     p_elv.add_argument("--k5", "--slot-a", dest="k5", help=tr("cli.main.new_16_byte_wfs5_k_5_slot"))
     p_elv.add_argument("--current-k5", help=tr("cli.main.current_16_byte_elv_k_5_key"))

@@ -1962,7 +1962,7 @@ def can_health_check(
             except RuntimeError as dtc_err:
                 result["dtc_supported"] = False
                 result["dtc_error"] = str(dtc_err)
-                reporter.warning(f"DTC read warning: {dtc_err}")
+                reporter.warning(tr("common.dtc_read_warning", error=dtc_err))
 
             result["complete"] = True
             reporter.progress(100, 100)
@@ -3571,7 +3571,7 @@ def _program_application_uds(
                         done,
                         APP_SIZE,
                         unit="B",
-                        detail=f"Block {blk_idx + 1}/{total_blocks} (seq 0x{seq:02X})",
+                        detail=tr("can.workflows.block_progress", block=blk_idx + 1, total=total_blocks, seq=f"{seq:02X}"),
                     )
                 if (blk_idx + 1) % 250 == 0 or done == APP_SIZE:
                     reporter.can_log(

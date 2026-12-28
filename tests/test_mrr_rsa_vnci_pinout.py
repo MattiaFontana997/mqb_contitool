@@ -413,7 +413,7 @@ def test_mrr_custom_swap_rsa_key_all_8_profiles_and_fsc_signing(tmp_path: Path, 
         == 0
     )
     out_stdout = capsys.readouterr().out
-    assert "SWaP Activation HEX: 1107FFFFFFFF0331A40B99CC" in out_stdout
+    assert "HEX активации SWaP: 1107FFFFFFFF0331A40B99CC" in out_stdout
     assert mrr_verify_swap_fsc(fsc_out.read_bytes(), custom_mod)["signature_valid"] is True
 
     # 4. Verify live CAN `can_mrr_set_swap_rsa_key` + stock restore on FakeMrrBus

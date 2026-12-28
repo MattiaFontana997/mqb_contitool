@@ -84,7 +84,7 @@ def build_protection_page(screen: FpkeScreen, lay: QVBoxLayout) -> None:
         tr("ui.cluster.protection.ika_key_j533_gateway_16_b"),
         ed_ika,
         trailing=(btn_gen_ika, btn_cp_ika),
-        tip=(by_id.get("ika_cp3") or {}).get("role") or "EEL 0x6B (CP /3 working key, UDS 00BE)",
+        tip=tr("ui.cluster.protection.ika_tip"),
     )
     bind_hex_validator(ed_ika, b_ika, 16)
     sec_cp.body.addWidget(c_ika)
@@ -127,7 +127,7 @@ def build_protection_page(screen: FpkeScreen, lay: QVBoxLayout) -> None:
         lbl_prng = QLabel(f"PRNG: {(cp_st.get('prng_0') or '—').upper()}")
         lbl_prng.setFont(mono_font(11))
         set_tone(lbl_prng, "muted")
-        lbl_rec2 = QLabel(f"CP STATUS: {(cp_st.get('record_2_first_10') or '—').upper()}")
+        lbl_rec2 = QLabel(f"{tr("ui.cluster.protection.cp_status")}: {(cp_st.get('record_2_first_10') or '—').upper()}")
         lbl_rec2.setFont(mono_font(11))
         set_tone(lbl_rec2, "muted")
         ds_lay.addWidget(lbl_prng)
@@ -245,7 +245,7 @@ def build_keys_page(screen: FpkeScreen, lay: QVBoxLayout) -> None:
         cell_w, b_lbl = field_box(
             tr("ui.cluster.protection.key_slot_idx", slot_idx=slot_idx + 1),
             ed_k,
-            tip=f"EEL 0x67 slot {slot_idx + 1} (4-byte u32 LE transponder ID)",
+            tip=tr("ui.cluster.protection.key_slot_tip", slot=slot_idx + 1),
         )
         key_edits.append(ed_k)
         key_badges.append(b_lbl)
@@ -373,7 +373,7 @@ def _add_instrument_fields(
         tr("ui.cluster.protection.long_coding_20_b"),
         ed_coding,
         trailing=(btn_cp_cod,),
-        tip="EEL 0x30 + 11..30 (DID 0x0600, 20 bytes)",
+        tip=tr("ui.cluster.protection.coding_tip"),
     )
     bind_hex_validator(ed_coding, b_cod, 20, allow_empty=True)
 

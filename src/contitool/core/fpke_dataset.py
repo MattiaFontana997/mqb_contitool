@@ -1830,9 +1830,9 @@ def format_fpke_dataset_report(info: dict[str, Any]) -> str:
         return tr("core.fpke_dataset.report_unsupported", reasons="; ".join(reasons) or "—")
 
     gen = info.get("generation") or "—"
-    slot_detail = f"Coding Byte 2 = 0x{info.get('coding_byte2', 0):02X}"
+    slot_detail = f"{tr("common.report_coding")}: {tr("common.report_byte", number=2)} = 0x{info.get('coding_byte2', 0):02X}"
     if gen == "32slot" and info.get("coding_byte18") is not None:
-        slot_detail += f", Byte 18 = 0x{info.get('coding_byte18', 0):02X}"
+        slot_detail += f", {tr("common.report_byte", number=18)} = 0x{info.get('coding_byte18', 0):02X}"
     lines = [
         tr("core.fpke_dataset.report_header", gen=gen),
         f"  {tr('core.fpke_dataset.label_carline')}: {info.get('carline_label', '—')}",
@@ -1841,7 +1841,7 @@ def format_fpke_dataset_report(info: dict[str, Any]) -> str:
     ]
     if info.get("cluster_brand_label") and info.get("cluster_brand_label") != "—":
         pn = f" ({info['part_number']})" if info.get("part_number") else ""
-        lines.append(f"  Brand: {info['cluster_brand_label']}{pn}")
+        lines.append(f"  {tr("core.fpke_dataset.report_brand")}: {info['cluster_brand_label']}{pn}")
     if info.get("matched_preset_id"):
         lines.append(f"  {tr('core.fpke_dataset.label_preset')}: {info['matched_preset_id']}")
     lines.append("")
@@ -1849,12 +1849,17 @@ def format_fpke_dataset_report(info: dict[str, Any]) -> str:
     for s in info.get("slots") or []:
         mark = "*" if s.get("is_active") else " "
         if not s.get("populated"):
-            lines.append(f"  {mark} Slot {s['slot']} (0x{s['even_eel_id']:02X}/0x{s['odd_eel_id']:02X}): empty")
+            lines.append(f"  {mark} {tr("common.report_slot", slot=s['slot'])} (0x{s['even_eel_id']:02X}/0x{s['odd_eel_id']:02X}): {tr("common.empty")}")
             continue
         lines.append(
-            f"  {mark} Slot {s['slot']} (0x{s['even_eel_id']:02X}/0x{s['odd_eel_id']:02X}): "
-            f"max={s['max_volume_l']:.1f} L, full={s['full_threshold_l']:.1f} L, "
-            f"reserve={s['reserve_warning_l']:.1f} L, sensors={s['active_sensor_count']}"
+            f"  {mark} {tr("common.report_slot", slot=s['slot'])} (0x{s['even_eel_id']:02X}/0x{s['odd_eel_id']:02X}): "
+            + tr(
+                "core.fpke_dataset.report_slot_values",
+                max_l=f"{s['max_volume_l']:.1f}",
+                full_l=f"{s['full_threshold_l']:.1f}",
+                reserve_l=f"{s['reserve_warning_l']:.1f}",
+                sensors=s["active_sensor_count"],
+            )
         )
     return "\n".join(lines)
 

@@ -147,10 +147,14 @@ def reveal(view: QWidget) -> None:
 class JournalSlide:
     """Animate only the splitter handle. A manual resize remains the next open height."""
 
+    MINIMUM = 120  # the header and the last lines of the log
+
     def __init__(self, splitter: QSplitter, journal: QWidget) -> None:
         self._splitter = splitter
         self._journal = journal
         self._height = 185
+        self._given_up = 0
+        self._resized_by_hand = False
         self._open = False
         self._animation = transition(splitter, 190)
         self._animation.valueChanged.connect(self._set_height)
@@ -159,9 +163,26 @@ class JournalSlide:
 
     def _dragged(self, _pos: int, _index: int) -> None:
         self._animation.stop()
-        self._height = max(120, self._splitter.sizes()[1])
+        self._height = max(self.MINIMUM, self._splitter.sizes()[1])
+        self._resized_by_hand = True
         self._open = True
-        self._journal.setMinimumHeight(120)
+        self._journal.setMinimumHeight(self.MINIMUM)
+
+    def _open_height(self) -> int:
+        """A height the user chose is kept; the default one makes room for a notice above the pages."""
+        return self._height if self._resized_by_hand else max(self.MINIMUM, self._height - self._given_up)
+
+    def give_up(self, height: int) -> None:
+        """Leave this much of the default height to the page, down to the minimum."""
+        if height == self._given_up:
+            return
+        self._given_up = height
+        if self._resized_by_hand or not self._open:
+            return
+        if self._animation.state() == QVariantAnimation.State.Running:
+            self._animation.setEndValue(self._open_height())
+        else:
+            self._set_height(self._open_height())
 
     def set_open(self, show: bool) -> None:
         if show == self._open:
@@ -175,7 +196,7 @@ class JournalSlide:
         self._journal.setMinimumHeight(1)
         self._journal.show()
         self._animation.setStartValue(start)
-        self._animation.setEndValue(self._height if show else 1)
+        self._animation.setEndValue(self._open_height() if show else 1)
         self._animation.setDuration(195 if show else 150)
         self._set_height(max(1, start))
         self._animation.start()
@@ -186,9 +207,9 @@ class JournalSlide:
 
     def _finish(self) -> None:
         self._journal.setVisible(self._open)
-        self._journal.setMinimumHeight(120)
+        self._journal.setMinimumHeight(self.MINIMUM)
         if self._open:
-            self._set_height(self._height)
+            self._set_height(self._open_height())
 
 
 class Disclosure(QWidget):

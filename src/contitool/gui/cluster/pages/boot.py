@@ -79,8 +79,8 @@ def _add_key_section(screen: FpkeScreen, lay: QVBoxLayout, df_bytes: bytes | Non
                     "0xFF20ED00",
                     "0xFF20ED00 (Dflash + 0xED00, 128 B LE, e=3)",
                 ),
-                (tr("ui.cluster.boot.ver"), ver_hex, "0xED80 key version"),
-                ("FDS", fds_hex, "FDS project data @ 0xED80"),
+                (tr("ui.cluster.boot.ver"), ver_hex, tr("ui.cluster.boot.key_version_tip")),
+                ("FDS", fds_hex, tr("ui.cluster.boot.fds_tip")),
             )
         ):
             if idx_m > 0:

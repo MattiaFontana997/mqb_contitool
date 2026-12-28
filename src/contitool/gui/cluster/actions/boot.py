@@ -92,7 +92,7 @@ def embed_fbl_rsa_key_from_file(screen: FpkeScreen, path: Path | str | None = No
             screen,
             tr("ui.cluster.boot.select_rsa_1024_e_3_key_file"),
             str(default_dir),
-            f"RSA-1024 Key (*.json *.pem *.bin);;{tr("common.all_files")} (*)",
+            f"{tr("ui.cluster.boot.rsa_key_filter")} (*.json *.pem *.bin);;{tr("common.all_files")} (*)",
         )
         if not picked:
             return

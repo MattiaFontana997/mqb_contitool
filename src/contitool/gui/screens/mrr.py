@@ -2163,16 +2163,16 @@ class MrrScreen(UnitScreen):
         if swap_uds.get("rsa_key_kind"):
             rk = str(swap_uds["rsa_key_kind"])
             if rk == "dev_x720":
-                rk_lbl = "Dev (X720)"
+                rk_lbl = tr("ui.mrr.rsa_dev")
             elif rk == "series_0780":
-                rk_lbl = "Series (0771/0780)"
+                rk_lbl = tr("ui.mrr.rsa_series")
             else:
                 rk_lbl = f"{str(swap_uds.get('rsa_modulus_prefix_hex') or '').upper()[:12]}…"
             meta_parts.append(f"RSA 3C05: {rk_lbl}")
         if swap_uds.get("coding_byte12_13_hex"):
             grps = swap_uds.get("coding_groups") or []
             g_str = f" ({','.join(str(x) for x in grps)})" if len(grps) == 4 else ""
-            meta_parts.append(f"Coding 0600[12..13]: {swap_uds['coding_byte12_13_hex']}{g_str}")
+            meta_parts.append(f"{tr("ui.mrr.coding_field", field="0600[12..13]")}: {swap_uds['coding_byte12_13_hex']}{g_str}")
         if meta_parts:
             lbl_meta = QLabel("  ·  ".join(meta_parts))
             lbl_meta.setFont(mono_font(10))
@@ -2953,7 +2953,7 @@ class MrrScreen(UnitScreen):
                 ),
                 (tr("ui.mrr.writes_00be_00bd"), f"{fee.get('cnt_00be', 0)} / {fee.get('cnt_00bd', 0)}", ""),
                 (
-                    "SHADOW SECRET",
+                    tr("ui.mrr.shadow_secret"),
                     tr("ui.mrr.present") if fee.get("shadow_secret_present") else tr("ui.mrr.absent"),
                     "info" if fee.get("shadow_secret_present") else "muted",
                 ),
@@ -4645,7 +4645,7 @@ class MrrScreen(UnitScreen):
             holder: list[TextResultDialog] = []
 
             def copy_hex() -> None:
-                self._copy_text(hex_str, "SWaP Activation HEX")
+                self._copy_text(hex_str, tr("ui.mrr.swap_activation_hex"))
 
             def to_terminal() -> None:
                 holder[0].accept()

@@ -150,7 +150,7 @@ def _gen_prime_512_for_e3(reporter: OperationReporter, label: str, base_pct: int
             reporter.progress(
                 min(base_pct + 35, base_pct + attempts // 8),
                 100,
-                detail=f"{label}: tested {attempts} candidates…",
+                detail=tr("core.crypto.tested_candidates", label=label, attempts=attempts),
             )
         cand = secrets.randbits(512) | (3 << 510) | 1
         rem = cand % 3

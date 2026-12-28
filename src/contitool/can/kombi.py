@@ -1830,7 +1830,7 @@ def kombi_read_raw_physical_dflash_in_session(
                 len(phys_data),
                 KOMBI_DFLASH_POOL_SIZE,
                 unit="B",
-                detail=f"Physical DataFlash @ 0x{addr:08X}",
+                detail=tr("can.kombi.physical_dataflash_at", address=f"0x{addr:08X}"),
             )
             if idx % 24 == 0 and idx > 0:
                 with contextlib.suppress(Exception):
@@ -1915,7 +1915,7 @@ def kombi_read_all_eel_in_session(
     phys_table_addr = int(prof["ram_eel_phys_table_addr"])
 
     reporter.reset_stage_timer()
-    reporter.progress(0, logical_total, unit="B", detail=f"EEL DataFlash ({n_blocks} blocks)")
+    reporter.progress(0, logical_total, unit="B", detail=tr("can.kombi.eel_dataflash_blocks", blocks=n_blocks))
 
     # 1. Reconstruct EEL 0x0063 (126 B) and EEL 0x0064 (146 B on 0310 / 42 B on 2220) via staging RAM
     eel_0063 = bytearray(b"\xff" * eel_ids[0x0063])

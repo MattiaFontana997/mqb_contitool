@@ -817,10 +817,10 @@ class BcmScreen(UnitScreen):
         c_ika, _ = field_box(
             tr("ui.bcm.individual_key_ika_16_b_did_0x00be"),
             self.ed_read_ika,
-            badge_text="16 B" if self._ika_hex else ("VIRGIN" if is_ika_virgin else ""),
+            badge_text="16 B" if self._ika_hex else (tr("ui.bcm.virgin_badge") if is_ika_virgin else ""),
             badge_tone="ok" if self._ika_hex else ("warn" if is_ika_virgin else "muted"),
             trailing=(btn_cp_ika,),
-            tip=f"RAM working IKA @ 0x{int(self._profile['ika_working_addr']):08X}",
+            tip=tr("ui.bcm.ika_ram_tip", address=f"0x{int(self._profile['ika_working_addr']):08X}"),
         )
         sec_read.body.addWidget(c_ika)
 
@@ -837,10 +837,10 @@ class BcmScreen(UnitScreen):
         c_gfa, _ = field_box(
             tr("ui.bcm.vehicle_group_key_gfa_16_b_did"),
             self.ed_read_gfa,
-            badge_text="16 B" if self._gfa_hex else ("VIRGIN" if self._gfa_virgin else ""),
+            badge_text="16 B" if self._gfa_hex else (tr("ui.bcm.virgin_badge") if self._gfa_virgin else ""),
             badge_tone="ok" if self._gfa_hex else ("warn" if self._gfa_virgin else "muted"),
             trailing=(btn_cp_gfa,),
-            tip=f"RAM AES GFA buf @ 0x{int(self._profile['gfa_aes_buf']):08X}",
+            tip=tr("ui.bcm.gfa_ram_tip", address=f"0x{int(self._profile['gfa_aes_buf']):08X}"),
         )
         sec_read.body.addWidget(c_gfa)
 

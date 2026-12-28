@@ -2500,7 +2500,7 @@ class ElvScreen(UnitScreen):
         pcb_disp = f"{pc_val} / {cfg_val} / {brand_val}"
         ed_pcb = _ro_line(pcb_disp if pcb_disp != "— / — / —" else "", "—")
         c_pcb, _ = field_box(
-            "POWERCLASS / CONFIG / BRAND",
+            tr("ui.elv.pcb_field"),
             ed_pcb,
             badge_text="02ED",
             badge_tone="muted",
@@ -2720,7 +2720,7 @@ class ElvScreen(UnitScreen):
                         lbl_s10.setToolTip(str(self._pflash_path))
                 else:
                     s10_hex = str((parsed or {}).get("seed10_hex") or "")
-                    lbl_s10 = QLabel(f"seed10 auto: {s10_hex}" if s10_hex else "seed10 auto")
+                    lbl_s10 = QLabel(tr("ui.elv.seed10_auto") + (f": {s10_hex}" if s10_hex else ""))
                 lbl_s10.setFont(mono_font(10))
                 set_tone(lbl_s10, "info")
                 sl.addWidget(lbl_s10)
@@ -4214,7 +4214,7 @@ class ElvScreen(UnitScreen):
             summary_html=(
                 f"<b>VIN:</b> <code>{html.escape(vin)}</code><br>"
                 f"<b>{tr("ui.elv.new_k_5_slot")}:</b> <code>{html.escape(new_k5)}</code><br>"
-                f"<b>PowerClass / Config / Brand:</b> <code>0x{pc:02X}</code> / <code>0x{cfg:02X}</code> / <code>0x{brand:02X}</code>"
+                f"<b>PowerClass / {tr("common.report_config")} / {tr("core.fpke_dataset.report_brand")}:</b> <code>0x{pc:02X}</code> / <code>0x{cfg:02X}</code> / <code>0x{brand:02X}</code>"
             ),
             action_label=tr("ui.elv.adapt_over_can"),
             via_gateway=self._via_gateway,
