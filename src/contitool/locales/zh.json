@@ -6828,6 +6828,8 @@
     "ui.cluster.boot.factory_vag_key": "VAG 原厂密钥",
     "ui.cluster.boot.failed_save_cflash_bin": "无法保存 Cflash.bin",
     "ui.cluster.boot.fbl_aeskey": ".FBL_AESKEY",
+    "ui.cluster.boot.fbl_key_unavailable": "不可用",
+    "ui.cluster.boot.fbl_key_unavailable_kombi": "不适用于 Kombi VDD 仪表：仅已知 FPK_E 的 FBL 密钥位置。转储未被修改。",
     "ui.cluster.boot.fbl_rsa_1024_key_embedded_into_dataflash": "已将 FBL RSA-1024 密钥嵌入 DataFlash（0xFF20ED00，N={modulus}…）。",
     "ui.cluster.boot.fds_tip": "FDS 项目数据 @ 0xED80",
     "ui.cluster.boot.file": "从文件加载…",

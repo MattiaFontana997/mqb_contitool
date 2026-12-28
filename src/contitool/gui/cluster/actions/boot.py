@@ -34,8 +34,22 @@ if TYPE_CHECKING:
     from contitool.gui.screens.fpke import FpkeScreen
 
 
+def supports_fbl_rsa_key(screen: FpkeScreen) -> bool:
+    """The only known `.FBL_RSAKEY` location (`0xFF20ED00`) is the FPK_E one; no Kombi (V850E2) location is known."""
+    return not screen._is_kombi_mode()
+
+
+def _fbl_rsa_key_blocked(screen: FpkeScreen) -> bool:
+    if supports_fbl_rsa_key(screen):
+        return False
+    screen.note.emit(tr("ui.cluster.boot.fbl_key_unavailable_kombi"))
+    return True
+
+
 def generate_and_embed_fbl_rsa_key(screen: FpkeScreen) -> None:
     """Generate a new RSA-1024 (e=3) keypair, save key bundle, and embed its public modulus into DataFlash 0xFF20ED00."""
+    if _fbl_rsa_key_blocked(screen):
+        return
     df_bytes, _ = screen._own_dflash_and_cflash()
     if df_bytes is None or screen.runner.is_busy:
         return
@@ -79,6 +93,8 @@ def generate_and_embed_fbl_rsa_key(screen: FpkeScreen) -> None:
 
 def embed_fbl_rsa_key_from_file(screen: FpkeScreen, path: Path | str | None = None) -> None:
     """Load an RSA-1024 (e=3) key from `.json`, `.pem`, `.bin`, or hex string and embed it into DataFlash `0xFF20ED00`."""
+    if _fbl_rsa_key_blocked(screen):
+        return
     df_bytes, _ = screen._own_dflash_and_cflash()
     if df_bytes is None:
         return
@@ -176,6 +192,8 @@ def sign_odx_datablock(screen: FpkeScreen) -> None:
 
 def restore_stock_fbl_rsa_key(screen: FpkeScreen) -> None:
     """Restore the stock VAG FBL RSA-1024 public modulus in DataFlash `0xFF20ED00`."""
+    if _fbl_rsa_key_blocked(screen):
+        return
     df_bytes, _ = screen._own_dflash_and_cflash()
     if df_bytes is None:
         return

@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
 )
 
 from contitool.core.fpke import analyze_fpke_dflash_fbl_key
+from contitool.gui.cluster.actions.boot import supports_fbl_rsa_key
 from contitool.gui.cluster.fields import compact_section, copy_hex
 from contitool.gui.theme import mono_font, set_tone
 from contitool.gui.widgets.fields import field_box
@@ -44,19 +45,23 @@ def build_boot_page(screen: FpkeScreen, lay: QVBoxLayout) -> None:
 
 
 def _add_key_section(screen: FpkeScreen, lay: QVBoxLayout, df_bytes: bytes | None, *, busy: bool) -> None:
+    key_supported = supports_fbl_rsa_key(screen)
+    if not key_supported:
+        df_bytes = None  # never read a Kombi dump at the FPK_E key address
     sec_key = compact_section(Section())
     sec_key.set_text(
         tr("ui.cluster.boot.custom_fbl_rsa_1024_key_dataflash"),
-        tr("ui.cluster.boot.bolo_bootloaders_128_byte_rsa_1024_public"),
+        tr("ui.cluster.boot.bolo_bootloaders_128_byte_rsa_1024_public") if key_supported else "",
     )
     fbl_key = analyze_fpke_dflash_fbl_key(df_bytes) if df_bytes is not None else {"state": "missing"}
-    k_state = str(fbl_key.get("state") or "missing")
+    k_state = str(fbl_key.get("state") or "missing") if key_supported else "unsupported"
     k_badge_map = {
         "stock": (tr("ui.cluster.boot.factory_vag_key"), "info"),
         "custom": (tr("ui.cluster.boot.custom_rsa_1024_key"), "ok"),
         "blank": (tr("ui.cluster.boot.blank_ff_128"), "warn"),
         "invalid": (tr("ui.cluster.boot.invalid_modulus"), "err"),
         "missing": (tr("ui.cluster.boot.dataflash_not_loaded"), "muted"),
+        "unsupported": (tr("ui.cluster.boot.fbl_key_unavailable"), "muted"),
     }
     k_txt, k_tone = k_badge_map.get(k_state, (k_state, "muted"))
     sec_key.head.addWidget(status_readout(k_txt, k_tone), 0, Qt.AlignmentFlag.AlignVCenter)
@@ -126,6 +131,11 @@ def _add_key_section(screen: FpkeScreen, lay: QVBoxLayout, df_bytes: bytes | Non
             trailing=(btn_cp_be, btn_cp_le),
         )
         sec_key.body.addWidget(c_mod)
+
+    if not key_supported:
+        unavailable = Callout("info")
+        unavailable.label.setText(tr("ui.cluster.boot.fbl_key_unavailable_kombi"))
+        sec_key.body.addWidget(unavailable)
 
     btn_gen_key = button(
         tr("ui.cluster.boot.generate_embed_key"),

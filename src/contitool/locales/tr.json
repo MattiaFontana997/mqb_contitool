@@ -6828,6 +6828,8 @@
     "ui.cluster.boot.factory_vag_key": "VAG fabrika anahtarı",
     "ui.cluster.boot.failed_save_cflash_bin": "Cflash.bin kaydedilemedi",
     "ui.cluster.boot.fbl_aeskey": ".FBL_AESKEY anahtarı",
+    "ui.cluster.boot.fbl_key_unavailable": "Kullanılamıyor",
+    "ui.cluster.boot.fbl_key_unavailable_kombi": "Kombi VDD gösterge panellerinde kullanılamaz: FBL anahtarının konumu yalnızca FPK_E için biliniyor. Döküm değiştirilmedi.",
     "ui.cluster.boot.fbl_rsa_1024_key_embedded_into_dataflash": "FBL RSA-1024 anahtarı DataFlash'a yerleştirildi (0xFF20ED00, N={modulus}…).",
     "ui.cluster.boot.fds_tip": "FDS proje verileri @ 0xED80",
     "ui.cluster.boot.file": "Dosyadan…",
