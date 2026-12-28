@@ -13,7 +13,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import can  # noqa: E402
 import pytest  # noqa: E402
-from PySide6.QtCore import QEventLoop, QTimer  # noqa: E402
+from PySide6.QtCore import QEventLoop
 
 from contitool.can import can_write_dflash  # noqa: E402
 from contitool.cli.main import main  # noqa: E402
@@ -39,6 +39,7 @@ from contitool.gui.app import create_window  # noqa: E402
 from contitool.gui.dialogs.crypto import SwapActivateDialog  # noqa: E402
 from contitool.i18n import set_lang  # noqa: E402
 from contitool.progress import OperationReporter  # noqa: E402
+from qt_wait import fail_after
 
 
 def _populate_zdc_block(df: bytearray, offset: int, size: int, header_tag: bytes, extra_patches: dict[int, bytes] | None = None) -> None:
@@ -312,7 +313,7 @@ def test_gui_swap_activate_dialog_and_direct_dflash_edit(
     screen._apply_swap_direct([0x10000100, 0x10001600], vin="")
     loop = QEventLoop()
     win.runner.operation_finished.connect(lambda *_: loop.quit())
-    QTimer.singleShot(8000, loop.quit)
+    fail_after(loop)
     loop.exec()
     app.processEvents()
 

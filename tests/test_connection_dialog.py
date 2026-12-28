@@ -6,12 +6,13 @@ import os
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QEventLoop, QTimer  # noqa: E402
+from PySide6.QtCore import QEventLoop  # noqa: E402
 
 from contitool.can import FoundAdapter  # noqa: E402
 from contitool.gui import connection  # noqa: E402
 from contitool.gui.app import create_window  # noqa: E402
 from contitool.i18n import set_lang  # noqa: E402
+from qt_wait import fail_after  # noqa: E402
 
 FOUND = [
     FoundAdapter("slcan", "/dev/cu.usbmodem1101", "CANable2", "SLCAN · /dev/cu.usbmodem1101"),
@@ -43,7 +44,7 @@ def test_found_adapter_is_preselected_checked_and_saved(monkeypatch) -> None:
     loop = QEventLoop()
     dlg._check_link()
     dlg._check.finished.connect(loop.quit)
-    QTimer.singleShot(3000, loop.quit)
+    fail_after(loop)
     loop.exec()
     for _ in range(5):
         app.processEvents()

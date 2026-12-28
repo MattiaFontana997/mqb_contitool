@@ -7,10 +7,11 @@ from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QEventLoop, QTimer  # noqa: E402
+from PySide6.QtCore import QEventLoop
 
 from contitool.core.zdc import build_fpa_preset_block, fecs_required_by_dataset  # noqa: E402
 from contitool.i18n import set_lang  # noqa: E402
+from qt_wait import fail_after
 
 MKE, NORMAL, SPORT, ECO = 0x10000300, 0x10001200, 0x10001300, 0x10001500
 
@@ -69,7 +70,7 @@ def test_missing_swap_is_activated_before_the_upload(synth_dflash: bytes, tmp_pa
 
     loop = QEventLoop()
     win.runner.operation_finished.connect(lambda *_: calls[-1][0] == "dtc" and loop.quit())
-    QTimer.singleShot(8000, loop.quit)
+    fail_after(loop)
     win.ecu_screen._upload_zdc_over_can()
     loop.exec()
     app.processEvents()

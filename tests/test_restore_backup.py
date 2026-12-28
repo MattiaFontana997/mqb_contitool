@@ -14,6 +14,7 @@ from contitool.can import workflows  # noqa: E402
 from contitool.can.workflows import backup_identity, backup_owner_problems, can_restore_backup  # noqa: E402
 from contitool.core.constants import CFLASH_ADDR_START, DFLASH_ADDR_START  # noqa: E402
 from contitool.i18n import set_lang  # noqa: E402
+from qt_wait import fail_after
 
 
 def test_owner_check(synth_cflash: bytes, synth_dflash: bytes) -> None:
@@ -98,7 +99,7 @@ def test_restore_refuses_a_backup_of_another_ecu(fake_ecu, synth_cflash, synth_d
 
 
 def test_restore_writes_the_files_the_user_picks(synth_cflash, synth_dflash, synth_uflash, tmp_path, monkeypatch) -> None:
-    from PySide6.QtCore import QEventLoop, QTimer
+    from PySide6.QtCore import QEventLoop
 
     from contitool.gui import main_window
     from contitool.gui.app import create_window
@@ -129,7 +130,7 @@ def test_restore_writes_the_files_the_user_picks(synth_cflash, synth_dflash, syn
     win.act_restore.trigger()  # File menu, no ECU open
     loop = QEventLoop()
     win.runner.operation_finished.connect(lambda *_: loop.quit())
-    QTimer.singleShot(8000, loop.quit)
+    fail_after(loop)
     loop.exec()
     assert calls == [(["cflash", "dflash", "uflash"], ["dflash"])]  # the whole backup goes to the FAZIT/VCRN check
     win.close()

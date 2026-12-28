@@ -540,6 +540,7 @@ class FpkeScreen(UnitScreen):
         self._active_can_panel = None
         self._page_commit_fn = None
         page, lay = self._new_page()
+        page.layout().setContentsMargins(24, 12, 14, 8)  # identity and keys fit the default window without scrolling
 
         head_row = QHBoxLayout()
         head_row.setContentsMargins(0, 0, 0, 0)

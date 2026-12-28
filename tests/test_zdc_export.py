@@ -9,7 +9,7 @@ import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QEventLoop, QTimer  # noqa: E402
+from PySide6.QtCore import QEventLoop
 
 from contitool.core.zdc import (  # noqa: E402
     apply_odis_zdc_file,
@@ -23,6 +23,7 @@ from contitool.core.zdc import (  # noqa: E402
     zdc_crc32_le,
 )
 from contitool.i18n import set_lang  # noqa: E402
+from qt_wait import fail_after
 
 
 def _with_fpa(df: bytes) -> bytes:
@@ -74,7 +75,7 @@ def test_export_and_import_from_the_dataset_page(synth_dflash: bytes, tmp_path: 
     monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda *a, **k: (str(exported / "ZDC4_MAIN_GW.xml"), ""))
     loop = QEventLoop()
     win.runner.operation_finished.connect(lambda *_: loop.quit())
-    QTimer.singleShot(5000, loop.quit)
+    fail_after(loop)
     win.ecu_screen._import_odis_zdc()
     loop.exec()
     app.processEvents()

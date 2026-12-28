@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import struct
 import sys
 import zlib
@@ -31,6 +32,11 @@ from contitool.core.constants import (
     UFLASH_RSA_CMP_OFFSET,
     UFLASH_SIZE,
 )
+
+
+if sys.platform == "win32":
+    # Without a real screen Qt does not look for the fonts of Windows, and draws and measures every text as boxes.
+    os.environ.setdefault("QT_QPA_FONTDIR", os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "Fonts"))
 
 
 def make_synthetic_cflash() -> bytes:
@@ -169,10 +175,31 @@ def _runs_in_tmp(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.M
     monkeypatch.setattr("contitool.storage._CUSTOM_ROOT", None)
 
 
+@pytest.fixture(autouse=True, scope="session")
+def _modal_watchdog():
+    """A dialog nobody answers would block the worker, and with it the whole run, for ever."""
+    from qt_wait import ModalWatchdog
+
+    watchdog = ModalWatchdog()
+    yield
+    watchdog.stop()
+
+
 @pytest.fixture(autouse=True)
 def _cleanup_qt_top_level_widgets():
     """Destroy top-level Qt widgets after each test to prevent Python 3.15 / Shiboken6 teardown segfaults."""
+    from qt_wait import problems
+
+    problems.clear()
     yield
+    _destroy_qt_widgets()
+    if problems:
+        found = "; ".join(problems)
+        problems.clear()
+        pytest.fail(found, pytrace=False)
+
+
+def _destroy_qt_widgets() -> None:
     import gc
     from PySide6.QtCore import QCoreApplication, QEvent
     from PySide6.QtWidgets import QApplication
@@ -180,7 +207,18 @@ def _cleanup_qt_top_level_widgets():
 
     app = QApplication.instance()
     if isinstance(app, QApplication):
+        from contitool.gui.worker import OperationRunner
+        from qt_wait import problems, wait_until_idle
+
         for w in list(app.topLevelWidgets()):
+            runner = getattr(w, "runner", None)
+            if isinstance(runner, OperationRunner) and runner.is_busy:
+                # A failed test may leave its operation running: closing the window now would ask for confirmation.
+                runner.cancel_current()
+                try:
+                    wait_until_idle(runner)
+                except AssertionError as exc:
+                    problems.append(str(exc))
             w.close()
             w.deleteLater()
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)

@@ -7,7 +7,7 @@ from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QEventLoop, QTimer  # noqa: E402
+from PySide6.QtCore import QEventLoop
 from PySide6.QtWidgets import QLabel  # noqa: E402
 
 from contitool.can import can_swap_status, workflows  # noqa: E402
@@ -15,6 +15,7 @@ from contitool.core import apply_dflash_swap_fecs  # noqa: E402
 from contitool.gui.app import create_window  # noqa: E402
 from contitool.gui.screens import status  # noqa: E402
 from contitool.i18n import set_lang  # noqa: E402
+from qt_wait import fail_after
 from test_identify import IDENT, FakeGateway  # noqa: E402
 from test_swap_multifsc import make_dflash_with_zdc  # noqa: E402
 
@@ -69,7 +70,7 @@ def test_writing_a_swap_patch_shows_what_the_ecu_accepted(
     win.ecu_screen._write_to_ecu()
     loop = QEventLoop()
     win.runner.operation_finished.connect(lambda *_: loop.quit())
-    QTimer.singleShot(8000, loop.quit)
+    fail_after(loop)
     loop.exec()
     app.processEvents()
 

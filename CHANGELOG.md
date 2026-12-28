@@ -1,5 +1,22 @@
 # Changelog / История изменений
 
+## 2.3.0-rc63-fork.2 — 2026-12-28
+
+> [!NOTE]
+> Versione personalizzata, sempre basata sulla **RC63 ufficiale** di PerkTheFox (`be0162c`). Le funzioni diagnostiche non cambiano rispetto a fork.1.
+>
+> A custom version, still based on PerkTheFox's **official RC63** (`be0162c`). The diagnostic functions are the same as in fork.1.
+
+### 🇮🇹 Modifiche rispetto a 2.3.0-rc63-fork.1
+
+- **17 FPK_E:** nella finestra di dimensioni predefinite le pagine «Immobilizer» e «Chiavi e contachilometri» entrano per intero. Prima compariva una barra di scorrimento per pochi pixel.
+- **Test:** attendono la fine reale delle operazioni invece di un tempo fisso. Una finestra di conferma senza risposta viene rifiutata e segnalata, invece di bloccare l'esecuzione. La ricerca dei driver D-PDU non dipende più dai programmi installati sul PC.
+
+### 🇬🇧 Changes since 2.3.0-rc63-fork.1
+
+- **17 FPK_E:** the immobilizer and the keys and odometer pages fit the default window. A scroll bar used to appear for a few pixels.
+- **Tests:** they wait for operations to end instead of a fixed time. A confirmation nobody answers is declined and reported instead of blocking the run. Finding D-PDU drivers no longer depends on the programs installed on the PC.
+
 ## 2.3.0-rc63-fork.1 — 2026-12-28
 
 > [!NOTE]

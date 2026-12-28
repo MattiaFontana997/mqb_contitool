@@ -18,6 +18,7 @@ import pytest  # noqa: E402
 from contitool.can import can_identify  # noqa: E402
 from contitool.can.ecus import DiscoveredEcu  # noqa: E402
 from contitool.i18n import set_lang  # noqa: E402
+from qt_wait import fail_after
 
 ARS4B_IDENT = {
     0xF187: b"2Q0907572AA",
@@ -216,7 +217,7 @@ def test_the_found_dialog_still_blocks_a_bosch_unit_the_platform_gate_rejects() 
 
 
 def test_the_start_screen_read_opens_the_ars4b_workspace(monkeypatch) -> None:
-    from PySide6.QtCore import QEventLoop, QTimer
+    from PySide6.QtCore import QEventLoop
 
     from contitool.gui import main_window
     from contitool.gui.app import create_window
@@ -246,7 +247,7 @@ def test_the_start_screen_read_opens_the_ars4b_workspace(monkeypatch) -> None:
     win._confirm_read(_ars4b_ident_dict())
     loop = QEventLoop()
     win.runner.operation_finished.connect(loop.quit)
-    QTimer.singleShot(8000, loop.quit)
+    fail_after(loop)
     loop.exec()
     for _ in range(20):
         app.processEvents()
@@ -966,7 +967,7 @@ def test_cli_ars4b_and_mainwindow_forward_gateway_bridge_args(monkeypatch, tmp_p
     import importlib
     import json
 
-    from PySide6.QtCore import QEventLoop, QTimer
+    from PySide6.QtCore import QEventLoop
 
     from contitool.gui import main_window
     from contitool.gui.app import create_window
@@ -1033,7 +1034,7 @@ def test_cli_ars4b_and_mainwindow_forward_gateway_bridge_args(monkeypatch, tmp_p
     win._confirm_read(ident)
     loop = QEventLoop()
     win.runner.operation_finished.connect(loop.quit)
-    QTimer.singleShot(8000, loop.quit)
+    fail_after(loop)
     loop.exec()
     for _ in range(20):
         app.processEvents()

@@ -9,10 +9,11 @@ import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QEventLoop, QTimer  # noqa: E402
+from PySide6.QtCore import QEventLoop
 
 from contitool.core.constants import APP_BASE, FBL_MOD_OFFSET  # noqa: E402
 from contitool.i18n import set_lang  # noqa: E402
+from qt_wait import fail_after
 
 
 @pytest.mark.parametrize(("offset", "engineering"), [(FBL_MOD_OFFSET, False), (APP_BASE + 0x100, True)])
@@ -46,7 +47,7 @@ def test_engineering_bootloader_only_for_application_changes(
     win.ecu_screen._write_to_ecu()
     loop = QEventLoop()
     win.runner.operation_finished.connect(lambda *_: loop.quit())
-    QTimer.singleShot(8000, loop.quit)
+    fail_after(loop)
     loop.exec()
     assert calls == (["uflash_eng", "cflash"] if engineering else ["cflash"])
     win.close()
@@ -92,7 +93,7 @@ def test_coding_follows_codeflash_when_both_are_written(synth_cflash, synth_dfla
     win.ecu_screen._write_to_ecu()
     loop = QEventLoop()
     win.runner.operation_finished.connect(lambda *_: loop.quit())
-    QTimer.singleShot(8000, loop.quit)
+    fail_after(loop)
     loop.exec()
     assert calls == [("dflash", False), ("cflash",), ("coding", [4])]
     # what the ECU now holds is the loaded dump set: the readback where an area was written, nothing pending
@@ -178,7 +179,7 @@ def test_a_dataflash_write_reads_the_rest_only_for_a_gateway_never_read(
     win.ecu_screen._write_to_ecu()
     loop = QEventLoop()
     win.runner.operation_finished.connect(lambda *_: loop.quit())
-    QTimer.singleShot(8000, loop.quit)
+    fail_after(loop)
     loop.exec()
     assert seen == {"skip": have_read}
     win.close()
@@ -348,7 +349,7 @@ def test_write_to_ecu_falls_back_to_raw_faci_when_uflash_is_otp_protected(
     loop = QEventLoop()
     results: list[tuple[bool, str]] = []
     win.runner.operation_finished.connect(lambda ok, msg: (results.append((ok, msg)), loop.quit()))
-    QTimer.singleShot(8000, loop.quit)
+    fail_after(loop)
     loop.exec()
 
     assert results and results[0][0] is True, results

@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 import struct
+import subprocess
+import sys
 import zlib
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -67,6 +70,7 @@ from contitool.fpke import (  # noqa: E402
     verify_fpke_self_tests,
 )
 from contitool.i18n import set_lang  # noqa: E402
+from qt_wait import wait_until_idle
 
 
 # ────────────────────────────── Synthetic EEL T01 & Extra Area Builders ──────────────────────────────
@@ -944,7 +948,6 @@ def test_fpke_full_read_and_known_key_mode(tmp_path: Path) -> None:
 
 
 def test_gui_opens_dedicated_kombi_screen_for_fpke_uds_and_dumps(monkeypatch, tmp_path: Path) -> None:
-    from PySide6.QtCore import QEventLoop, QTimer
 
     from contitool.gui import main_window
     from contitool.gui.app import create_window
@@ -981,22 +984,7 @@ def test_gui_opens_dedicated_kombi_screen_for_fpke_uds_and_dumps(monkeypatch, tm
             return confirm
 
         monkeypatch.setattr(main_window.EcuFoundDialog, "exec", check_dlg)
-        loop = QEventLoop()
-        win.runner.operation_finished.connect(loop.quit)
-        win.read_over_can()
-        QTimer.singleShot(5000, loop.quit)
-        loop.exec()
-        win.runner.operation_finished.disconnect(loop.quit)
-        for _ in range(15):
-            app.processEvents()
-        if win.runner.is_busy:
-            loop2 = QEventLoop()
-            win.runner.operation_finished.connect(loop2.quit)
-            QTimer.singleShot(5000, loop2.quit)
-            loop2.exec()
-            win.runner.operation_finished.disconnect(loop2.quit)
-            for _ in range(15):
-                app.processEvents()
+        wait_until_idle(win.runner, win.read_over_can)
 
     # 1. Cancel in EcuFoundDialog -> neither read nor screen switch happens
     run_flow(0)
@@ -4307,15 +4295,76 @@ def test_fpke_3g0_vw48x_external_immo_5c_callout_and_high_eel_id_refinement(tmp_
     assert parsed_hi["odometer"]["odometer_km"] == 123_000
 
 
+_LAYOUT_PROBE = """
+import sys
+from pathlib import Path
+from PySide6.QtCore import QSettings
+QSettings.setDefaultFormat(QSettings.Format.IniFormat)
+QSettings.setPath(QSettings.Format.IniFormat, QSettings.Scope.UserScope, "settings")
+sys.argv = [sys.argv[1]]
+from contitool.gui.app import create_window
+from contitool.i18n import available_languages, set_lang
+app, win = create_window()
+sizes = [tuple(map(int, size.split("x"))) for size in sys.stdin.read().split()]
+win.open_folder("dump")
+win.fpke_screen.set_recipient_dflash(Path("dump/Dflash.bin"))
+win.show()
+win._set_console_visible(True)
+area = win.fpke_screen.page_area
+for lang in available_languages():
+    set_lang(lang)
+    for size in sizes:
+        win.resize(*size)
+        app.processEvents()
+        for key in ("read", "can_ctrl", "secrets", "cp", "keys", "transfer", "extra"):
+            win.fpke_screen.select(key)
+            app.processEvents()
+            page, bar = area.widget(), area.verticalScrollBar()
+            where = (lang, size, key, bar.maximum())
+            assert (win.width(), win.height()) == size, where
+            assert page.minimumSizeHint().width() <= area.viewport().width(), where
+            if size[0] >= 1180 and size[1] >= 840:
+                assert bar.maximum() == 0, where
+            else:  # smaller windows scroll, down to the last line of the page
+                assert page.height() - area.viewport().height() == bar.maximum(), where
+print("fits")
+"""
 
 
-
-
-
-
-
-
-
-
-
-
+@pytest.mark.skipif(sys.platform != "win32", reason="measures the Windows interface font")
+@pytest.mark.parametrize(
+    ("width", "height", "scale", "sizes"),
+    [
+        (1920, 1080, 1.0, "940x640 1180x840 1600x1000"),
+        (1536, 864, 1.25, "940x640 1180x840"),
+        (2560, 1440, 1.5, "1180x840 1181x841 2400x1300"),
+        (2194, 1234, 1.75, "1180x840 1500x900"),
+        (1920, 1080, 2.0, "1180x840"),
+        (1280, 720, 1.5, "940x640 1180x650"),
+    ],
+)
+def test_fpke_pages_fit_at_every_scale_and_window_size(
+    tmp_path: Path, width: int, height: int, scale: float, sizes: str
+) -> None:
+    """The display size is in logical pixels: 1920x1080 at 125 % leaves 1536x864."""
+    screen = {"name": "test", "x": 0, "y": 0, "width": width, "height": height, "dpr": scale,
+              "logicalDpi": 96, "logicalBaseDpi": 96}  # fmt: skip
+    (tmp_path / "screen.json").write_text(json.dumps({"screens": [screen]}), encoding="utf-8")
+    (tmp_path / "dump").mkdir()
+    (tmp_path / "dump/Dflash.bin").write_bytes(build_synthetic_fpke_dflash())
+    (tmp_path / "dump/ExtraArea.bin").write_bytes(build_synthetic_extra_area())
+    launcher = tmp_path / "conti_cp_tool.py"
+    launcher.touch()
+    source = Path(__file__).resolve().parents[1] / "src"
+    environment = {
+        **os.environ,
+        "QT_QPA_PLATFORM": "offscreen:configfile=screen.json",
+        "QT_QPA_FONTDIR": str(Path(os.environ["SystemRoot"], "Fonts")),
+        "PYTHONPATH": str(source),
+        "PYTHONUTF8": "1",
+    }
+    result = subprocess.run(
+        [sys.executable, "-c", _LAYOUT_PROBE, str(launcher)], cwd=tmp_path, env=environment, input=sizes,
+        capture_output=True, text=True, encoding="utf-8", timeout=300, check=False,
+    )  # fmt: skip
+    assert result.returncode == 0 and "fits" in result.stdout, result.stderr[-1500:]
