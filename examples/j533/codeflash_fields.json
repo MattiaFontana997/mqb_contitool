@@ -1,0 +1,55 @@
+{
+ "demo": true,
+ "note": "The fields ContiTool reads from a CodeFlash, everything else erased. This is not firmware.",
+ "size": 1572864,
+ "fields": [
+  {
+   "offset": "0x00A231",
+   "hex": "ffffffffffffffffffffffffffffff5453542d44454d30312e30312e323430303030303030313532373351303930373533304152"
+  },
+  {
+   "offset": "0x00A268",
+   "hex": "ffffffffffffffffffffffffffffff0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003917de2f4cdf720c951755cfd3d8ae05552eaf22e800d11f8e55102febbe0b1d24ffe44ef013dd8cde52cd78d49fa867b0e92c92521be93585186090581a2494cd34a4d29a8dd99e53bdb9878f9782219c37bc846d4e34bf3ab7cfa4414ee9a3e7087ebd4702856fffee1031d15f91579c0d24295dfde32e12b7f93aab06dade1"
+  },
+  {
+   "offset": "0x00AAF1",
+   "hex": "ffffffffffffffffffffffffffffff44454d4f2d4e4f542d5245414c2d4944"
+  },
+  {
+   "offset": "0x00BFF1",
+   "hex": "ffffffffffffffffffffffffffffff42244890"
+  },
+  {
+   "offset": "0x00C20D",
+   "hex": "ffffffffffffffffffffffffffffff07e4010040c20000ffff1700"
+  },
+  {
+   "offset": "0x08C1F1",
+   "hex": "ffffffffffffffffffffffffffffff21060000dffe018711006282da0d01f0207e40003006000008008c7b"
+  },
+  {
+   "offset": "0x08D1F1",
+   "hex": "ffffffffffffffffffffffffffffff83f7030021060000dffec1f1a30f030060805009823d4036e0fe"
+  },
+  {
+   "offset": "0x08E1F1",
+   "hex": "ffffffffffffffffffffffffffffff400ee0fe810f0000e009ba0502527f008600060e80ff0106f0ffa11d0182"
+  },
+  {
+   "offset": "0x08F1F1",
+   "hex": "ffffffffffffffffffffffffffffffc1f10085020df0d1c105e1d9e0e706e341ea9d00"
+  },
+  {
+   "offset": "0x0901F1",
+   "hex": "ffffffffffffffffffffffffffffff400e0100810f67a1010601ffd20d"
+  },
+  {
+   "offset": "0x0911F1",
+   "hex": "ffffffffffffffffffffffffffffff001b00ffffff000000000000000000000000000000000000000000000000000000000000000399197020dda91d140abba490b5ed099732668677b6fc36c90f44997f58bf1c99828cdd35b4f5bb764f282e4a4baa9844d565199d70bd6e67c7b2d6c9377757ddce12d4a1153259885e5c054bc4b9d58f18830eba93c143560fa4b6b93c79668fd75b337034841e8ed7aecdb8e60e29fcd560b3f6ecfde2d32b1a7d78418878f9"
+  },
+  {
+   "offset": "0x17FFF1",
+   "hex": "ffffffffffffffffffffffffffffff"
+  }
+ ]
+}

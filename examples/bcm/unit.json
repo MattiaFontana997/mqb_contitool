@@ -1,0 +1,71 @@
+{
+ "demo": true,
+ "kind": "bcm",
+ "address": "09",
+ "tx_id": 1806,
+ "rx_id": 1912,
+ "ident": [
+  {
+   "did": "F187",
+   "label_ru": "Номер детали",
+   "label_en": "Part number",
+   "value": "5Q0937084EA"
+  },
+  {
+   "did": "F189",
+   "label_ru": "Версия ПО",
+   "label_en": "Software version",
+   "value": "0511"
+  },
+  {
+   "did": "F191",
+   "label_ru": "Номер оборудования",
+   "label_en": "Hardware number",
+   "value": "5Q0937084EA"
+  },
+  {
+   "did": "F1A3",
+   "label_ru": "Версия оборудования",
+   "label_en": "Hardware version",
+   "value": "H34"
+  },
+  {
+   "did": "F197",
+   "label_ru": "Имя системы",
+   "label_en": "System name",
+   "value": "DEMO BCM MQBAB H"
+  },
+  {
+   "did": "F17C",
+   "label_ru": "FAZIT",
+   "label_en": "FAZIT",
+   "value": "TST-DEM01.01.2400000001"
+  },
+  {
+   "did": "F190",
+   "label_ru": "VIN",
+   "label_en": "VIN",
+   "value": "WVWZZZAUZNW000001"
+  },
+  {
+   "did": "F19E",
+   "label_ru": "ODX",
+   "label_en": "ODX",
+   "value": "EV_BCMMQB"
+  }
+ ],
+ "dtcs": [
+  {
+   "code": "EA6400",
+   "status": 9
+  },
+  {
+   "code": "001A0A",
+   "status": 9
+  },
+  {
+   "code": "000A02",
+   "status": 8
+  }
+ ]
+}

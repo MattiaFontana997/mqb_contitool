@@ -1,0 +1,2873 @@
+{
+ "can_mrr_activate_swap": {
+  "ecu": "13_MRR",
+  "ecu_kind": "mrr",
+  "profile": "0682",
+  "unit": "3QF907561D",
+  "generation": 2,
+  "mode": "apply_swap_activate",
+  "via_gateway": false,
+  "gateway_bridged": false,
+  "reset_confirmed": true,
+  "swap_patch_state": "swap_activated",
+  "cflash_swap": {
+   "unit": "3QF907561D",
+   "sw": "0682",
+   "verified": true,
+   "generation": 2,
+   "swap_patch_state": "swap_activated",
+   "stock_points": 0,
+   "patched_points": 22,
+   "total_points": 22,
+   "package_index": null,
+   "feature_level": null,
+   "groups": [
+    8,
+    3,
+    4,
+    7
+   ],
+   "coding_byte12_13_hex": "8347",
+   "active_fsids": [
+    "10009008",
+    "10009103",
+    "10009204",
+    "10009307"
+   ],
+   "points": [
+    {
+     "name": "SWaP_CheckBaseActivation Dem (base SWaP)",
+     "physical_address": "0x00060404",
+     "actual_hex": "4803",
+     "state": "swap_activated"
+    },
+    {
+     "name": "SWaP_ReportCodingConsistencyDem #0",
+     "physical_address": "0x00060418",
+     "actual_hex": "4804",
+     "state": "swap_activated"
+    },
+    {
+     "name": "SWaP_ReportCodingConsistencyDem #1",
+     "physical_address": "0x00060420",
+     "actual_hex": "4804",
+     "state": "swap_activated"
+    },
+    {
+     "name": "SWaP_ReportCodingConsistencyDem #2",
+     "physical_address": "0x00060428",
+     "actual_hex": "4804",
+     "state": "swap_activated"
+    },
+    {
+     "name": "SWaP_ReportCodingConsistencyDem #3",
+     "physical_address": "0x00060430",
+     "actual_hex": "4804",
+     "state": "swap_activated"
+    },
+    {
+     "name": "SWaP_ReportPaccConsistencyDem",
+     "physical_address": "0x00060532",
+     "actual_hex": "4803",
+     "state": "swap_activated"
+    },
+    {
+     "name": "SWaP_ReportDependentGroupDem Group 1",
+     "physical_address": "0x00060546",
+     "actual_hex": "4804",
+     "state": "swap_activated"
+    },
+    {
+     "name": "SWaP_ReportDependentGroupDem Group 3",
+     "physical_address": "0x00060550",
+     "actual_hex": "4804",
+     "state": "swap_activated"
+    },
+    {
+     "name": "SWaP_ReportGroupCodingMatchDem Group 0",
+     "physical_address": "0x000605F6",
+     "actual_hex": "4804",
+     "state": "swap_activated"
+    },
+    {
+     "name": "SWaP_ReportGroupCodingMatchDem Group 1",
+     "physical_address": "0x000605FE",
+     "actual_hex": "4804",
+     "state": "swap_activated"
+    },
+    {
+     "name": "SWaP_ReportGroupCodingMatchDem Group 2",
+     "physical_address": "0x00060606",
+     "actual_hex": "4804",
+     "state": "swap_activated"
+    },
+    {
+     "name": "SWaP_ReportGroupCodingMatchDem Group 3",
+     "physical_address": "0x0006060E",
+     "actual_hex": "4804",
+     "state": "swap_activated"
+    },
+    {
+     "name": "SWaP_MainFunction skip FES_IsReady wait",
+     "physical_address": "0x00060732",
+     "actual_hex": "4400",
+     "state": "swap_activated"
+    },
+    {
+     "name": "SWaP_MainFunction run CheckAll every tick",
+     "physical_address": "0x00060752",
+     "actual_hex": "4400",
+     "state": "swap_activated"
+    },
+    {
+     "name": "SWaP_ReportInvalidFscDem",
+     "physical_address": "0x00060768",
+     "actual_hex": "4804",
+     "state": "swap_activated"
+    },
+    {
+     "name": "SWaP_CyclicTask skip KS_IsReady wait",
+     "physical_address": "0x00060780",
+     "actual_hex": "4400",
+     "state": "swap_activated"
+    },
+    {
+     "name": "SWaP_CyclicTask skip init flag wait",
+     "physical_address": "0x0006078C",
+     "actual_hex": "4400",
+     "state": "swap_activated"
+    },
+    {
+     "name": "SWaP_CyclicTask force CheckBaseActivation==1",
+     "physical_address": "0x00060796",
+     "actual_hex": "48034400",
+     "state": "swap_activated"
+    },
+    {
+     "name": "SWaP_CheckCodingMatchesNvm42 82B VLE group-activation stub",
+     "physical_address": "0x00060642",
+     "actual_hex": "70000083340b000d70000047340b000e70000008340c011b70000003340c012b70000004340c013b70000007340c014b7000004f340c01207000004f340c01307000004f340c01407000004f340c0150e82e",
+     "state": "swap_activated"
+    },
+    {
+     "name": "DID 0x3C00 ConditionCheckRead returns E_OK",
+     "physical_address": "0x0012C414",
+     "actual_hex": "4804904348030004",
+     "state": "swap_activated"
+    },
+    {
+     "name": "DID 0x3C00 ReadDataLength reports 5*N bytes",
+     "physical_address": "0x0012C4B0",
+     "actual_hex": "70800014b04348030004",
+     "state": "swap_activated"
+    },
+    {
+     "name": "DID 0x3C00 ReadData 56B VLE UDS 22 3C 00 status stub",
+     "physical_address": "0x0012C450",
+     "actual_hex": "4904480570c0009070e1e00370e0c40774e7403f74e0063f2a00e60890439153926393032c8094032043200674c0073f2a40e2ef48030004",
+     "state": "swap_activated"
+    }
+   ],
+   "group_details": [
+    {
+     "group": 0,
+     "variant": 8,
+     "fsid_hex": "10009008",
+     "label_ru": "10009008 · ACC High 210 км/ч (Stop & Go) + Front Assist (CityANB)",
+     "label_en": "10009008 · ACC High 210 km/h (Stop & Go) + Front Assist (CityANB)"
+    },
+    {
+     "group": 1,
+     "variant": 3,
+     "fsid_hex": "10009103",
+     "label_ru": "10009103 · pACC + Ассистент пробок (StauAssistent / TJA)",
+     "label_en": "10009103 · pACC + Traffic Jam Assist (StauAssistent / TJA)"
+    },
+    {
+     "group": 2,
+     "variant": 4,
+     "fsid_hex": "10009204",
+     "label_ru": "10009204 · AWV 1, 2, 3 + Пешеходы (vFGS)",
+     "label_en": "10009204 · AWV 1, 2, 3 + Pedestrian Protection (vFGS)"
+    },
+    {
+     "group": 3,
+     "variant": 7,
+     "fsid_hex": "10009307",
+     "label_ru": "10009307 · Emergency + Поворот + Встречный поток (Полный)",
+     "label_en": "10009307 · Emergency + Turn-off + Oncoming (Full)"
+    }
+   ]
+  },
+  "swap_uds": {
+   "did_3c00_hex": "10009008ff10009103ff10009204ff10009307ff",
+   "features": [
+    {
+     "fsid": 268472328,
+     "fsid_hex": "10009008",
+     "name_ru": "ACC High 210 км/ч (Stop & Go) + Front Assist (CityANB)",
+     "name_en": "ACC High 210 km/h (Stop & Go) + Front Assist (CityANB)",
+     "status": 255,
+     "status_hex": "0xFF",
+     "state": "active",
+     "tone": "ok",
+     "label_ru": "активна",
+     "label_en": "active",
+     "reason_ru": "",
+     "reason_en": ""
+    },
+    {
+     "fsid": 268472579,
+     "fsid_hex": "10009103",
+     "name_ru": "pACC + Ассистент пробок (StauAssistent / TJA)",
+     "name_en": "pACC + Traffic Jam Assist (StauAssistent / TJA)",
+     "status": 255,
+     "status_hex": "0xFF",
+     "state": "active",
+     "tone": "ok",
+     "label_ru": "активна",
+     "label_en": "active",
+     "reason_ru": "",
+     "reason_en": ""
+    },
+    {
+     "fsid": 268472836,
+     "fsid_hex": "10009204",
+     "name_ru": "AWV 1, 2, 3 + Пешеходы (vFGS)",
+     "name_en": "AWV 1, 2, 3 + Pedestrian Protection (vFGS)",
+     "status": 255,
+     "status_hex": "0xFF",
+     "state": "active",
+     "tone": "ok",
+     "label_ru": "активна",
+     "label_en": "active",
+     "reason_ru": "",
+     "reason_en": ""
+    },
+    {
+     "fsid": 268473095,
+     "fsid_hex": "10009307",
+     "name_ru": "Emergency + Поворот + Встречный поток (Полный)",
+     "name_en": "Emergency + Turn-off + Oncoming (Full)",
+     "status": 255,
+     "status_hex": "0xFF",
+     "state": "active",
+     "tone": "ok",
+     "label_ru": "активна",
+     "label_en": "active",
+     "reason_ru": "",
+     "reason_en": ""
+    }
+   ],
+   "total_count": 4,
+   "active_count": 4,
+   "rejected_count": 0,
+   "active_fsids": [
+    "10009008",
+    "10009103",
+    "10009204",
+    "10009307"
+   ],
+   "rejected_fsids": [],
+   "fes_vcrn_hex": "044df5e4ae",
+   "fes_vcrn_virgin": false,
+   "rsa_key_kind": "series_0780",
+   "rsa_modulus_prefix_hex": "c2f72f35535ee217",
+   "rsa_key_len": 160,
+   "rsa_modulus_hex": "c2f72f35535ee217111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+   "rsa_exponent_int": 3,
+   "coding_byte12_13_hex": "7340",
+   "coding_groups": [
+    7,
+    3,
+    4,
+    0
+   ],
+   "coding_group_details": [
+    {
+     "group": 0,
+     "variant": 7,
+     "fsid_hex": "10009007",
+     "label_ru": "10009007 · ACC High 210 км/ч (Follow-to-Stop) + Front Assist (CityANB)",
+     "label_en": "10009007 · ACC High 210 km/h (Follow-to-Stop) + Front Assist (CityANB)"
+    },
+    {
+     "group": 1,
+     "variant": 3,
+     "fsid_hex": "10009103",
+     "label_ru": "10009103 · pACC + Ассистент пробок (StauAssistent / TJA)",
+     "label_en": "10009103 · pACC + Traffic Jam Assist (StauAssistent / TJA)"
+    },
+    {
+     "group": 2,
+     "variant": 4,
+     "fsid_hex": "10009204",
+     "label_ru": "10009204 · AWV 1, 2, 3 + Пешеходы (vFGS)",
+     "label_en": "10009204 · AWV 1, 2, 3 + Pedestrian Protection (vFGS)"
+    },
+    {
+     "group": 3,
+     "variant": 0,
+     "fsid_hex": null,
+     "label_ru": "Отключено",
+     "label_en": "Disabled"
+    }
+   ]
+  },
+  "patch_manifest": {
+   "unit": "3QF907561D",
+   "sw": "0682",
+   "family": "MRRevo14F",
+   "mcu": "MPC5675K",
+   "generation": 2,
+   "mode": "swap_activate",
+   "patch_count": 22,
+   "groups": [
+    8,
+    3,
+    4,
+    7
+   ],
+   "coding_byte12_13_hex": "8347",
+   "active_fsids": [
+    "10009008",
+    "10009103",
+    "10009204",
+    "10009307"
+   ],
+   "patches": [
+    {
+     "name": "SWaP_CheckBaseActivation Dem (base SWaP)",
+     "physical_address": "0x00060404",
+     "before": "4813",
+     "after": "4803",
+     "changed": true
+    },
+    {
+     "name": "SWaP_ReportCodingConsistencyDem #0",
+     "physical_address": "0x00060418",
+     "before": "8043",
+     "after": "4804",
+     "changed": true
+    },
+    {
+     "name": "SWaP_ReportCodingConsistencyDem #1",
+     "physical_address": "0x00060420",
+     "before": "814f",
+     "after": "4804",
+     "changed": true
+    },
+    {
+     "name": "SWaP_ReportCodingConsistencyDem #2",
+     "physical_address": "0x00060428",
+     "before": "824f",
+     "after": "4804",
+     "changed": true
+    },
+    {
+     "name": "SWaP_ReportCodingConsistencyDem #3",
+     "physical_address": "0x00060430",
+     "before": "834f",
+     "after": "4804",
+     "changed": true
+    },
+    {
+     "name": "SWaP_ReportPaccConsistencyDem",
+     "physical_address": "0x00060532",
+     "before": "4813",
+     "after": "4803",
+     "changed": true
+    },
+    {
+     "name": "SWaP_ReportDependentGroupDem Group 1",
+     "physical_address": "0x00060546",
+     "before": "8043",
+     "after": "4804",
+     "changed": true
+    },
+    {
+     "name": "SWaP_ReportDependentGroupDem Group 3",
+     "physical_address": "0x00060550",
+     "before": "814f",
+     "after": "4804",
+     "changed": true
+    },
+    {
+     "name": "SWaP_ReportGroupCodingMatchDem Group 0",
+     "physical_address": "0x000605F6",
+     "before": "8043",
+     "after": "4804",
+     "changed": true
+    },
+    {
+     "name": "SWaP_ReportGroupCodingMatchDem Group 1",
+     "physical_address": "0x000605FE",
+     "before": "814f",
+     "after": "4804",
+     "changed": true
+    },
+    {
+     "name": "SWaP_ReportGroupCodingMatchDem Group 2",
+     "physical_address": "0x00060606",
+     "before": "824f",
+     "after": "4804",
+     "changed": true
+    },
+    {
+     "name": "SWaP_ReportGroupCodingMatchDem Group 3",
+     "physical_address": "0x0006060E",
+     "before": "834f",
+     "after": "4804",
+     "changed": true
+    },
+    {
+     "name": "SWaP_MainFunction skip FES_IsReady wait",
+     "physical_address": "0x00060732",
+     "before": "e212",
+     "after": "4400",
+     "changed": true
+    },
+    {
+     "name": "SWaP_MainFunction run CheckAll every tick",
+     "physical_address": "0x00060752",
+     "before": "e202",
+     "after": "4400",
+     "changed": true
+    },
+    {
+     "name": "SWaP_ReportInvalidFscDem",
+     "physical_address": "0x00060768",
+     "before": "0104",
+     "after": "4804",
+     "changed": true
+    },
+    {
+     "name": "SWaP_CyclicTask skip KS_IsReady wait",
+     "physical_address": "0x00060780",
+     "before": "e214",
+     "after": "4400",
+     "changed": true
+    },
+    {
+     "name": "SWaP_CyclicTask skip init flag wait",
+     "physical_address": "0x0006078C",
+     "before": "e20e",
+     "after": "4400",
+     "changed": true
+    },
+    {
+     "name": "SWaP_CyclicTask force CheckBaseActivation==1",
+     "physical_address": "0x00060796",
+     "before": "78a9e8c5",
+     "after": "48034400",
+     "changed": true
+    },
+    {
+     "name": "SWaP_CheckCodingMatchesNvm42 82B VLE group-activation stub",
+     "physical_address": "0x00060642",
+     "before": "180aa8ff300b000de20b314c011b7409e73f7c0a4840e60771200001e8067000c8f0e2fb7120000035210008314c0130312b000d180aa8ffe20b314c012b7520073f7c0a0040e60771400001e8067120c80f",
+     "after": "70000083340b000d70000047340b000e70000008340c011b70000003340c012b70000004340c013b70000007340c014b7000004f340c01207000004f340c01307000004f340c01407000004f340c0150e82e",
+     "changed": true
+    },
+    {
+     "name": "DID 0x3C00 ConditionCheckRead returns E_OK",
+     "physical_address": "0x0012C414",
+     "before": "0080182106f0d3f1",
+     "after": "4804904348030004",
+     "changed": true
+    },
+    {
+     "name": "DID 0x3C00 ReadDataLength reports 5*N bytes",
+     "physical_address": "0x0012C4B0",
+     "before": "0080182106f0d3f1013f",
+     "after": "70800014b04348030004",
+     "changed": true
+    },
+    {
+     "name": "DID 0x3C00 ReadData 56B VLE UDS 22 3C 00 status stub",
+     "physical_address": "0x0012C450",
+     "before": "0080182106e0d4c1013cd6e1d5d1d7f1d90173e8e0081c7fd5dc789d0dcf73a8e0081c7dd5e0789d0d9d581fd5dc7160001423307cab005e",
+     "after": "4904480570c0009070e1e00370e0c40774e7403f74e0063f2a00e60890439153926393032c8094032043200674c0073f2a40e2ef48030004",
+     "changed": true
+    }
+   ],
+   "legacy_healed": [
+    {
+     "name": "Restore legacy DID 0x3C01 ConditionCheckRead to stock",
+     "physical_address": "0x0012C4DE",
+     "before": "4804904348030004",
+     "after": "0080182106f0d3f1",
+     "changed": true
+    },
+    {
+     "name": "Restore legacy DID 0x3C01 ReadDataLength to stock",
+     "physical_address": "0x0012C57E",
+     "before": "70800014b04348030004",
+     "after": "0080182106f0d3f1013f",
+     "changed": true
+    },
+    {
+     "name": "Restore legacy DID 0x3C01 ReadData to stock",
+     "physical_address": "0x0012C51C",
+     "before": "4904480570c0009070e1e00370e0c40774e7403f74e0063f2a00e60890439153926393032c8094032043200674c0073f2a40e2ef48030004",
+     "after": "0080182106e0d4c1013cd6e1d5d1d7f1d90173e8e0081c7fd5dc789d0d5773a8e0081c7dd5e0789d0d23581fd5dc716001807000a9807cab",
+     "changed": true
+    }
+   ]
+  },
+  "flash_result": {
+   "user_stack_canary_before": "deadbeefcafebabe",
+   "user_stack_canary_after": "deadbeefcafebabe",
+   "sectors": [
+    {
+     "sector_address": "0x00060000",
+     "sector_size": 65536,
+     "pre_sha256": "7ba7546fabf90064d51c769ae1d13c845fedb02b1c383a0077069aecf702a756",
+     "target_sha256": "27dffb9fe4cc2c03878e6cfd0b669a428fab8c9a06efd0c7701b32abf9492552",
+     "skipped_unchanged": false,
+     "erased_and_written": true,
+     "dto": "ff00000000000000",
+     "driver_status": 0,
+     "driver_detail": "0x00000000",
+     "wd_kick_count": 12,
+     "last_wd_challenge": "0x00000055",
+     "batches": 1024,
+     "stream_elapsed_sec": 0.015,
+     "stream_bytes_per_sec": 4369067,
+     "verify_mode": "full_readback",
+     "post_sha256": "27dffb9fe4cc2c03878e6cfd0b669a428fab8c9a06efd0c7701b32abf9492552",
+     "verified": true
+    },
+    {
+     "sector_address": "0x00100000",
+     "sector_size": 262144,
+     "pre_sha256": "a6a868a0639195aeae0ea91f51381eb81611540323271e1c944d4b6aa9f6a9a7",
+     "target_sha256": "0ff9a7fd755f60370b00059c868f21f5664057e0f8ef5f550862aa4216d523bf",
+     "skipped_unchanged": false,
+     "erased_and_written": true,
+     "dto": "ff00000000000000",
+     "driver_status": 0,
+     "driver_detail": "0x00000000",
+     "wd_kick_count": 12,
+     "last_wd_challenge": "0x00000055",
+     "batches": 4096,
+     "stream_elapsed_sec": 0.094,
+     "stream_bytes_per_sec": 2788766,
+     "verify_mode": "full_readback",
+     "post_sha256": "0ff9a7fd755f60370b00059c868f21f5664057e0f8ef5f550862aa4216d523bf",
+     "verified": true
+    }
+   ]
+  },
+  "status_before": {
+   "cp_counter": 31,
+   "cp_active_by_counter": true,
+   "ks_options": 32768,
+   "ks_options_hex": "8000",
+   "ks_info_hex": "05010301070000",
+   "ks_info_flags": 0,
+   "ika_virgin": false,
+   "gfa_missing": false,
+   "ika_personalized": true,
+   "gfa_learned": true,
+   "ks_vcrn_hex": "044df5e4ae",
+   "xcp_gate_byte": 8,
+   "xcp_gate_enabled": true,
+   "cp_active": true,
+   "raw_status_dids": {
+    "03DE": "001f",
+    "0440": "05010301070000",
+    "043F": "8000",
+    "02F9": "044df5e4ae",
+    "0902": "08"
+   }
+  },
+  "status_after": {
+   "cp_counter": 31,
+   "cp_active_by_counter": true,
+   "ks_options": 32768,
+   "ks_options_hex": "8000",
+   "ks_info_hex": "05010301070000",
+   "ks_info_flags": 0,
+   "ika_virgin": false,
+   "gfa_missing": false,
+   "ika_personalized": true,
+   "gfa_learned": true,
+   "ks_vcrn_hex": "044df5e4ae",
+   "xcp_gate_byte": 8,
+   "xcp_gate_enabled": true,
+   "cp_active": true,
+   "raw_status_dids": {
+    "03DE": "001f",
+    "0440": "05010301070000",
+    "043F": "8000",
+    "02F9": "044df5e4ae",
+    "0902": "08"
+   }
+  },
+  "dtcs": [],
+  "session_dir": "$file:swap_0682"
+ },
+ "can_mrr_deactivate_cp": {
+  "ecu": "13_MRR",
+  "profile": "0682",
+  "unit": "3Q0907572B",
+  "mode": "apply_cp_disable",
+  "via_gateway": false,
+  "gateway_bridged": false,
+  "reset_confirmed": true,
+  "cp_patch_state": "cp_disabled",
+  "sram_counter_after": 0,
+  "cflash_cp": {
+   "unit": "3Q0907572B",
+   "sw": "0192",
+   "cp_patch_state": "cp_disabled",
+   "stock_points": 0,
+   "patched_points": 7,
+   "total_points": 7,
+   "points": [
+    {
+     "name": "KS_GetCpActive returns zero",
+     "physical_address": "0x001645A4",
+     "actual_hex": "48030004",
+     "state": "cp_disabled"
+    },
+    {
+     "name": "KS_Auth accepts any J533 response",
+     "physical_address": "0x00165C2E",
+     "actual_hex": "4400",
+     "state": "cp_disabled"
+    },
+    {
+     "name": "KS_State_AuthFail returns immediately",
+     "physical_address": "0x0016454C",
+     "actual_hex": "00044400",
+     "state": "cp_disabled"
+    },
+    {
+     "name": "KS_State does not increment cp_counter",
+     "physical_address": "0x00164736",
+     "actual_hex": "4804",
+     "state": "cp_disabled"
+    },
+    {
+     "name": "KS_KeyMgr_IsVirginIKA returns zero",
+     "physical_address": "0x001662A8",
+     "actual_hex": "48030004",
+     "state": "cp_disabled"
+    },
+    {
+     "name": "KS_KeyMgr_IsGfaMissing returns zero",
+     "physical_address": "0x001662C8",
+     "actual_hex": "48030004",
+     "state": "cp_disabled"
+    },
+    {
+     "name": "FiM CP event masks are cleared",
+     "physical_address": "0x00048E64",
+     "actual_hex": "000000000000000000000000000000000000000000000000000000000000",
+     "state": "cp_disabled"
+    }
+   ]
+  },
+  "patch_manifest": {
+   "unit": "3Q0907572B",
+   "sw": "0192",
+   "mode": "cp_disable",
+   "patch_count": 7,
+   "patches": [
+    {
+     "name": "KS_GetCpActive returns zero",
+     "physical_address": "0x001645A4",
+     "before": "7088e005",
+     "after": "48030004",
+     "changed": true
+    },
+    {
+     "name": "KS_Auth accepts any J533 response",
+     "physical_address": "0x00165C2E",
+     "before": "e222",
+     "after": "4400",
+     "changed": true
+    },
+    {
+     "name": "KS_State_AuthFail returns immediately",
+     "physical_address": "0x0016454C",
+     "before": "182106f0",
+     "after": "00044400",
+     "changed": true
+    },
+    {
+     "name": "KS_State does not increment cp_counter",
+     "physical_address": "0x00164736",
+     "before": "2004",
+     "after": "4804",
+     "changed": true
+    },
+    {
+     "name": "KS_KeyMgr_IsVirginIKA returns zero",
+     "physical_address": "0x001662A8",
+     "before": "7088e005",
+     "after": "48030004",
+     "changed": true
+    },
+    {
+     "name": "KS_KeyMgr_IsGfaMissing returns zero",
+     "physical_address": "0x001662C8",
+     "before": "70e8e005",
+     "after": "48030004",
+     "changed": true
+    },
+    {
+     "name": "FiM CP event masks are cleared",
+     "physical_address": "0x00048E64",
+     "before": "801000200000801000200000801000200000010180000000801000200000",
+     "after": "000000000000000000000000000000000000000000000000000000000000",
+     "changed": true
+    }
+   ]
+  },
+  "flash_result": {
+   "user_stack_canary_before": "deadbeefcafebabe",
+   "user_stack_canary_after": "deadbeefcafebabe",
+   "sectors": [
+    {
+     "sector_address": "0x00048000",
+     "sector_size": 32768,
+     "pre_sha256": "b065c5e0cffb4f6919800bb815c673abd6ab4b8008c7909929d65fb3b8600073",
+     "target_sha256": "8c1a812394a3df97b36d200643658d5cd4b18e839f866d9f43020d73c0cafe3a",
+     "skipped_unchanged": false,
+     "erased_and_written": true,
+     "dto": "ff00000000000000",
+     "driver_status": 0,
+     "driver_detail": "0x00000000",
+     "wd_kick_count": 12,
+     "last_wd_challenge": "0x00000055",
+     "batches": 512,
+     "stream_elapsed_sec": 0.015,
+     "stream_bytes_per_sec": 2184533,
+     "verify_mode": "full_readback",
+     "post_sha256": "8c1a812394a3df97b36d200643658d5cd4b18e839f866d9f43020d73c0cafe3a",
+     "verified": true
+    },
+    {
+     "sector_address": "0x00140000",
+     "sector_size": 262144,
+     "pre_sha256": "188ceef51edbf57acd755ffd4eea2cff979787a997f451a7f1377ceb396bbf70",
+     "target_sha256": "09f1449976e133551e0c2d764a9138efafd9691d22a599b0e0e6d478b2e41381",
+     "skipped_unchanged": false,
+     "erased_and_written": true,
+     "dto": "ff00000000000000",
+     "driver_status": 0,
+     "driver_detail": "0x00000000",
+     "wd_kick_count": 12,
+     "last_wd_challenge": "0x00000055",
+     "batches": 4096,
+     "stream_elapsed_sec": 0.157,
+     "stream_bytes_per_sec": 1669707,
+     "verify_mode": "full_readback",
+     "post_sha256": "09f1449976e133551e0c2d764a9138efafd9691d22a599b0e0e6d478b2e41381",
+     "verified": true
+    }
+   ]
+  },
+  "status_before": {
+   "cp_counter": 31,
+   "cp_active_by_counter": true,
+   "ks_options": 32768,
+   "ks_options_hex": "8000",
+   "ks_info_hex": "05010301070000",
+   "ks_info_flags": 0,
+   "ika_virgin": false,
+   "gfa_missing": false,
+   "ika_personalized": true,
+   "gfa_learned": true,
+   "ks_vcrn_hex": "044df5e4ae",
+   "xcp_gate_byte": 0,
+   "xcp_gate_enabled": false,
+   "cp_active": true,
+   "raw_status_dids": {
+    "03DE": "001f",
+    "0440": "05010301070000",
+    "043F": "8000",
+    "02F9": "044df5e4ae",
+    "0902": "00"
+   }
+  },
+  "status_after": {
+   "cp_counter": 0,
+   "cp_active_by_counter": false,
+   "ks_options": 32768,
+   "ks_options_hex": "8000",
+   "ks_info_hex": "05010301070000",
+   "ks_info_flags": 0,
+   "ika_virgin": false,
+   "gfa_missing": false,
+   "ika_personalized": true,
+   "gfa_learned": true,
+   "ks_vcrn_hex": "044df5e4ae",
+   "xcp_gate_byte": 8,
+   "xcp_gate_enabled": true,
+   "cp_active": false,
+   "raw_status_dids": {
+    "03DE": "0000",
+    "0440": "05010301070000",
+    "043F": "8000",
+    "02F9": "044df5e4ae",
+    "0902": "08"
+   }
+  },
+  "dtcs": [],
+  "session_dir": "$file:cp_off_session"
+ },
+ "can_mrr_flash_frf": {
+  "ecu": "13_MRR",
+  "ecu_kind": "mrr",
+  "mode": "flash_frf",
+  "frf": {
+   "name": "FL_3Q0907572C_0196___S",
+   "kind": "FRF",
+   "part_number": "3Q0907572C",
+   "sw_version": "0196",
+   "generation": 1,
+   "mcu": "MPC5674K",
+   "family": "MRRevo14F Gen1",
+   "fds_project_id": "1317",
+   "layers": [
+    "BV_AdaptCruisContrUDS",
+    "EV_ACCBOSCHVW48X_001"
+   ],
+   "profile_sw": "0196",
+   "is_engineering": false,
+   "driver": {
+    "name": "DB_99ERASEROUTI",
+    "block_id": "0x99",
+    "data_format": "0x00",
+    "stream_bytes": 16384,
+    "uncompressed_size": 16384,
+    "crc32": "0xFDF2B74A",
+    "sha256": "5f750bf4fc505f1251f85f0f2badd0e6c76d282c03faca160d908c8f901272d6",
+    "rsa_valid": true,
+    "crc_valid": true
+   },
+   "app": {
+    "name": "DB_10FLASHDATA",
+    "block_id": "0x10",
+    "data_format": "0x00",
+    "stream_bytes": 1376256,
+    "uncompressed_size": 1376256,
+    "crc32": "0x38C55B23",
+    "sha256": "db0775c0b2727de89081abaaf2ddf847aa8cf9bed40f65e2f1bf7c3e2a79ea73",
+    "rsa_valid": true,
+    "crc_valid": true
+   }
+  },
+  "via_gateway": false,
+  "recovery_mode": false,
+  "stil_recovery": false,
+  "allow_unsigned": false,
+  "complete": true,
+  "session_dir": "$file:2026-12-28_19-13-32_mrr_frf",
+  "passport_before": {
+   "part_number": "3Q0907572B",
+   "sw_version": "0192",
+   "hw_part_number": "3Q0907572B",
+   "hw_version": "H04",
+   "fazit": "TST-DEM01.01.2400000001",
+   "system_name": "ACC BOSCH MQBJ428",
+   "asam_odx": "EV_ACCBOSCHVW416",
+   "coding": "320067c258ffc728949c8105",
+   "raw_dids": {
+    "F187": "3351303930373537324220",
+    "F189": "30313932",
+    "F191": "3351303930373537324220",
+    "F1A3": "483034",
+    "F17C": "5453542d30303032342e30382e31353134313231323735",
+    "F197": "41434320424f534348204d51424a343238",
+    "F19E": "44454d4f2d4b45593035363031353739",
+    "0600": "320067c258ffc728949c8105"
+   },
+   "detected_profile": "0192",
+   "profile_verified": true,
+   "family": "MRRevo14F Gen1",
+   "mcu": "MPC5674K"
+  },
+  "compatibility": {
+   "hard_errors": [],
+   "warnings": [
+    {
+     "$tr": "core.mrr.part_number_cross_flash_radar_has_ecu",
+     "fields": {
+      "ecu_pn": "3Q0907572B",
+      "ecu_hw": "3Q0907572B",
+      "ecu_sw": "0192",
+      "frf_pn": "3Q0907572C",
+      "sw_version": "0196",
+      "mcu": "MPC5674K"
+     }
+    }
+   ]
+  },
+  "fblv_security_access": {
+   "seed": "0x00047430",
+   "accepted": true
+  },
+  "fingerprint_written": true,
+  "driver_upload": {
+   "name": "DB_99ERASEROUTI",
+   "block_id": "0x99",
+   "data_format": "0x00",
+   "request_download_response": "74200ff2",
+   "advertised_max_block_length": 4082,
+   "transfer_payload_per_block": 4080,
+   "transfer_blocks": 5,
+   "stream_bytes": 16384,
+   "elapsed_sec": 0.047,
+   "bytes_per_sec": 348596
+  },
+  "driver_check_memory_response": "7101020200",
+  "erase_response": "7101ff0000",
+  "application_upload": {
+   "name": "DB_10FLASHDATA",
+   "block_id": "0x10",
+   "data_format": "0x00",
+   "request_download_response": "74200ff2",
+   "advertised_max_block_length": 4082,
+   "transfer_payload_per_block": 4080,
+   "transfer_blocks": 338,
+   "stream_bytes": 1376256,
+   "elapsed_sec": 2.562,
+   "bytes_per_sec": 537180
+  },
+  "application_check_memory_response": "7101020200",
+  "application_rsa_accepted": true,
+  "programming_dependencies_response": "7101ff0100",
+  "ecu_reset_response": "5101",
+  "reset_confirmed": true,
+  "passport_after": {
+   "part_number": "3Q0907572C",
+   "sw_version": "0196",
+   "hw_part_number": "3Q0907572B",
+   "hw_version": "H04",
+   "fazit": "TST-DEM01.01.2400000001",
+   "system_name": "ACC BOSCH MQBJ428",
+   "asam_odx": "EV_ACCBOSCHVW416",
+   "coding": "320067c258ffc728949c8105",
+   "raw_dids": {
+    "F187": "3351303930373537324320",
+    "F189": "30313936",
+    "F191": "3351303930373537324220",
+    "F1A3": "483034",
+    "F17C": "5453542d30303032342e30382e31353134313231323735",
+    "F197": "41434320424f534348204d51424a343238",
+    "F19E": "44454d4f2d4b45593035363031353739",
+    "0600": "320067c258ffc728949c8105"
+   },
+   "detected_profile": "0196",
+   "profile_verified": true,
+   "family": "MRRevo14F Gen1",
+   "mcu": "MPC5674K"
+  },
+  "status_after": {
+   "cp_counter": 0,
+   "cp_active_by_counter": false,
+   "ks_options": 32768,
+   "ks_options_hex": "8000",
+   "ks_info_hex": "05010301070000",
+   "ks_info_flags": 0,
+   "ika_virgin": false,
+   "gfa_missing": false,
+   "ika_personalized": true,
+   "gfa_learned": true,
+   "ks_vcrn_hex": "044df5e4ae",
+   "xcp_gate_byte": 0,
+   "xcp_gate_enabled": false,
+   "cp_active": false,
+   "raw_status_dids": {
+    "03DE": "0000",
+    "0440": "05010301070000",
+    "043F": "8000",
+    "02F9": "044df5e4ae",
+    "0902": "00"
+   }
+  },
+  "swap_uds": {
+   "did_3c00_hex": "100037004f",
+   "features": [
+    {
+     "fsid": 268449536,
+     "fsid_hex": "10003700",
+     "name_ru": "ACC High 210 км/ч (Follow-to-Stop) + Front Assist (CityANB)",
+     "name_en": "ACC High 210 km/h (Follow-to-Stop) + Front Assist (CityANB)",
+     "status": 79,
+     "status_hex": "0x4F",
+     "state": "active",
+     "tone": "ok",
+     "label_ru": "активна",
+     "label_en": "active",
+     "reason_ru": "",
+     "reason_en": ""
+    }
+   ],
+   "total_count": 1,
+   "active_count": 1,
+   "rejected_count": 0,
+   "active_fsids": [
+    "10003700"
+   ],
+   "rejected_fsids": [],
+   "fes_vcrn_hex": "044df5e4ae",
+   "fes_vcrn_virgin": false,
+   "rsa_key_kind": "series_0780",
+   "rsa_modulus_prefix_hex": "c2f72f35535ee217",
+   "rsa_key_len": 160,
+   "rsa_modulus_hex": "c2f72f35535ee217111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+   "rsa_exponent_int": 3
+  },
+  "dtcs": []
+ },
+ "can_mrr_read_keys": {
+  "ecu": "13_MRR",
+  "ecu_kind": "mrr",
+  "profile": "0682",
+  "profile_verified": true,
+  "officially_supported": true,
+  "support_warning": null,
+  "support_warning_tone": "ok",
+  "unit": "3QF907561D",
+  "family": "MRRevo14F",
+  "mcu": "MPC5675K",
+  "via_gateway": false,
+  "gateway_bridged": false,
+  "passport": {
+   "part_number": "3QF907561D",
+   "sw_version": "0682",
+   "hw_part_number": "3QF907561A",
+   "hw_version": "H10",
+   "fazit": "TST-DEM01.01.2400000001",
+   "system_name": "DEMO MRRevo14F",
+   "asam_odx": "EV_ACCBOSCHVW416",
+   "coding": "320067c258ffc728949c810573400000000000000000000000",
+   "raw_dids": {
+    "F187": "3351463930373536314420",
+    "F189": "30363832",
+    "F191": "3351463930373536314120",
+    "F1A3": "483130",
+    "F17C": "5453542d30303032342e30382e31353134313231323735",
+    "F197": "4d525265766f313446",
+    "F19E": "44454d4f2d4b45593035363031353739",
+    "0600": "320067c258ffc728949c810573400000000000000000000000"
+   },
+   "detected_profile": "0682",
+   "profile_verified": true,
+   "family": "MRRevo14F",
+   "mcu": "MPC5675K"
+  },
+  "status": {
+   "cp_counter": 0,
+   "cp_active_by_counter": false,
+   "ks_options": 32768,
+   "ks_options_hex": "8000",
+   "ks_info_hex": "05010301070000",
+   "ks_info_flags": 0,
+   "ika_virgin": false,
+   "gfa_missing": false,
+   "ika_personalized": true,
+   "gfa_learned": true,
+   "ks_vcrn_hex": "044df5e4ae",
+   "xcp_gate_byte": 8,
+   "xcp_gate_enabled": true,
+   "cp_active": false,
+   "raw_status_dids": {
+    "03DE": "0000",
+    "0440": "05010301070000",
+    "043F": "8000",
+    "02F9": "044df5e4ae",
+    "0902": "08"
+   }
+  },
+  "swap_uds": {
+   "did_3c00_hex": "100090084f100091034f100092044f100093074f",
+   "features": [
+    {
+     "fsid": 268472328,
+     "fsid_hex": "10009008",
+     "name_ru": "ACC High 210 км/ч (Stop & Go) + Front Assist (CityANB)",
+     "name_en": "ACC High 210 km/h (Stop & Go) + Front Assist (CityANB)",
+     "status": 79,
+     "status_hex": "0x4F",
+     "state": "active",
+     "tone": "ok",
+     "label_ru": "активна",
+     "label_en": "active",
+     "reason_ru": "",
+     "reason_en": ""
+    },
+    {
+     "fsid": 268472579,
+     "fsid_hex": "10009103",
+     "name_ru": "pACC + Ассистент пробок (StauAssistent / TJA)",
+     "name_en": "pACC + Traffic Jam Assist (StauAssistent / TJA)",
+     "status": 79,
+     "status_hex": "0x4F",
+     "state": "active",
+     "tone": "ok",
+     "label_ru": "активна",
+     "label_en": "active",
+     "reason_ru": "",
+     "reason_en": ""
+    },
+    {
+     "fsid": 268472836,
+     "fsid_hex": "10009204",
+     "name_ru": "AWV 1, 2, 3 + Пешеходы (vFGS)",
+     "name_en": "AWV 1, 2, 3 + Pedestrian Protection (vFGS)",
+     "status": 79,
+     "status_hex": "0x4F",
+     "state": "active",
+     "tone": "ok",
+     "label_ru": "активна",
+     "label_en": "active",
+     "reason_ru": "",
+     "reason_en": ""
+    },
+    {
+     "fsid": 268473095,
+     "fsid_hex": "10009307",
+     "name_ru": "Emergency + Поворот + Встречный поток (Полный)",
+     "name_en": "Emergency + Turn-off + Oncoming (Full)",
+     "status": 79,
+     "status_hex": "0x4F",
+     "state": "active",
+     "tone": "ok",
+     "label_ru": "активна",
+     "label_en": "active",
+     "reason_ru": "",
+     "reason_en": ""
+    }
+   ],
+   "total_count": 4,
+   "active_count": 4,
+   "rejected_count": 0,
+   "active_fsids": [
+    "10009008",
+    "10009103",
+    "10009204",
+    "10009307"
+   ],
+   "rejected_fsids": [],
+   "fes_vcrn_hex": "044df5e4ae",
+   "fes_vcrn_virgin": false,
+   "rsa_key_kind": "series_0780",
+   "rsa_modulus_prefix_hex": "c2f72f35535ee217",
+   "rsa_key_len": 160,
+   "rsa_modulus_hex": "c2f72f35535ee217111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+   "rsa_exponent_int": 3,
+   "coding_byte12_13_hex": "7340",
+   "coding_groups": [
+    7,
+    3,
+    4,
+    0
+   ],
+   "coding_group_details": [
+    {
+     "group": 0,
+     "variant": 7,
+     "fsid_hex": "10009007",
+     "label_ru": "10009007 · ACC High 210 км/ч (Follow-to-Stop) + Front Assist (CityANB)",
+     "label_en": "10009007 · ACC High 210 km/h (Follow-to-Stop) + Front Assist (CityANB)"
+    },
+    {
+     "group": 1,
+     "variant": 3,
+     "fsid_hex": "10009103",
+     "label_ru": "10009103 · pACC + Ассистент пробок (StauAssistent / TJA)",
+     "label_en": "10009103 · pACC + Traffic Jam Assist (StauAssistent / TJA)"
+    },
+    {
+     "group": 2,
+     "variant": 4,
+     "fsid_hex": "10009204",
+     "label_ru": "10009204 · AWV 1, 2, 3 + Пешеходы (vFGS)",
+     "label_en": "10009204 · AWV 1, 2, 3 + Pedestrian Protection (vFGS)"
+    },
+    {
+     "group": 3,
+     "variant": 0,
+     "fsid_hex": null,
+     "label_ru": "Отключено",
+     "label_en": "Disabled"
+    }
+   ]
+  },
+  "dtcs": [],
+  "xcp": {
+   "connected": true,
+   "auto_enabled_gate": false,
+   "connect_dto": "ff04800808000101"
+  },
+  "ika_hex": "44454d4f2d4b45593034393135333138",
+  "gfa_hex": "44454d4f2d4b45593037333637373633",
+  "ecu_boot_sum_hex": "44454d4f2d4b45593037383032363039",
+  "ika_virgin": false,
+  "ika_personalized": true,
+  "gfa_learned": true,
+  "cp_counter": 0,
+  "cp_active": false,
+  "ks_options_hex": "0x8000",
+  "cp_patch_state": "stock",
+  "cflash_cp": {
+   "unit": "3QF907561D",
+   "sw": "0682",
+   "cp_patch_state": "stock",
+   "stock_points": 7,
+   "patched_points": 0,
+   "total_points": 7,
+   "points": [
+    {
+     "name": "KS_GetCpActive returns zero",
+     "physical_address": "0x001F572A",
+     "stock_hex": "7188e008",
+     "patched_hex": "48030004",
+     "actual_hex": "7188e008",
+     "state": "stock"
+    },
+    {
+     "name": "KS_Auth accepts any J533 response",
+     "physical_address": "0x001F6628",
+     "stock_hex": "e215",
+     "patched_hex": "4400",
+     "actual_hex": "e215",
+     "state": "stock"
+    },
+    {
+     "name": "KS_State_AuthFail returns immediately",
+     "physical_address": "0x001F56C4",
+     "stock_hex": "0080",
+     "patched_hex": "0004",
+     "actual_hex": "0080",
+     "state": "stock"
+    },
+    {
+     "name": "KS_State does not increment cp_counter",
+     "physical_address": "0x001F5336",
+     "stock_hex": "2003",
+     "patched_hex": "4803",
+     "actual_hex": "2003",
+     "state": "stock"
+    },
+    {
+     "name": "KS_KeyMgr_IsVirginIKA returns zero",
+     "physical_address": "0x001F8640",
+     "stock_hex": "7188e008",
+     "patched_hex": "48030004",
+     "actual_hex": "7188e008",
+     "state": "stock"
+    },
+    {
+     "name": "KS_KeyMgr_IsGfaMissing returns zero",
+     "physical_address": "0x001F865C",
+     "stock_hex": "70e8e008",
+     "patched_hex": "48030004",
+     "actual_hex": "70e8e008",
+     "state": "stock"
+    },
+    {
+     "name": "FiM CP event masks are cleared",
+     "physical_address": "0x0017B61C",
+     "stock_hex": "002100000100002100000100002100000100010200010000002100000100",
+     "patched_hex": "000000000000000000000000000000000000000000000000000000000000",
+     "actual_hex": "002100000100002100000100002100000100010200010000002100000100",
+     "state": "stock"
+    }
+   ]
+  },
+  "swap_patch_state": "partial",
+  "cflash_swap": {
+   "unit": "3QF907561D",
+   "sw": "0682",
+   "family": "MRRevo14F",
+   "mcu": "MPC5675K",
+   "verified": true,
+   "generation": 2,
+   "swap_patch_state": "partial",
+   "legacy_3c01_detected": false,
+   "stock_points": 0,
+   "patched_points": 21,
+   "total_points": 22,
+   "groups": [
+    8,
+    3,
+    4,
+    7
+   ],
+   "coding_byte12_13_hex": null,
+   "active_fsids": [],
+   "group_details": [],
+   "points": [
+    {
+     "name": "SWaP_CheckBaseActivation Dem (base SWaP)",
+     "physical_address": "0x00060404",
+     "stock_hex": "4813",
+     "patched_hex": "4803",
+     "actual_hex": "4803",
+     "state": "swap_activated"
+    },
+    {
+     "name": "SWaP_ReportCodingConsistencyDem #0",
+     "physical_address": "0x00060418",
+     "stock_hex": "8043",
+     "patched_hex": "4804",
+     "actual_hex": "4804",
+     "state": "swap_activated"
+    },
+    {
+     "name": "SWaP_ReportCodingConsistencyDem #1",
+     "physical_address": "0x00060420",
+     "stock_hex": "814f",
+     "patched_hex": "4804",
+     "actual_hex": "4804",
+     "state": "swap_activated"
+    },
+    {
+     "name": "SWaP_ReportCodingConsistencyDem #2",
+     "physical_address": "0x00060428",
+     "stock_hex": "824f",
+     "patched_hex": "4804",
+     "actual_hex": "4804",
+     "state": "swap_activated"
+    },
+    {
+     "name": "SWaP_ReportCodingConsistencyDem #3",
+     "physical_address": "0x00060430",
+     "stock_hex": "834f",
+     "patched_hex": "4804",
+     "actual_hex": "4804",
+     "state": "swap_activated"
+    },
+    {
+     "name": "SWaP_ReportPaccConsistencyDem",
+     "physical_address": "0x00060532",
+     "stock_hex": "4813",
+     "patched_hex": "4803",
+     "actual_hex": "4803",
+     "state": "swap_activated"
+    },
+    {
+     "name": "SWaP_ReportDependentGroupDem Group 1",
+     "physical_address": "0x00060546",
+     "stock_hex": "8043",
+     "patched_hex": "4804",
+     "actual_hex": "4804",
+     "state": "swap_activated"
+    },
+    {
+     "name": "SWaP_ReportDependentGroupDem Group 3",
+     "physical_address": "0x00060550",
+     "stock_hex": "814f",
+     "patched_hex": "4804",
+     "actual_hex": "4804",
+     "state": "swap_activated"
+    },
+    {
+     "name": "SWaP_ReportGroupCodingMatchDem Group 0",
+     "physical_address": "0x000605F6",
+     "stock_hex": "8043",
+     "patched_hex": "4804",
+     "actual_hex": "4804",
+     "state": "swap_activated"
+    },
+    {
+     "name": "SWaP_ReportGroupCodingMatchDem Group 1",
+     "physical_address": "0x000605FE",
+     "stock_hex": "814f",
+     "patched_hex": "4804",
+     "actual_hex": "4804",
+     "state": "swap_activated"
+    },
+    {
+     "name": "SWaP_ReportGroupCodingMatchDem Group 2",
+     "physical_address": "0x00060606",
+     "stock_hex": "824f",
+     "patched_hex": "4804",
+     "actual_hex": "4804",
+     "state": "swap_activated"
+    },
+    {
+     "name": "SWaP_ReportGroupCodingMatchDem Group 3",
+     "physical_address": "0x0006060E",
+     "stock_hex": "834f",
+     "patched_hex": "4804",
+     "actual_hex": "4804",
+     "state": "swap_activated"
+    },
+    {
+     "name": "SWaP_MainFunction skip FES_IsReady wait",
+     "physical_address": "0x00060732",
+     "stock_hex": "e212",
+     "patched_hex": "4400",
+     "actual_hex": "4400",
+     "state": "swap_activated"
+    },
+    {
+     "name": "SWaP_MainFunction run CheckAll every tick",
+     "physical_address": "0x00060752",
+     "stock_hex": "e202",
+     "patched_hex": "4400",
+     "actual_hex": "4400",
+     "state": "swap_activated"
+    },
+    {
+     "name": "SWaP_ReportInvalidFscDem",
+     "physical_address": "0x00060768",
+     "stock_hex": "0104",
+     "patched_hex": "4804",
+     "actual_hex": "4804",
+     "state": "swap_activated"
+    },
+    {
+     "name": "SWaP_CyclicTask skip KS_IsReady wait",
+     "physical_address": "0x00060780",
+     "stock_hex": "e214",
+     "patched_hex": "4400",
+     "actual_hex": "4400",
+     "state": "swap_activated"
+    },
+    {
+     "name": "SWaP_CyclicTask skip init flag wait",
+     "physical_address": "0x0006078C",
+     "stock_hex": "e20e",
+     "patched_hex": "4400",
+     "actual_hex": "4400",
+     "state": "swap_activated"
+    },
+    {
+     "name": "SWaP_CyclicTask force CheckBaseActivation==1",
+     "physical_address": "0x00060796",
+     "stock_hex": "78a9e8c5",
+     "patched_hex": "48034400",
+     "actual_hex": "48034400",
+     "state": "swap_activated"
+    },
+    {
+     "name": "SWaP_CheckCodingMatchesNvm42 82B VLE group-activation stub",
+     "physical_address": "0x00060642",
+     "stock_hex": "180aa8ff300b000de20b314c011b7409e73f7c0a4840e60771200001e8067000c8f0e2fb7120000035210008314c0130312b000d180aa8ffe20b314c012b7520073f7c0a0040e60771400001e8067120c80f",
+     "patched_hex": "70000083340b000d70000047340b000e70000008340c011b70000003340c012b70000004340c013b70000007340c014b7000004f340c01207000004f340c01307000004f340c01407000004f340c0150e82e",
+     "actual_hex": "70000083340b000d70000047340b000e70000008340c011b70000003340c012b70000004340c013b70000007340c014b7000004f340c01207000004f340c01307000004f340c01407000004f340c0150e82e",
+     "state": "swap_activated"
+    },
+    {
+     "name": "DID 0x3C00 ConditionCheckRead returns E_OK",
+     "physical_address": "0x0012C414",
+     "stock_hex": "0080182106f0d3f1",
+     "patched_hex": "4804904348030004",
+     "actual_hex": "4804904348030004",
+     "state": "swap_activated"
+    },
+    {
+     "name": "DID 0x3C00 ReadDataLength reports 5*N bytes",
+     "physical_address": "0x0012C4B0",
+     "stock_hex": "0080182106f0d3f1013f",
+     "patched_hex": "70800014b04348030004",
+     "actual_hex": "70800014b04348030004",
+     "state": "swap_activated"
+    },
+    {
+     "name": "DID 0x3C00 ReadData 56B VLE UDS 22 3C 00 status stub",
+     "physical_address": "0x0012C450",
+     "stock_hex": "0080182106e0d4c1013cd6e1d5d1d7f1d90173e8e0081c7fd5dc789d0dcf73a8e0081c7dd5e0789d0d9d581fd5dc7160001423307cab005e",
+     "patched_hex": "4904480570c0009070e1e00370e0c40774e7403f74e0063f2a00e60890439153926393032c8094032043200674c0073f2a40e2ef48030004",
+     "actual_hex": "4904480570c0009070e1e00370e0c40774e7403f74e0063f2a00e60890439153926393034cf094032043200674c0073f2a40e2ef48030004",
+     "state": "legacy"
+    }
+   ]
+  },
+  "cflash_swap_rsa": {
+   "unit": "3QF907561D",
+   "sw": "0682",
+   "family": "MRRevo14F",
+   "mcu": "MPC5675K",
+   "verified": true,
+   "state": "custom",
+   "physical_address": "0x0017B898",
+   "modulus_hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "modulus_prefix_hex": "ffffffffffffffff",
+   "stock_modulus_hex": "c2f72f35535ee217a577db79fd19af44a360ab15caa55ef945cd6f1ef6a2be4e8d2864cf1c34c7c916dede67b5573900c25357b6fb19a14140a0f5b260c018016dc78eb5028363e2bad428dd9622fdd1f4878b5fecec1d9d62410b2b9f3c6b2bae8795d3a9b97254566c801c53405f4ecec1cd32ad835b53debaefe3d0d0b8a7",
+   "affected_sectors": [
+    {
+     "address": "0x00140000",
+     "size": 262144
+    }
+   ]
+  },
+  "cflash_swap_rsa_check": {
+   "unit": "3QF907561D",
+   "sw": "0682",
+   "family": "MRRevo14F",
+   "mcu": "MPC5675K",
+   "verified": true,
+   "state": "unknown",
+   "physical_address": "0x001FB40A",
+   "actual_hex": "ffffffffffffffff",
+   "stock_hex": "e60ec66f71800001",
+   "patched_hex": "4400c66f71800000"
+  },
+  "dflash_fee": {
+   "dflash_sha256": "6464bbc714054edc33352edc6ef3048484be25a84da114cfdead766726a485ce",
+   "active_cluster_offset": "0x0000",
+   "directory_entry_count": 5,
+   "encryption_scheme": "aes128-ecb-ecu-boot-sum",
+   "copies_match": true,
+   "ecu_boot_sum_hex": "44454d4f2d4b45593037383032363039",
+   "cached_boot_sum_hex": "44454d4f2d4b45593037383032363039",
+   "computed_boot_sum_hex": null,
+   "boot_sum_matches_cflash": null,
+   "ika_hex": "44454d4f2d4b45593034393135333138",
+   "ika_inv_hex": "44454d4f2d4b45593036393030343039",
+   "ika_virgin": false,
+   "ika_personalized": true,
+   "gfa_hex": "44454d4f2d4b45593037333637373633",
+   "gfa_learned": true,
+   "prng_seed_hex": "44454d4f2d4b45593039353538313735",
+   "ks_meta_hex": "44454d4f2d4b45593033363239363732",
+   "ks_options": 32768,
+   "ks_options_hex": "0x8000",
+   "cp_counter": 0,
+   "cp_active": false,
+   "cnt_00be": 1,
+   "cnt_00bd": 1,
+   "shadow_secret_present": false,
+   "shadow_ika_hex": null
+  },
+  "sram_mirrors": {
+   "sram_ika_hex": "44454d4f2d4b45593034393135333138",
+   "sram_ika_inv_hex": "44454d4f2d4b45593036393030343039",
+   "sram_gfa_hex": "44454d4f2d4b45593037333637373633",
+   "sram_ks_meta_hex": "44454d4f2d4b45593033363239363732",
+   "sram_ecu_boot_sum_hex": "44454d4f2d4b45593037383032363039",
+   "sram_cp_counter_u16": 0
+  },
+  "dflash_read_sec": 0.047,
+  "session_dir": null,
+  "saved_files": {}
+ },
+ "can_mrr_read_memory": {
+  "ecu": "13_MRR",
+  "ecu_kind": "mrr",
+  "profile": "0682",
+  "profile_verified": false,
+  "officially_supported": true,
+  "support_warning": null,
+  "support_warning_tone": "info",
+  "unit": "5Q0907572K",
+  "family": "MRR1Plus",
+  "mcu": "MPC5674K",
+  "mode": "xcp-short-upload",
+  "via_gateway": false,
+  "gateway_bridged": false,
+  "passport": {
+   "part_number": "3QF907561D",
+   "sw_version": "0682",
+   "hw_part_number": "3QF907561A",
+   "hw_version": "H10",
+   "fazit": "TST-DEM01.01.2400000001",
+   "system_name": "DEMO MRRevo14F",
+   "asam_odx": "EV_ACCBOSCHVW416",
+   "coding": "320067c258ffc728949c810573400000000000000000000000",
+   "raw_dids": {
+    "F187": "3351463930373536314420",
+    "F189": "30363832",
+    "F191": "3351463930373536314120",
+    "F1A3": "483130",
+    "F17C": "5453542d30303032342e30382e31353134313231323735",
+    "F197": "4d525265766f313446",
+    "F19E": "44454d4f2d4b45593035363031353739",
+    "0600": "320067c258ffc728949c810573400000000000000000000000"
+   },
+   "detected_profile": "0682",
+   "profile_verified": true,
+   "family": "MRRevo14F",
+   "mcu": "MPC5675K"
+  },
+  "total_elapsed_sec": 0.078,
+  "session_dir": "$file:mrr_372",
+  "regions": [
+   {
+    "name": "dflash0",
+    "address": "0x00800000",
+    "length": 65536,
+    "chunks": 9363,
+    "sha256": "e4c81c4ca84fd101cb0ed75ebc8184c4a1bbc0c32803b422b941b778ca1d20e3",
+    "elapsed_sec": 0.078,
+    "bytes_per_sec": 840205,
+    "file": "$file:Dflash.bin",
+    "fee_analysis": {
+     "dflash_sha256": "e4c81c4ca84fd101cb0ed75ebc8184c4a1bbc0c32803b422b941b778ca1d20e3",
+     "active_cluster_offset": "0x0000",
+     "directory_entry_count": 5,
+     "encryption_scheme": "aes128-ecb-ecu-boot-sum",
+     "copies_match": true,
+     "ecu_boot_sum_hex": "44454d4f2d4b45593037383032363039",
+     "cached_boot_sum_hex": "44454d4f2d4b45593037383032363039",
+     "computed_boot_sum_hex": null,
+     "boot_sum_matches_cflash": null,
+     "ika_hex": "44454d4f2d4b45593034393135333138",
+     "ika_inv_hex": "44454d4f2d4b45593036393030343039",
+     "ika_virgin": false,
+     "ika_personalized": true,
+     "gfa_hex": "44454d4f2d4b45593037333637373633",
+     "gfa_learned": true,
+     "prng_seed_hex": "44454d4f2d4b45593039353538313735",
+     "ks_meta_hex": "44454d4f2d4b45593032333930343338",
+     "ks_options": 32768,
+     "ks_options_hex": "0x8000",
+     "cp_counter": 31,
+     "cp_active": true,
+     "cnt_00be": 1,
+     "cnt_00bd": 1,
+     "shadow_secret_present": false,
+     "shadow_ika_hex": null
+    }
+   }
+  ],
+  "dflash_fee": {
+   "dflash_sha256": "e4c81c4ca84fd101cb0ed75ebc8184c4a1bbc0c32803b422b941b778ca1d20e3",
+   "active_cluster_offset": "0x0000",
+   "directory_entry_count": 5,
+   "encryption_scheme": "aes128-ecb-ecu-boot-sum",
+   "copies_match": true,
+   "ecu_boot_sum_hex": "44454d4f2d4b45593037383032363039",
+   "cached_boot_sum_hex": "44454d4f2d4b45593037383032363039",
+   "computed_boot_sum_hex": null,
+   "boot_sum_matches_cflash": null,
+   "ika_hex": "44454d4f2d4b45593034393135333138",
+   "ika_inv_hex": "44454d4f2d4b45593036393030343039",
+   "ika_virgin": false,
+   "ika_personalized": true,
+   "gfa_hex": "44454d4f2d4b45593037333637373633",
+   "gfa_learned": true,
+   "prng_seed_hex": "44454d4f2d4b45593039353538313735",
+   "ks_meta_hex": "44454d4f2d4b45593032333930343338",
+   "ks_options": 32768,
+   "ks_options_hex": "0x8000",
+   "cp_counter": 31,
+   "cp_active": true,
+   "cnt_00be": 1,
+   "cnt_00bd": 1,
+   "shadow_secret_present": false,
+   "shadow_ika_hex": null
+  },
+  "cflash_cp": null,
+  "cflash_swap": null,
+  "cflash_swap_rsa": null,
+  "cflash_swap_rsa_check": null,
+  "fblv_rsa": null,
+  "ika_hex": "44454d4f2d4b45593034393135333138",
+  "gfa_hex": "44454d4f2d4b45593037333637373633",
+  "ecu_boot_sum_hex": "44454d4f2d4b45593037383032363039"
+ },
+ "can_mrr_reset_cp_counter": {
+  "ecu": "13_MRR",
+  "profile": "0682",
+  "via_gateway": false,
+  "gateway_bridged": false,
+  "trigger_address": "0x4007C254",
+  "sram_counter_after": 0,
+  "reset_confirmed": true,
+  "status_before": {
+   "cp_counter": 32,
+   "cp_active_by_counter": true,
+   "ks_options": 32768,
+   "ks_options_hex": "8000",
+   "ks_info_hex": "05010301070000",
+   "ks_info_flags": 0,
+   "ika_virgin": false,
+   "gfa_missing": false,
+   "ika_personalized": true,
+   "gfa_learned": true,
+   "ks_vcrn_hex": "044df5e4ae",
+   "xcp_gate_byte": 8,
+   "xcp_gate_enabled": true,
+   "cp_active": true,
+   "raw_status_dids": {
+    "03DE": "0020",
+    "0440": "05010301070000",
+    "043F": "8000",
+    "02F9": "044df5e4ae",
+    "0902": "08"
+   }
+  },
+  "status_after": {
+   "cp_counter": 0,
+   "cp_active_by_counter": false,
+   "ks_options": 32768,
+   "ks_options_hex": "8000",
+   "ks_info_hex": "05010301070000",
+   "ks_info_flags": 0,
+   "ika_virgin": false,
+   "gfa_missing": false,
+   "ika_personalized": true,
+   "gfa_learned": true,
+   "ks_vcrn_hex": "044df5e4ae",
+   "xcp_gate_byte": 8,
+   "xcp_gate_enabled": true,
+   "cp_active": false,
+   "raw_status_dids": {
+    "03DE": "0000",
+    "0440": "05010301070000",
+    "043F": "8000",
+    "02F9": "044df5e4ae",
+    "0902": "08"
+   }
+  },
+  "dtcs": [
+   {
+    "code": "0x201000",
+    "code_int": 2101248,
+    "display": "B201200",
+    "description": {
+     "$tr": "dtc.ars4b.201000"
+    },
+    "status": "0x09",
+    "status_text": {
+     "$tr": "demo.result.done"
+    },
+    "group": "active",
+    "active": true
+   }
+  ]
+ },
+ "can_mrr_restore_cp_stock": {
+  "ecu": "13_MRR",
+  "profile": "0682",
+  "unit": "3Q0907572B",
+  "mode": "restore_cp_stock",
+  "via_gateway": false,
+  "gateway_bridged": false,
+  "reset_confirmed": true,
+  "cp_patch_state": "stock",
+  "sram_counter_after": 0,
+  "cflash_cp": {
+   "unit": "3Q0907572B",
+   "sw": "0192",
+   "cp_patch_state": "stock",
+   "stock_points": 7,
+   "patched_points": 0,
+   "total_points": 7,
+   "points": [
+    {
+     "name": "KS_GetCpActive returns zero",
+     "physical_address": "0x001645A4",
+     "actual_hex": "7088e005",
+     "state": "stock"
+    },
+    {
+     "name": "KS_Auth accepts any J533 response",
+     "physical_address": "0x00165C2E",
+     "actual_hex": "e222",
+     "state": "stock"
+    },
+    {
+     "name": "KS_State_AuthFail returns immediately",
+     "physical_address": "0x0016454C",
+     "actual_hex": "182106f0",
+     "state": "stock"
+    },
+    {
+     "name": "KS_State does not increment cp_counter",
+     "physical_address": "0x00164736",
+     "actual_hex": "2004",
+     "state": "stock"
+    },
+    {
+     "name": "KS_KeyMgr_IsVirginIKA returns zero",
+     "physical_address": "0x001662A8",
+     "actual_hex": "7088e005",
+     "state": "stock"
+    },
+    {
+     "name": "KS_KeyMgr_IsGfaMissing returns zero",
+     "physical_address": "0x001662C8",
+     "actual_hex": "70e8e005",
+     "state": "stock"
+    },
+    {
+     "name": "FiM CP event masks are cleared",
+     "physical_address": "0x00048E64",
+     "actual_hex": "801000200000801000200000801000200000010180000000801000200000",
+     "state": "stock"
+    }
+   ]
+  },
+  "patch_manifest": {
+   "unit": "3Q0907572B",
+   "sw": "0192",
+   "mode": "restore_stock",
+   "patch_count": 7,
+   "patches": [
+    {
+     "name": "KS_GetCpActive returns zero",
+     "physical_address": "0x001645A4",
+     "before": "48030004",
+     "after": "7088e005",
+     "changed": true
+    },
+    {
+     "name": "KS_Auth accepts any J533 response",
+     "physical_address": "0x00165C2E",
+     "before": "4400",
+     "after": "e222",
+     "changed": true
+    },
+    {
+     "name": "KS_State_AuthFail returns immediately",
+     "physical_address": "0x0016454C",
+     "before": "00044400",
+     "after": "182106f0",
+     "changed": true
+    },
+    {
+     "name": "KS_State does not increment cp_counter",
+     "physical_address": "0x00164736",
+     "before": "4804",
+     "after": "2004",
+     "changed": true
+    },
+    {
+     "name": "KS_KeyMgr_IsVirginIKA returns zero",
+     "physical_address": "0x001662A8",
+     "before": "48030004",
+     "after": "7088e005",
+     "changed": true
+    },
+    {
+     "name": "KS_KeyMgr_IsGfaMissing returns zero",
+     "physical_address": "0x001662C8",
+     "before": "48030004",
+     "after": "70e8e005",
+     "changed": true
+    },
+    {
+     "name": "FiM CP event masks are cleared",
+     "physical_address": "0x00048E64",
+     "before": "000000000000000000000000000000000000000000000000000000000000",
+     "after": "801000200000801000200000801000200000010180000000801000200000",
+     "changed": true
+    }
+   ]
+  },
+  "flash_result": {
+   "user_stack_canary_before": "deadbeefcafebabe",
+   "user_stack_canary_after": "deadbeefcafebabe",
+   "sectors": [
+    {
+     "sector_address": "0x00048000",
+     "sector_size": 32768,
+     "pre_sha256": "8c1a812394a3df97b36d200643658d5cd4b18e839f866d9f43020d73c0cafe3a",
+     "target_sha256": "b065c5e0cffb4f6919800bb815c673abd6ab4b8008c7909929d65fb3b8600073",
+     "skipped_unchanged": false,
+     "erased_and_written": true,
+     "dto": "ff00000000000000",
+     "driver_status": 0,
+     "driver_detail": "0x00000000",
+     "wd_kick_count": 12,
+     "last_wd_challenge": "0x00000055",
+     "batches": 512,
+     "stream_elapsed_sec": 0.016,
+     "stream_bytes_per_sec": 2048000,
+     "verify_mode": "full_readback",
+     "post_sha256": "b065c5e0cffb4f6919800bb815c673abd6ab4b8008c7909929d65fb3b8600073",
+     "verified": true
+    },
+    {
+     "sector_address": "0x00140000",
+     "sector_size": 262144,
+     "pre_sha256": "09f1449976e133551e0c2d764a9138efafd9691d22a599b0e0e6d478b2e41381",
+     "target_sha256": "188ceef51edbf57acd755ffd4eea2cff979787a997f451a7f1377ceb396bbf70",
+     "skipped_unchanged": false,
+     "erased_and_written": true,
+     "dto": "ff00000000000000",
+     "driver_status": 0,
+     "driver_detail": "0x00000000",
+     "wd_kick_count": 12,
+     "last_wd_challenge": "0x00000055",
+     "batches": 4096,
+     "stream_elapsed_sec": 0.141,
+     "stream_bytes_per_sec": 1859177,
+     "verify_mode": "full_readback",
+     "post_sha256": "188ceef51edbf57acd755ffd4eea2cff979787a997f451a7f1377ceb396bbf70",
+     "verified": true
+    }
+   ]
+  },
+  "status_before": {
+   "cp_counter": 0,
+   "cp_active_by_counter": false,
+   "ks_options": 32768,
+   "ks_options_hex": "8000",
+   "ks_info_hex": "05010301070000",
+   "ks_info_flags": 0,
+   "ika_virgin": false,
+   "gfa_missing": false,
+   "ika_personalized": true,
+   "gfa_learned": true,
+   "ks_vcrn_hex": "044df5e4ae",
+   "xcp_gate_byte": 8,
+   "xcp_gate_enabled": true,
+   "cp_active": false,
+   "raw_status_dids": {
+    "03DE": "0000",
+    "0440": "05010301070000",
+    "043F": "8000",
+    "02F9": "044df5e4ae",
+    "0902": "08"
+   }
+  },
+  "status_after": {
+   "cp_counter": 0,
+   "cp_active_by_counter": false,
+   "ks_options": 32768,
+   "ks_options_hex": "8000",
+   "ks_info_hex": "05010301070000",
+   "ks_info_flags": 0,
+   "ika_virgin": false,
+   "gfa_missing": false,
+   "ika_personalized": true,
+   "gfa_learned": true,
+   "ks_vcrn_hex": "044df5e4ae",
+   "xcp_gate_byte": 8,
+   "xcp_gate_enabled": true,
+   "cp_active": false,
+   "raw_status_dids": {
+    "03DE": "0000",
+    "0440": "05010301070000",
+    "043F": "8000",
+    "02F9": "044df5e4ae",
+    "0902": "08"
+   }
+  },
+  "dtcs": [],
+  "session_dir": "$file:cp_restore_session"
+ },
+ "can_mrr_restore_swap_stock": {
+  "ecu": "13_MRR",
+  "ecu_kind": "mrr",
+  "profile": "0682",
+  "unit": "3QF907561D",
+  "generation": 2,
+  "mode": "restore_swap_stock",
+  "via_gateway": false,
+  "gateway_bridged": false,
+  "reset_confirmed": true,
+  "swap_patch_state": "stock",
+  "cflash_swap": {
+   "unit": "3QF907561D",
+   "sw": "0682",
+   "verified": true,
+   "generation": 2,
+   "swap_patch_state": "stock",
+   "stock_points": 22,
+   "patched_points": 0,
+   "total_points": 22,
+   "package_index": null,
+   "feature_level": null,
+   "groups": null,
+   "coding_byte12_13_hex": null,
+   "active_fsids": [],
+   "points": [
+    {
+     "name": "SWaP_CheckBaseActivation Dem (base SWaP)",
+     "physical_address": "0x00060404",
+     "actual_hex": "4813",
+     "state": "stock"
+    },
+    {
+     "name": "SWaP_ReportCodingConsistencyDem #0",
+     "physical_address": "0x00060418",
+     "actual_hex": "8043",
+     "state": "stock"
+    },
+    {
+     "name": "SWaP_ReportCodingConsistencyDem #1",
+     "physical_address": "0x00060420",
+     "actual_hex": "814f",
+     "state": "stock"
+    },
+    {
+     "name": "SWaP_ReportCodingConsistencyDem #2",
+     "physical_address": "0x00060428",
+     "actual_hex": "824f",
+     "state": "stock"
+    },
+    {
+     "name": "SWaP_ReportCodingConsistencyDem #3",
+     "physical_address": "0x00060430",
+     "actual_hex": "834f",
+     "state": "stock"
+    },
+    {
+     "name": "SWaP_ReportPaccConsistencyDem",
+     "physical_address": "0x00060532",
+     "actual_hex": "4813",
+     "state": "stock"
+    },
+    {
+     "name": "SWaP_ReportDependentGroupDem Group 1",
+     "physical_address": "0x00060546",
+     "actual_hex": "8043",
+     "state": "stock"
+    },
+    {
+     "name": "SWaP_ReportDependentGroupDem Group 3",
+     "physical_address": "0x00060550",
+     "actual_hex": "814f",
+     "state": "stock"
+    },
+    {
+     "name": "SWaP_ReportGroupCodingMatchDem Group 0",
+     "physical_address": "0x000605F6",
+     "actual_hex": "8043",
+     "state": "stock"
+    },
+    {
+     "name": "SWaP_ReportGroupCodingMatchDem Group 1",
+     "physical_address": "0x000605FE",
+     "actual_hex": "814f",
+     "state": "stock"
+    },
+    {
+     "name": "SWaP_ReportGroupCodingMatchDem Group 2",
+     "physical_address": "0x00060606",
+     "actual_hex": "824f",
+     "state": "stock"
+    },
+    {
+     "name": "SWaP_ReportGroupCodingMatchDem Group 3",
+     "physical_address": "0x0006060E",
+     "actual_hex": "834f",
+     "state": "stock"
+    },
+    {
+     "name": "SWaP_MainFunction skip FES_IsReady wait",
+     "physical_address": "0x00060732",
+     "actual_hex": "e212",
+     "state": "stock"
+    },
+    {
+     "name": "SWaP_MainFunction run CheckAll every tick",
+     "physical_address": "0x00060752",
+     "actual_hex": "e202",
+     "state": "stock"
+    },
+    {
+     "name": "SWaP_ReportInvalidFscDem",
+     "physical_address": "0x00060768",
+     "actual_hex": "0104",
+     "state": "stock"
+    },
+    {
+     "name": "SWaP_CyclicTask skip KS_IsReady wait",
+     "physical_address": "0x00060780",
+     "actual_hex": "e214",
+     "state": "stock"
+    },
+    {
+     "name": "SWaP_CyclicTask skip init flag wait",
+     "physical_address": "0x0006078C",
+     "actual_hex": "e20e",
+     "state": "stock"
+    },
+    {
+     "name": "SWaP_CyclicTask force CheckBaseActivation==1",
+     "physical_address": "0x00060796",
+     "actual_hex": "78a9e8c5",
+     "state": "stock"
+    },
+    {
+     "name": "SWaP_CheckCodingMatchesNvm42 82B VLE group-activation stub",
+     "physical_address": "0x00060642",
+     "actual_hex": "180aa8ff300b000de20b314c011b7409e73f7c0a4840e60771200001e8067000c8f0e2fb7120000035210008314c0130312b000d180aa8ffe20b314c012b7520073f7c0a0040e60771400001e8067120c80f",
+     "state": "stock"
+    },
+    {
+     "name": "DID 0x3C00 ConditionCheckRead returns E_OK",
+     "physical_address": "0x0012C414",
+     "actual_hex": "0080182106f0d3f1",
+     "state": "stock"
+    },
+    {
+     "name": "DID 0x3C00 ReadDataLength reports 5*N bytes",
+     "physical_address": "0x0012C4B0",
+     "actual_hex": "0080182106f0d3f1013f",
+     "state": "stock"
+    },
+    {
+     "name": "DID 0x3C00 ReadData 56B VLE UDS 22 3C 00 status stub",
+     "physical_address": "0x0012C450",
+     "actual_hex": "0080182106e0d4c1013cd6e1d5d1d7f1d90173e8e0081c7fd5dc789d0dcf73a8e0081c7dd5e0789d0d9d581fd5dc7160001423307cab005e",
+     "state": "stock"
+    }
+   ]
+  },
+  "swap_uds": {
+   "did_3c00_hex": "100090074f100091034f100092044f",
+   "features": [
+    {
+     "fsid": 268472327,
+     "fsid_hex": "10009007",
+     "name_ru": "ACC High 210 км/ч (Follow-to-Stop) + Front Assist (CityANB)",
+     "name_en": "ACC High 210 km/h (Follow-to-Stop) + Front Assist (CityANB)",
+     "status": 79,
+     "status_hex": "0x4F",
+     "state": "active",
+     "tone": "ok",
+     "label_ru": "активна",
+     "label_en": "active",
+     "reason_ru": "",
+     "reason_en": ""
+    },
+    {
+     "fsid": 268472579,
+     "fsid_hex": "10009103",
+     "name_ru": "pACC + Ассистент пробок (StauAssistent / TJA)",
+     "name_en": "pACC + Traffic Jam Assist (StauAssistent / TJA)",
+     "status": 79,
+     "status_hex": "0x4F",
+     "state": "active",
+     "tone": "ok",
+     "label_ru": "активна",
+     "label_en": "active",
+     "reason_ru": "",
+     "reason_en": ""
+    },
+    {
+     "fsid": 268472836,
+     "fsid_hex": "10009204",
+     "name_ru": "AWV 1, 2, 3 + Пешеходы (vFGS)",
+     "name_en": "AWV 1, 2, 3 + Pedestrian Protection (vFGS)",
+     "status": 79,
+     "status_hex": "0x4F",
+     "state": "active",
+     "tone": "ok",
+     "label_ru": "активна",
+     "label_en": "active",
+     "reason_ru": "",
+     "reason_en": ""
+    }
+   ],
+   "total_count": 3,
+   "active_count": 3,
+   "rejected_count": 0,
+   "active_fsids": [
+    "10009007",
+    "10009103",
+    "10009204"
+   ],
+   "rejected_fsids": [],
+   "fes_vcrn_hex": "044df5e4ae",
+   "fes_vcrn_virgin": false,
+   "rsa_key_kind": "series_0780",
+   "rsa_modulus_prefix_hex": "c2f72f35535ee217",
+   "rsa_key_len": 160,
+   "rsa_modulus_hex": "c2f72f35535ee217111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+   "rsa_exponent_int": 3,
+   "coding_byte12_13_hex": "7340",
+   "coding_groups": [
+    7,
+    3,
+    4,
+    0
+   ],
+   "coding_group_details": [
+    {
+     "group": 0,
+     "variant": 7,
+     "fsid_hex": "10009007",
+     "label_ru": "10009007 · ACC High 210 км/ч (Follow-to-Stop) + Front Assist (CityANB)",
+     "label_en": "10009007 · ACC High 210 km/h (Follow-to-Stop) + Front Assist (CityANB)"
+    },
+    {
+     "group": 1,
+     "variant": 3,
+     "fsid_hex": "10009103",
+     "label_ru": "10009103 · pACC + Ассистент пробок (StauAssistent / TJA)",
+     "label_en": "10009103 · pACC + Traffic Jam Assist (StauAssistent / TJA)"
+    },
+    {
+     "group": 2,
+     "variant": 4,
+     "fsid_hex": "10009204",
+     "label_ru": "10009204 · AWV 1, 2, 3 + Пешеходы (vFGS)",
+     "label_en": "10009204 · AWV 1, 2, 3 + Pedestrian Protection (vFGS)"
+    },
+    {
+     "group": 3,
+     "variant": 0,
+     "fsid_hex": null,
+     "label_ru": "Отключено",
+     "label_en": "Disabled"
+    }
+   ]
+  },
+  "patch_manifest": {
+   "unit": "3QF907561D",
+   "sw": "0682",
+   "family": "MRRevo14F",
+   "mcu": "MPC5675K",
+   "generation": 2,
+   "mode": "restore_swap_stock",
+   "patch_count": 22,
+   "groups": null,
+   "coding_byte12_13_hex": null,
+   "active_fsids": [],
+   "patches": [
+    {
+     "name": "SWaP_CheckBaseActivation Dem (base SWaP)",
+     "physical_address": "0x00060404",
+     "before": "4803",
+     "after": "4813",
+     "changed": true
+    },
+    {
+     "name": "SWaP_ReportCodingConsistencyDem #0",
+     "physical_address": "0x00060418",
+     "before": "4804",
+     "after": "8043",
+     "changed": true
+    },
+    {
+     "name": "SWaP_ReportCodingConsistencyDem #1",
+     "physical_address": "0x00060420",
+     "before": "4804",
+     "after": "814f",
+     "changed": true
+    },
+    {
+     "name": "SWaP_ReportCodingConsistencyDem #2",
+     "physical_address": "0x00060428",
+     "before": "4804",
+     "after": "824f",
+     "changed": true
+    },
+    {
+     "name": "SWaP_ReportCodingConsistencyDem #3",
+     "physical_address": "0x00060430",
+     "before": "4804",
+     "after": "834f",
+     "changed": true
+    },
+    {
+     "name": "SWaP_ReportPaccConsistencyDem",
+     "physical_address": "0x00060532",
+     "before": "4803",
+     "after": "4813",
+     "changed": true
+    },
+    {
+     "name": "SWaP_ReportDependentGroupDem Group 1",
+     "physical_address": "0x00060546",
+     "before": "4804",
+     "after": "8043",
+     "changed": true
+    },
+    {
+     "name": "SWaP_ReportDependentGroupDem Group 3",
+     "physical_address": "0x00060550",
+     "before": "4804",
+     "after": "814f",
+     "changed": true
+    },
+    {
+     "name": "SWaP_ReportGroupCodingMatchDem Group 0",
+     "physical_address": "0x000605F6",
+     "before": "4804",
+     "after": "8043",
+     "changed": true
+    },
+    {
+     "name": "SWaP_ReportGroupCodingMatchDem Group 1",
+     "physical_address": "0x000605FE",
+     "before": "4804",
+     "after": "814f",
+     "changed": true
+    },
+    {
+     "name": "SWaP_ReportGroupCodingMatchDem Group 2",
+     "physical_address": "0x00060606",
+     "before": "4804",
+     "after": "824f",
+     "changed": true
+    },
+    {
+     "name": "SWaP_ReportGroupCodingMatchDem Group 3",
+     "physical_address": "0x0006060E",
+     "before": "4804",
+     "after": "834f",
+     "changed": true
+    },
+    {
+     "name": "SWaP_MainFunction skip FES_IsReady wait",
+     "physical_address": "0x00060732",
+     "before": "4400",
+     "after": "e212",
+     "changed": true
+    },
+    {
+     "name": "SWaP_MainFunction run CheckAll every tick",
+     "physical_address": "0x00060752",
+     "before": "4400",
+     "after": "e202",
+     "changed": true
+    },
+    {
+     "name": "SWaP_ReportInvalidFscDem",
+     "physical_address": "0x00060768",
+     "before": "4804",
+     "after": "0104",
+     "changed": true
+    },
+    {
+     "name": "SWaP_CyclicTask skip KS_IsReady wait",
+     "physical_address": "0x00060780",
+     "before": "4400",
+     "after": "e214",
+     "changed": true
+    },
+    {
+     "name": "SWaP_CyclicTask skip init flag wait",
+     "physical_address": "0x0006078C",
+     "before": "4400",
+     "after": "e20e",
+     "changed": true
+    },
+    {
+     "name": "SWaP_CyclicTask force CheckBaseActivation==1",
+     "physical_address": "0x00060796",
+     "before": "48034400",
+     "after": "78a9e8c5",
+     "changed": true
+    },
+    {
+     "name": "SWaP_CheckCodingMatchesNvm42 82B VLE group-activation stub",
+     "physical_address": "0x00060642",
+     "before": "70000083340b000d70000047340b000e70000008340c011b70000003340c012b70000004340c013b70000007340c014b7000004f340c01207000004f340c01307000004f340c01407000004f340c0150e82e",
+     "after": "180aa8ff300b000de20b314c011b7409e73f7c0a4840e60771200001e8067000c8f0e2fb7120000035210008314c0130312b000d180aa8ffe20b314c012b7520073f7c0a0040e60771400001e8067120c80f",
+     "changed": true
+    },
+    {
+     "name": "DID 0x3C00 ConditionCheckRead returns E_OK",
+     "physical_address": "0x0012C414",
+     "before": "4804904348030004",
+     "after": "0080182106f0d3f1",
+     "changed": true
+    },
+    {
+     "name": "DID 0x3C00 ReadDataLength reports 5*N bytes",
+     "physical_address": "0x0012C4B0",
+     "before": "70800014b04348030004",
+     "after": "0080182106f0d3f1013f",
+     "changed": true
+    },
+    {
+     "name": "DID 0x3C00 ReadData 56B VLE UDS 22 3C 00 status stub",
+     "physical_address": "0x0012C450",
+     "before": "4904480570c0009070e1e00370e0c40774e7403f74e0063f2a00e60890439153926393032c8094032043200674c0073f2a40e2ef48030004",
+     "after": "0080182106e0d4c1013cd6e1d5d1d7f1d90173e8e0081c7fd5dc789d0dcf73a8e0081c7dd5e0789d0d9d581fd5dc7160001423307cab005e",
+     "changed": true
+    }
+   ],
+   "legacy_healed": [
+    {
+     "name": "Restore legacy DID 0x3C01 ConditionCheckRead to stock",
+     "physical_address": "0x0012C4DE",
+     "before": "4804904348030004",
+     "after": "0080182106f0d3f1",
+     "changed": true
+    }
+   ]
+  },
+  "flash_result": {
+   "user_stack_canary_before": "deadbeefcafebabe",
+   "user_stack_canary_after": "deadbeefcafebabe",
+   "sectors": [
+    {
+     "sector_address": "0x00060000",
+     "sector_size": 65536,
+     "pre_sha256": "27dffb9fe4cc2c03878e6cfd0b669a428fab8c9a06efd0c7701b32abf9492552",
+     "target_sha256": "7ba7546fabf90064d51c769ae1d13c845fedb02b1c383a0077069aecf702a756",
+     "skipped_unchanged": false,
+     "erased_and_written": true,
+     "dto": "ff00000000000000",
+     "driver_status": 0,
+     "driver_detail": "0x00000000",
+     "wd_kick_count": 12,
+     "last_wd_challenge": "0x00000055",
+     "batches": 1024,
+     "stream_elapsed_sec": 0.032,
+     "stream_bytes_per_sec": 2048000,
+     "verify_mode": "full_readback",
+     "post_sha256": "7ba7546fabf90064d51c769ae1d13c845fedb02b1c383a0077069aecf702a756",
+     "verified": true
+    },
+    {
+     "sector_address": "0x00100000",
+     "sector_size": 262144,
+     "pre_sha256": "0db37a712162f7211fd9afbe4ced05442773e681a78af907779572e5df493cd2",
+     "target_sha256": "247eface60ddf78c52d50ba3c04892bb1c784c645a0928a61619ec5f14b0cce3",
+     "skipped_unchanged": false,
+     "erased_and_written": true,
+     "dto": "ff00000000000000",
+     "driver_status": 0,
+     "driver_detail": "0x00000000",
+     "wd_kick_count": 12,
+     "last_wd_challenge": "0x00000055",
+     "batches": 4096,
+     "stream_elapsed_sec": 0.093,
+     "stream_bytes_per_sec": 2818753,
+     "verify_mode": "full_readback",
+     "post_sha256": "247eface60ddf78c52d50ba3c04892bb1c784c645a0928a61619ec5f14b0cce3",
+     "verified": true
+    }
+   ]
+  },
+  "status_before": {
+   "cp_counter": 31,
+   "cp_active_by_counter": true,
+   "ks_options": 32768,
+   "ks_options_hex": "8000",
+   "ks_info_hex": "05010301070000",
+   "ks_info_flags": 0,
+   "ika_virgin": false,
+   "gfa_missing": false,
+   "ika_personalized": true,
+   "gfa_learned": true,
+   "ks_vcrn_hex": "044df5e4ae",
+   "xcp_gate_byte": 8,
+   "xcp_gate_enabled": true,
+   "cp_active": true,
+   "raw_status_dids": {
+    "03DE": "001f",
+    "0440": "05010301070000",
+    "043F": "8000",
+    "02F9": "044df5e4ae",
+    "0902": "08"
+   }
+  },
+  "status_after": {
+   "cp_counter": 31,
+   "cp_active_by_counter": true,
+   "ks_options": 32768,
+   "ks_options_hex": "8000",
+   "ks_info_hex": "05010301070000",
+   "ks_info_flags": 0,
+   "ika_virgin": false,
+   "gfa_missing": false,
+   "ika_personalized": true,
+   "gfa_learned": true,
+   "ks_vcrn_hex": "044df5e4ae",
+   "xcp_gate_byte": 8,
+   "xcp_gate_enabled": true,
+   "cp_active": true,
+   "raw_status_dids": {
+    "03DE": "001f",
+    "0440": "05010301070000",
+    "043F": "8000",
+    "02F9": "044df5e4ae",
+    "0902": "08"
+   }
+  },
+  "dtcs": [],
+  "session_dir": "$file:rst_0682"
+ },
+ "can_mrr_status": {
+  "ecu": "13_MRR",
+  "ecu_kind": "mrr",
+  "via_gateway": false,
+  "gateway_bridged": false,
+  "passport": {
+   "part_number": "3QF907561D",
+   "sw_version": "0682",
+   "hw_part_number": "3QF907561A",
+   "hw_version": "H10",
+   "fazit": "TST-DEM01.01.2400000001",
+   "system_name": "DEMO MRRevo14F",
+   "asam_odx": "EV_ACCBOSCHVW416",
+   "coding": "320067c258ffc728949c810573400000000000000000000000",
+   "raw_dids": {
+    "F187": "3351463930373536314420",
+    "F189": "30363832",
+    "F191": "3351463930373536314120",
+    "F1A3": "483130",
+    "F17C": "5453542d30303032342e30382e31353134313231323735",
+    "F197": "4d525265766f313446",
+    "F19E": "44454d4f2d4b45593035363031353739",
+    "0600": "320067c258ffc728949c810573400000000000000000000000"
+   },
+   "detected_profile": "0682",
+   "profile_verified": true,
+   "family": "MRRevo14F",
+   "mcu": "MPC5675K"
+  },
+  "status": {
+   "cp_counter": 31,
+   "cp_active_by_counter": true,
+   "ks_options": 32768,
+   "ks_options_hex": "8000",
+   "ks_info_hex": "05010301070000",
+   "ks_info_flags": 0,
+   "ika_virgin": false,
+   "gfa_missing": false,
+   "ika_personalized": true,
+   "gfa_learned": true,
+   "ks_vcrn_hex": "044df5e4ae",
+   "xcp_gate_byte": 0,
+   "xcp_gate_enabled": false,
+   "cp_active": true,
+   "raw_status_dids": {
+    "03DE": "001f",
+    "0440": "05010301070000",
+    "043F": "8000",
+    "02F9": "044df5e4ae",
+    "0902": "00"
+   }
+  },
+  "swap_uds": {
+   "did_3c00_hex": "100090074f100091034f100092044f",
+   "features": [
+    {
+     "fsid": 268472327,
+     "fsid_hex": "10009007",
+     "name_ru": "ACC High 210 км/ч (Follow-to-Stop) + Front Assist (CityANB)",
+     "name_en": "ACC High 210 km/h (Follow-to-Stop) + Front Assist (CityANB)",
+     "status": 79,
+     "status_hex": "0x4F",
+     "state": "active",
+     "tone": "ok",
+     "label_ru": "активна",
+     "label_en": "active",
+     "reason_ru": "",
+     "reason_en": ""
+    },
+    {
+     "fsid": 268472579,
+     "fsid_hex": "10009103",
+     "name_ru": "pACC + Ассистент пробок (StauAssistent / TJA)",
+     "name_en": "pACC + Traffic Jam Assist (StauAssistent / TJA)",
+     "status": 79,
+     "status_hex": "0x4F",
+     "state": "active",
+     "tone": "ok",
+     "label_ru": "активна",
+     "label_en": "active",
+     "reason_ru": "",
+     "reason_en": ""
+    },
+    {
+     "fsid": 268472836,
+     "fsid_hex": "10009204",
+     "name_ru": "AWV 1, 2, 3 + Пешеходы (vFGS)",
+     "name_en": "AWV 1, 2, 3 + Pedestrian Protection (vFGS)",
+     "status": 79,
+     "status_hex": "0x4F",
+     "state": "active",
+     "tone": "ok",
+     "label_ru": "активна",
+     "label_en": "active",
+     "reason_ru": "",
+     "reason_en": ""
+    }
+   ],
+   "total_count": 3,
+   "active_count": 3,
+   "rejected_count": 0,
+   "active_fsids": [
+    "10009007",
+    "10009103",
+    "10009204"
+   ],
+   "rejected_fsids": [],
+   "fes_vcrn_hex": "044df5e4ae",
+   "fes_vcrn_virgin": false,
+   "rsa_key_kind": "series_0780",
+   "rsa_modulus_prefix_hex": "c2f72f35535ee217",
+   "rsa_key_len": 160,
+   "rsa_modulus_hex": "c2f72f35535ee217111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+   "rsa_exponent_int": 3,
+   "coding_byte12_13_hex": "7340",
+   "coding_groups": [
+    7,
+    3,
+    4,
+    0
+   ],
+   "coding_group_details": [
+    {
+     "group": 0,
+     "variant": 7,
+     "fsid_hex": "10009007",
+     "label_ru": "10009007 · ACC High 210 км/ч (Follow-to-Stop) + Front Assist (CityANB)",
+     "label_en": "10009007 · ACC High 210 km/h (Follow-to-Stop) + Front Assist (CityANB)"
+    },
+    {
+     "group": 1,
+     "variant": 3,
+     "fsid_hex": "10009103",
+     "label_ru": "10009103 · pACC + Ассистент пробок (StauAssistent / TJA)",
+     "label_en": "10009103 · pACC + Traffic Jam Assist (StauAssistent / TJA)"
+    },
+    {
+     "group": 2,
+     "variant": 4,
+     "fsid_hex": "10009204",
+     "label_ru": "10009204 · AWV 1, 2, 3 + Пешеходы (vFGS)",
+     "label_en": "10009204 · AWV 1, 2, 3 + Pedestrian Protection (vFGS)"
+    },
+    {
+     "group": 3,
+     "variant": 0,
+     "fsid_hex": null,
+     "label_ru": "Отключено",
+     "label_en": "Disabled"
+    }
+   ]
+  },
+  "dtcs": [
+   {
+    "code": "0xEA6100",
+    "code_int": 15360256,
+    "display": "U110100",
+    "description": {
+     "$tr": "dtc.ars4b.ea6100"
+    },
+    "status": "0x09",
+    "status_text": "active now, confirmed",
+    "group": "active",
+    "active": true
+   },
+   {
+    "code": "0xEA6400",
+    "code_int": 15361024,
+    "display": "U110100",
+    "description": {
+     "$tr": "dtc.ars4b.ea6400"
+    },
+    "status": "0x08",
+    "status_text": "confirmed",
+    "group": "stored",
+    "active": false
+   }
+  ],
+  "officially_supported": true,
+  "support_warning": null,
+  "support_warning_tone": "warn"
+ },
+ "can_mrr_swap_status": {
+  "ecu": "13_MRR",
+  "ecu_kind": "mrr",
+  "profile": "0682",
+  "profile_verified": false,
+  "unit": "2Q0907572AC",
+  "family": "MRRevo14F",
+  "mcu": "MPC5675K",
+  "generation": 2,
+  "via_gateway": false,
+  "gateway_bridged": false,
+  "passport": {
+   "part_number": "3QF907561D",
+   "sw_version": "0682",
+   "hw_part_number": "3QF907561A",
+   "hw_version": "H10",
+   "fazit": "TST-DEM01.01.2400000001",
+   "system_name": "DEMO MRRevo14F",
+   "asam_odx": "EV_ACCBOSCHVW416",
+   "coding": "320067c258ffc728949c810573400000000000000000000000",
+   "raw_dids": {
+    "F187": "3351463930373536314420",
+    "F189": "30363832",
+    "F191": "3351463930373536314120",
+    "F1A3": "483130",
+    "F17C": "5453542d30303032342e30382e31353134313231323735",
+    "F197": "4d525265766f313446",
+    "F19E": "44454d4f2d4b45593035363031353739",
+    "0600": "320067c258ffc728949c810573400000000000000000000000"
+   },
+   "detected_profile": "0682",
+   "profile_verified": true,
+   "family": "MRRevo14F",
+   "mcu": "MPC5675K"
+  },
+  "swap_uds": {
+   "did_3c00_hex": "100090074f100091034f100092044f",
+   "features": [
+    {
+     "fsid": 268472327,
+     "fsid_hex": "10009007",
+     "name_ru": "ACC High 210 км/ч (Follow-to-Stop) + Front Assist (CityANB)",
+     "name_en": "ACC High 210 km/h (Follow-to-Stop) + Front Assist (CityANB)",
+     "status": 79,
+     "status_hex": "0x4F",
+     "state": "active",
+     "tone": "ok",
+     "label_ru": "активна",
+     "label_en": "active",
+     "reason_ru": "",
+     "reason_en": ""
+    },
+    {
+     "fsid": 268472579,
+     "fsid_hex": "10009103",
+     "name_ru": "pACC + Ассистент пробок (StauAssistent / TJA)",
+     "name_en": "pACC + Traffic Jam Assist (StauAssistent / TJA)",
+     "status": 79,
+     "status_hex": "0x4F",
+     "state": "active",
+     "tone": "ok",
+     "label_ru": "активна",
+     "label_en": "active",
+     "reason_ru": "",
+     "reason_en": ""
+    },
+    {
+     "fsid": 268472836,
+     "fsid_hex": "10009204",
+     "name_ru": "AWV 1, 2, 3 + Пешеходы (vFGS)",
+     "name_en": "AWV 1, 2, 3 + Pedestrian Protection (vFGS)",
+     "status": 79,
+     "status_hex": "0x4F",
+     "state": "active",
+     "tone": "ok",
+     "label_ru": "активна",
+     "label_en": "active",
+     "reason_ru": "",
+     "reason_en": ""
+    }
+   ],
+   "total_count": 3,
+   "active_count": 3,
+   "rejected_count": 0,
+   "active_fsids": [
+    "10009007",
+    "10009103",
+    "10009204"
+   ],
+   "rejected_fsids": [],
+   "fes_vcrn_hex": "044df5e4ae",
+   "fes_vcrn_virgin": false,
+   "rsa_key_kind": "series_0780",
+   "rsa_modulus_prefix_hex": "c2f72f35535ee217",
+   "rsa_key_len": 160,
+   "rsa_modulus_hex": "c2f72f35535ee217111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+   "rsa_exponent_int": 3,
+   "coding_byte12_13_hex": "7340",
+   "coding_groups": [
+    7,
+    3,
+    4,
+    0
+   ],
+   "coding_group_details": [
+    {
+     "group": 0,
+     "variant": 7,
+     "fsid_hex": "10009007",
+     "label_ru": "10009007 · ACC High 210 км/ч (Follow-to-Stop) + Front Assist (CityANB)",
+     "label_en": "10009007 · ACC High 210 km/h (Follow-to-Stop) + Front Assist (CityANB)"
+    },
+    {
+     "group": 1,
+     "variant": 3,
+     "fsid_hex": "10009103",
+     "label_ru": "10009103 · pACC + Ассистент пробок (StauAssistent / TJA)",
+     "label_en": "10009103 · pACC + Traffic Jam Assist (StauAssistent / TJA)"
+    },
+    {
+     "group": 2,
+     "variant": 4,
+     "fsid_hex": "10009204",
+     "label_ru": "10009204 · AWV 1, 2, 3 + Пешеходы (vFGS)",
+     "label_en": "10009204 · AWV 1, 2, 3 + Pedestrian Protection (vFGS)"
+    },
+    {
+     "group": 3,
+     "variant": 0,
+     "fsid_hex": null,
+     "label_ru": "Отключено",
+     "label_en": "Disabled"
+    }
+   ]
+  }
+ },
+ "can_mrr_write_keys": {
+  "ecu": "13_MRR",
+  "profile": "0682",
+  "via_gateway": false,
+  "gateway_bridged": false,
+  "written": {
+   "00BE": {
+    "encrypted_under_ika_hex": "44454d4f2d4b45593036333336353739",
+    "new_ika_hex": "44454d4f2d4b45593032363336383331",
+    "container_hex": "747a82ee21e205d2163e2f4a8d6e6c46c4e851f5dad3b1a7dfee5468ebc21fb70100",
+    "uds_response_hex": "6e00be"
+   },
+   "00BD": {
+    "encrypted_under_ika_hex": "44454d4f2d4b45593032363336383331",
+    "new_gfa_hex": "44454d4f2d4b45593035303537353531",
+    "container_hex": "0f27eda4d045c0ddb53c3f5d1f63eb9e62e1400f4b59e0faa9345f07c1c69bba0200",
+    "uds_response_hex": "6e00bd"
+   }
+  },
+  "active_ika_hex": "44454d4f2d4b45593032363336383331",
+  "active_gfa_hex": "44454d4f2d4b45593035303537353531",
+  "gfa_cleared": false,
+  "reset_confirmed": true,
+  "status_before": {
+   "cp_counter": 31,
+   "cp_active_by_counter": true,
+   "ks_options": 32768,
+   "ks_options_hex": "8000",
+   "ks_info_hex": "05010301070003",
+   "ks_info_flags": 3,
+   "ika_virgin": true,
+   "gfa_missing": true,
+   "ika_personalized": false,
+   "gfa_learned": false,
+   "ks_vcrn_hex": "044df5e4ae",
+   "xcp_gate_byte": 0,
+   "xcp_gate_enabled": false,
+   "cp_active": true,
+   "raw_status_dids": {
+    "03DE": "001f",
+    "0440": "05010301070003",
+    "043F": "8000",
+    "02F9": "044df5e4ae",
+    "0902": "00"
+   }
+  },
+  "status_after": {
+   "cp_counter": 0,
+   "cp_active_by_counter": false,
+   "ks_options": 32768,
+   "ks_options_hex": "8000",
+   "ks_info_hex": "05010301070001",
+   "ks_info_flags": 1,
+   "ika_virgin": true,
+   "gfa_missing": false,
+   "ika_personalized": false,
+   "gfa_learned": true,
+   "ks_vcrn_hex": "044df5e4ae",
+   "xcp_gate_byte": 0,
+   "xcp_gate_enabled": false,
+   "cp_active": true,
+   "raw_status_dids": {
+    "03DE": "0000",
+    "0440": "05010301070001",
+    "043F": "8000",
+    "02F9": "044df5e4ae",
+    "0902": "00"
+   }
+  },
+  "dtcs": []
+ }
+}

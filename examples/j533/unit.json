@@ -1,0 +1,67 @@
+{
+ "demo": true,
+ "kind": "j533",
+ "address": "19",
+ "tx_id": 1808,
+ "rx_id": 1914,
+ "ident": [
+  {
+   "did": "F187",
+   "label_ru": "Номер детали",
+   "label_en": "Part number",
+   "value": "3Q0907530AR"
+  },
+  {
+   "did": "F189",
+   "label_ru": "Версия ПО",
+   "label_en": "Software version",
+   "value": "5504"
+  },
+  {
+   "did": "F191",
+   "label_ru": "Номер оборудования",
+   "label_en": "Hardware number",
+   "value": "3Q0907530AR"
+  },
+  {
+   "did": "F1A3",
+   "label_ru": "Версия оборудования",
+   "label_en": "Hardware version",
+   "value": "527"
+  },
+  {
+   "did": "F197",
+   "label_ru": "Имя системы",
+   "label_en": "System name",
+   "value": "DEMO GW MQB High"
+  },
+  {
+   "did": "F17C",
+   "label_ru": "FAZIT",
+   "label_en": "FAZIT",
+   "value": "TST-DEM01.01.2400000001"
+  },
+  {
+   "did": "F190",
+   "label_ru": "VIN",
+   "label_en": "VIN",
+   "value": "WVWZZZAUZNW000001"
+  },
+  {
+   "did": "F19E",
+   "label_ru": "ODX",
+   "label_en": "ODX",
+   "value": "EV_GatewConti"
+  }
+ ],
+ "dtcs": [
+  {
+   "code": "000401",
+   "status": 9
+  },
+  {
+   "code": "C14600",
+   "status": 8
+  }
+ ]
+}

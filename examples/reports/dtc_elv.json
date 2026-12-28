@@ -1,0 +1,15 @@
+{
+ "demo": "DEMO-NOT-REAL",
+ "unit": "elv",
+ "address": "2B",
+ "dtcs": [
+  {
+   "code": "100100",
+   "status": 9
+  },
+  {
+   "code": "C14000",
+   "status": 8
+  }
+ ]
+}

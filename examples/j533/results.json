@@ -1,0 +1,1173 @@
+{
+ "can_backup": {
+  "complete": true,
+  "session_dir": "$file:2026-11-13_read",
+  "flash_commands_sent": false,
+  "areas": {
+   "cflash": {
+    "start": 0,
+    "end": 1572864,
+    "bytes": 1572864,
+    "complete": true,
+    "sha256": "4ca97ba357414b8b9729a2b02f47329ce9f65b3d93a2db8fd7e958a3f12f9938",
+    "output_file": "$file:Cflash.bin",
+    "flash_commands_sent": false
+   },
+   "uflash": {
+    "start": 16777216,
+    "end": 16809984,
+    "bytes": 32768,
+    "complete": true,
+    "sha256": "0185b52acd12c2ce60427c5956858c8c9c4b4f27bebb14cd0815ae6be19e6e4c",
+    "output_file": "$file:Uflash.bin",
+    "flash_commands_sent": false
+   },
+   "dflash": {
+    "start": 4280287232,
+    "end": 4280352768,
+    "bytes": 65536,
+    "complete": true,
+    "sha256": "a3bdba36b6c9dd62e10252b4340956f9669642ab87d9fa56c2acdcbb950b9933",
+    "output_file": "$file:Dflash.bin",
+    "flash_commands_sent": false
+   },
+   "opbt": {
+    "bytes": 36,
+    "complete": true,
+    "sha256": "f00c918fdca7cb7d34492f2190039f7908d41ffacadadc190346494a7dc51e85",
+    "output_file": "$file:Opbt.bin",
+    "payload_sha256": "a5b1a7a12a8547e164ab0f4357257e6d422cec1780240d1c5716f4ac02f74067",
+    "opbt0": "0x9AA7FFEF",
+    "opbt8": "0x0FFFFFFF",
+    "idcode": "44454D4F2D4B45593034323039373334",
+    "chip_id": "53594E4C4F542D30312001FF10002000050607FFFFFFFFFFFFFFFFFFFFFFFFFF",
+    "jtag_enabled": false,
+    "icus_activated": true,
+    "otp_cfl0": "0xFFFFFFFF",
+    "otp_cfl1": "0xFFFFFFFF",
+    "otp_eua": "0xFFFFFFFF",
+    "security_flags": "0xFFFFFFFF",
+    "uflash_otp_locked": false,
+    "bfaselr_initial": 0,
+    "bfaselr_final": 0,
+    "flash_commands_sent": false
+   },
+   "eeprom": {
+    "bytes": 8192,
+    "complete": true,
+    "sha256": "dedfa9dd6e8758f2b593dc80735d17b8eb92e78897ea9e4df335eddf0e821a27",
+    "output_file": "$file:Eeprom.bin",
+    "payload_sha256": "aeda839eeba9d6f307fe06f9278181b9feb11cb361125508f0cff2304ba63830",
+    "rdsr": "0x8C",
+    "part_number": "3Q0907530AR",
+    "sw_version": "5504",
+    "crc_ok_count": 10,
+    "crc_bad_count": 0,
+    "learned_cp_mask": "0x013",
+    "port10_restored": true,
+    "flash_commands_sent": false
+   }
+  },
+  "loader_session": {
+   "payload_sha256": "9f64fb6ecc4a0e3d0bbce2af7f27abd07e378e4fe6d576539f0ffbba1dd47398",
+   "flash_commands_sent": false,
+   "session_1003": "5003003201f4",
+   "security_2703": "670311223344",
+   "security_2704": "6704",
+   "preconditions": "7101020300",
+   "session_1002": "5002003201f4",
+   "seed": "67112468ace1",
+   "write_0410_05": "6e0410",
+   "stage1_length": 338,
+   "stage1_overrun": "00 00 00 00 00 04 10 05",
+   "write_0410_48": "6e0410",
+   "stage2_response": "suppressed",
+   "trigger_response": "loader",
+   "beacon": "J533-RCE-OK",
+   "loader_ready": true
+  },
+  "gateway_identity": {
+   "sw_pn": "",
+   "sw_ver": "",
+   "system_name": "",
+   "hw_pn": "3Q0907530AR",
+   "hw_ver": "527",
+   "fazit": "TST-DEM01.01.2400000001",
+   "idcode": "44454D4F2D4B45593034323039373334",
+   "chip_id": "53594E4C4F542D30312001FF10002000050607FFFFFFFFFFFFFFFFFFFFFFFFFF",
+   "crc_ok": true,
+   "cp_mode": "STOCK"
+  },
+  "return_to_app": {
+   "uds_reset": "5101",
+   "reset_method": "uds",
+   "application_session": "5003003201f4"
+  }
+ },
+ "can_clear_diag_filter": {
+  "complete": true,
+  "session_dir": "$file:a",
+  "write_performed": true,
+  "eeprom_write_sent": true,
+  "loader_session": {
+   "payload_sha256": "9f64fb6ecc4a0e3d0bbce2af7f27abd07e378e4fe6d576539f0ffbba1dd47398",
+   "flash_commands_sent": false,
+   "session_1003": "5003003201f4",
+   "security_2703": "670311223344",
+   "security_2704": "6704",
+   "preconditions": "7101020300",
+   "session_1002": "5002003201f4",
+   "seed": "67112468ace1",
+   "write_0410_05": "6e0410",
+   "stage1_length": 338,
+   "stage1_overrun": "00 00 00 00 00 04 10 05",
+   "write_0410_48": "6e0410",
+   "stage2_response": "suppressed",
+   "trigger_response": "loader",
+   "beacon": "J533-RCE-OK",
+   "loader_ready": true
+  },
+  "ecu": {
+   "fazit": "TST-DEM01.01.2400000001",
+   "vcrn": "1122334455"
+  },
+  "before": {
+   "bytes": 8192,
+   "complete": true,
+   "sha256": "01794b0b6f4da50625b2961ececbe3dc8e0622a2db7a1d61ae776d1398c909bc",
+   "output_file": "$file:Eeprom_before.bin",
+   "payload_sha256": "aeda839eeba9d6f307fe06f9278181b9feb11cb361125508f0cff2304ba63830",
+   "rdsr": "0x00",
+   "part_number": "3Q0907530AR",
+   "sw_version": "5504",
+   "crc_ok_count": 10,
+   "crc_bad_count": 0,
+   "learned_cp_mask": "0xF01",
+   "port10_restored": true,
+   "flash_commands_sent": false
+  },
+  "pages_changed": 3,
+  "page_offsets": [
+   "0x1320",
+   "0x1340",
+   "0x1360"
+  ],
+  "status": 1,
+  "rdsr": "0x00",
+  "pages_sent": 3,
+  "port10_restored": true,
+  "readback": {
+   "bytes": 8192,
+   "complete": true,
+   "sha256": "740341e579338c9dcdb8f2910955da99cca0feb28ceb63c583f5a8e551a6c9e2",
+   "output_file": "$file:Eeprom_readback.bin",
+   "payload_sha256": "aeda839eeba9d6f307fe06f9278181b9feb11cb361125508f0cff2304ba63830",
+   "rdsr": "0x00",
+   "part_number": "3Q0907530AR",
+   "sw_version": "5504",
+   "crc_ok_count": 10,
+   "crc_bad_count": 0,
+   "learned_cp_mask": "0x000",
+   "port10_restored": true,
+   "flash_commands_sent": false
+  },
+  "return_to_app": {
+   "uds_reset": "5101",
+   "reset_method": "uds",
+   "application_session": "5003003201f4"
+  }
+ },
+ "can_cure_fbl_fingerprint": {
+  "session_dir": "$file:run",
+  "fazit": "TST-DEM01.01.2400000001",
+  "restore": {}
+ },
+ "can_flash_frf": {
+  "session_dir": "$file:b",
+  "frf": "FL_3Q0907530AC_5388_S",
+  "frf_version": "5388",
+  "before": {
+   "F187": "3Q0907530AA",
+   "F189": "5366",
+   "F191": "3Q0907530C",
+   "F1A3": "521"
+  },
+  "ident_problems": [
+   {
+    "$tr": "core.frf.ecus_labels_have_not_frfs_list",
+    "fields": {
+     "labels": "software",
+     "have": "version 5366"
+    }
+   }
+  ],
+  "uds": {},
+  "after": {
+   "F187": "3Q0907530AA",
+   "F189": "5366",
+   "F191": "3Q0907530C",
+   "F1A3": "521"
+  },
+  "complete": true
+ },
+ "can_health_check": {
+  "complete": true,
+  "session_dir": "$file:04_health",
+  "flash_commands_sent": false,
+  "clear_dtc_requested": true,
+  "uds_reset": "5101",
+  "reset_method": "uds",
+  "application_session": "5003003201f4",
+  "tester_present": "7e00",
+  "application_communication_ok": true,
+  "clear_dtc_response": "54",
+  "dtc_supported": true,
+  "dtc_response": "590209",
+  "dtc_status_availability_mask": "09",
+  "dtc_records": [],
+  "dtc_record_count": 0
+ },
+ "can_read_diag_filter": {
+  "status": {
+   "__dc__": "DiagFilterStatus",
+   "active": false,
+   "filter_on": false,
+   "km_left": 0,
+   "reason": 0
+  },
+  "history": [
+   {
+    "__dc__": "DiagFilterEvent",
+    "km": 12345,
+    "when": "2026-01-02 03:04:05",
+    "reason": 1
+   },
+   {
+    "__dc__": "DiagFilterEvent",
+    "km": 12300,
+    "when": "2026-01-01 10:20:30",
+    "reason": 1
+   }
+  ]
+ },
+ "can_read_eeprom": {
+  "complete": true,
+  "session_dir": "$file:s_ee",
+  "output_file": "$file:single_eeprom.bin",
+  "flash_commands_sent": false,
+  "loader_session": {
+   "payload_sha256": "9f64fb6ecc4a0e3d0bbce2af7f27abd07e378e4fe6d576539f0ffbba1dd47398",
+   "flash_commands_sent": false,
+   "session_1003": "5003003201f4",
+   "security_2703": "670311223344",
+   "security_2704": "6704",
+   "preconditions": "7101020300",
+   "session_1002": "5002003201f4",
+   "seed": "67112468ace1",
+   "write_0410_05": "6e0410",
+   "stage1_length": 338,
+   "stage1_overrun": "00 00 00 00 00 04 10 05",
+   "write_0410_48": "6e0410",
+   "stage2_response": "suppressed",
+   "trigger_response": "loader",
+   "beacon": "J533-RCE-OK",
+   "loader_ready": true
+  },
+  "eeprom": {
+   "bytes": 8192,
+   "complete": true,
+   "sha256": "dedfa9dd6e8758f2b593dc80735d17b8eb92e78897ea9e4df335eddf0e821a27",
+   "output_file": "$file:single_eeprom.bin",
+   "payload_sha256": "aeda839eeba9d6f307fe06f9278181b9feb11cb361125508f0cff2304ba63830",
+   "rdsr": "0x8C",
+   "part_number": "3Q0907530AR",
+   "sw_version": "5504",
+   "crc_ok_count": 10,
+   "crc_bad_count": 0,
+   "learned_cp_mask": "0x013",
+   "port10_restored": true,
+   "flash_commands_sent": false
+  },
+  "return_to_app": {
+   "uds_reset": "5101",
+   "reset_method": "uds",
+   "application_session": "5003003201f4"
+  }
+ },
+ "can_read_opbt": {
+  "complete": true,
+  "session_dir": "$file:s_op",
+  "output_file": "$file:single_opbt.bin",
+  "flash_commands_sent": false,
+  "loader_session": {
+   "payload_sha256": "9f64fb6ecc4a0e3d0bbce2af7f27abd07e378e4fe6d576539f0ffbba1dd47398",
+   "flash_commands_sent": false,
+   "session_1003": "5003003201f4",
+   "security_2703": "670311223344",
+   "security_2704": "6704",
+   "preconditions": "7101020300",
+   "session_1002": "5002003201f4",
+   "seed": "67112468ace1",
+   "write_0410_05": "6e0410",
+   "stage1_length": 338,
+   "stage1_overrun": "00 00 00 00 00 04 10 05",
+   "write_0410_48": "6e0410",
+   "stage2_response": "suppressed",
+   "trigger_response": "loader",
+   "beacon": "J533-RCE-OK",
+   "loader_ready": true
+  },
+  "opbt": {
+   "bytes": 36,
+   "complete": true,
+   "sha256": "f00c918fdca7cb7d34492f2190039f7908d41ffacadadc190346494a7dc51e85",
+   "output_file": "$file:single_opbt.bin",
+   "payload_sha256": "a5b1a7a12a8547e164ab0f4357257e6d422cec1780240d1c5716f4ac02f74067",
+   "opbt0": "0x9AA7FFEF",
+   "opbt8": "0x0FFFFFFF",
+   "idcode": "44454D4F2D4B45593034323039373334",
+   "chip_id": "53594E4C4F542D30312001FF10002000050607FFFFFFFFFFFFFFFFFFFFFFFFFF",
+   "jtag_enabled": false,
+   "icus_activated": true,
+   "otp_cfl0": "0xFFFFFFFF",
+   "otp_cfl1": "0xFFFFFFFF",
+   "otp_eua": "0xFFFFFFFF",
+   "security_flags": "0xFFFFFFFF",
+   "uflash_otp_locked": false,
+   "bfaselr_initial": 0,
+   "bfaselr_final": 0,
+   "flash_commands_sent": false
+  },
+  "return_to_app": {
+   "uds_reset": "5101",
+   "reset_method": "uds",
+   "application_session": "5003003201f4"
+  }
+ },
+ "can_restore_backup": {
+  "session_dir": "$file:s_restore",
+  "ecu": {
+   "fazit": "TST-DEM01.01.2400000001",
+   "vcrn": ""
+  },
+  "backup": {
+   "fazit": "TST-DEM01.01.2400000001",
+   "vcrn": "1122334455"
+  },
+  "writes": [
+   "cflash",
+   "dflash",
+   "uflash"
+  ],
+  "app_was_down": false,
+  "uflash_engineering": {
+   "complete": true,
+   "session_dir": "$file:uflash_eng",
+   "write_performed": true,
+   "flash_commands_sent": true,
+   "loader_session": {
+    "payload_sha256": "9f64fb6ecc4a0e3d0bbce2af7f27abd07e378e4fe6d576539f0ffbba1dd47398",
+    "flash_commands_sent": false,
+    "session_1003": "5003003201f4",
+    "security_2703": "670311223344",
+    "security_2704": "6704",
+    "preconditions": "7101020300",
+    "session_1002": "5002003201f4",
+    "seed": "67112468ace1",
+    "write_0410_05": "6e0410",
+    "stage1_length": 338,
+    "stage1_overrun": "00 00 00 00 00 04 10 05",
+    "write_0410_48": "6e0410",
+    "stage2_response": "suppressed",
+    "trigger_response": "loader",
+    "beacon": "J533-RCE-OK",
+    "loader_ready": true
+   },
+   "before_uflash_sha256": "84fc6f09466c6f1fdf323fd13ee77520ed419f92ff31f701b029623fc6029757",
+   "candidate_path": "$file:Uflash_engineering_candidate.bin",
+   "candidate_sha256": "1fee6e3e3d44b30e46f1ca2d8d23b1f349f8f8a03abb5644256b95b98c7d6080",
+   "modification": {
+    "$tr": "core.patcher.engineering_rsa_free_fbl_uflash_bin_0x",
+    "fields": {
+     "cmp_vaddr": "01003444"
+    }
+   },
+   "extra_area_protection": {
+    "otp_cfl0": "0xFFFFFFFF",
+    "otp_cfl1": "0xFFFFFFFF",
+    "otp_eua": "0xFFFFFFFF",
+    "security_flags": "0xFFFFFFFF",
+    "uflash_otp_locked": false,
+    "block_erase_disabled": false,
+    "write_disabled": false,
+    "idcode_hex": "44454D4F2D4B45593034323039373334"
+   },
+   "payload_sha256": "be4483221b7b85d6e20fd9a226f6ad6c9181536e090902708647bec79005431d",
+   "pages_written": 98,
+   "packet_count": 1,
+   "packets": [
+    {
+     "packet_index": 1,
+     "payload_bytes": 25748,
+     "payload_sha256": "be4483221b7b85d6e20fd9a226f6ad6c9181536e090902708647bec79005431d",
+     "loader_response": "0000",
+     "marker": 1,
+     "fstatr": 32768,
+     "last_offset": 16802048
+    }
+   ],
+   "loader_response": "0000",
+   "marker": 1,
+   "fstatr": 32768,
+   "readback": {
+    "start": 16777216,
+    "end": 16809984,
+    "bytes": 32768,
+    "complete": true,
+    "sha256": "1fee6e3e3d44b30e46f1ca2d8d23b1f349f8f8a03abb5644256b95b98c7d6080",
+    "output_file": "$file:Uflash_readback.bin",
+    "flash_commands_sent": false,
+    "reference_sha256": "1fee6e3e3d44b30e46f1ca2d8d23b1f349f8f8a03abb5644256b95b98c7d6080",
+    "reference_match": true,
+    "first_mismatch": null,
+    "first_mismatch_address": null
+   },
+   "rsa_probe": {
+    "complete": true,
+    "payload_sha256": "46721f5c8ad571c7922717744a712835a60cb4e7a9a21d4740e9e40da66428f2",
+    "rsa_fn_vaddr": "0x01003416",
+    "rsa_status": 0,
+    "engineering_active": true,
+    "flash_commands_sent": false
+   }
+  },
+  "cflash": {
+   "complete": true,
+   "session_dir": "$file:cflash",
+   "flash_commands_sent": true,
+   "raw_faci": false,
+   "loader_session": {
+    "payload_sha256": "9f64fb6ecc4a0e3d0bbce2af7f27abd07e378e4fe6d576539f0ffbba1dd47398",
+    "flash_commands_sent": false,
+    "session_1003": "5003003201f4",
+    "security_2703": "670311223344",
+    "security_2704": "6704",
+    "preconditions": "7101020300",
+    "session_1002": "5002003201f4",
+    "seed": "67112468ace1",
+    "write_0410_05": "6e0410",
+    "stage1_length": 338,
+    "stage1_overrun": "00 00 00 00 00 04 10 05",
+    "write_0410_48": "6e0410",
+    "stage2_response": "suppressed",
+    "trigger_response": "loader",
+    "beacon": "J533-RCE-OK",
+    "loader_ready": true
+   },
+   "rsa_precheck": {
+    "complete": true,
+    "payload_sha256": "46721f5c8ad571c7922717744a712835a60cb4e7a9a21d4740e9e40da66428f2",
+    "rsa_fn_vaddr": "0x01003416",
+    "rsa_status": 0,
+    "engineering_active": true,
+    "flash_commands_sent": false
+   },
+   "extra_area_protection": {
+    "otp_cfl0": "0xFFFFFFFF",
+    "otp_cfl1": "0xFFFFFFFF",
+    "otp_eua": "0xFFFFFFFF",
+    "security_flags": "0xFFFFFFFF",
+    "uflash_otp_locked": false,
+    "block_erase_disabled": false,
+    "write_disabled": false,
+    "idcode_hex": "44454D4F2D4B45593034323039373334"
+   },
+   "candidate_sha256": "deefb6456c4dc5256a08f6546f6e8a0f572e6fe73103a5bb2041f32a9f518a7b",
+   "changed_blocks": [
+    5,
+    6,
+    23,
+    24
+   ],
+   "changed_boot_blocks": [
+    5
+   ],
+   "changed_app_blocks": [
+    6,
+    23,
+    24
+   ],
+   "boot_faci_blocks": [
+    {
+     "block_index": 5,
+     "start": 40960,
+     "end": 49152,
+     "bytes": 8192,
+     "packets": [
+      {
+       "packet_index": 1,
+       "payload_bytes": 3836,
+       "payload_sha256": "06a9697a37586554ede96807cefe0f4bae58097e7619ba59cf7ed7e02d39cb59",
+       "loader_response": "0000",
+       "marker": 1,
+       "fstatr": 32768,
+       "last_offset": 43776
+      }
+     ]
+    }
+   ],
+   "uds_programming": {
+    "security_unlocked": true,
+    "fingerprint_written": true,
+    "erase_completed": true,
+    "download_accepted": true,
+    "bytes_transferred": 1523200,
+    "hardware_isotp": false,
+    "sa2_rounds": 11,
+    "erase_response": "7101ff0000",
+    "max_block_length": 514,
+    "chunk_size": 512,
+    "transfer_exit_ok": true,
+    "blocks": 2975,
+    "check_memory_response": "7101020200",
+    "dependencies_response": "7101ff0100",
+    "reset_response": "5101"
+   },
+   "readback": {
+    "start": 0,
+    "end": 1572864,
+    "bytes": 1572864,
+    "complete": true,
+    "sha256": "deefb6456c4dc5256a08f6546f6e8a0f572e6fe73103a5bb2041f32a9f518a7b",
+    "output_file": "$file:Cflash_readback.bin",
+    "flash_commands_sent": false,
+    "reference_sha256": "deefb6456c4dc5256a08f6546f6e8a0f572e6fe73103a5bb2041f32a9f518a7b",
+    "reference_match": true,
+    "first_mismatch": null,
+    "first_mismatch_address": null
+   }
+  },
+  "dflash": {
+   "complete": true,
+   "session_dir": "$file:dflash",
+   "write_performed": false,
+   "flash_commands_sent": false,
+   "full_rewrite": false,
+   "loader_session": {
+    "payload_sha256": "9f64fb6ecc4a0e3d0bbce2af7f27abd07e378e4fe6d576539f0ffbba1dd47398",
+    "flash_commands_sent": false,
+    "session_1003": "5003003201f4",
+    "security_2703": "670311223344",
+    "security_2704": "6704",
+    "preconditions": "7101020300",
+    "session_1002": "5002003201f4",
+    "seed": "67112468ace1",
+    "write_0410_05": "6e0410",
+    "stage1_length": 338,
+    "stage1_overrun": "00 00 00 00 00 04 10 05",
+    "write_0410_48": "6e0410",
+    "stage2_response": "suppressed",
+    "trigger_response": "loader",
+    "beacon": "J533-RCE-OK",
+    "loader_ready": true
+   },
+   "before_dflash_sha256": "a3bdba36b6c9dd62e10252b4340956f9669642ab87d9fa56c2acdcbb950b9933",
+   "candidate_path": "$file:Dflash_candidate.bin",
+   "candidate_sha256": "a3bdba36b6c9dd62e10252b4340956f9669642ab87d9fa56c2acdcbb950b9933",
+   "blocks_changed": 0,
+   "block_offsets": [],
+   "already_matching": true,
+   "readback": {
+    "start": 4280287232,
+    "end": 4280352768,
+    "bytes": 65536,
+    "complete": true,
+    "sha256": "a3bdba36b6c9dd62e10252b4340956f9669642ab87d9fa56c2acdcbb950b9933",
+    "output_file": "$file:Dflash_readback.bin",
+    "flash_commands_sent": false,
+    "reference_sha256": "a3bdba36b6c9dd62e10252b4340956f9669642ab87d9fa56c2acdcbb950b9933",
+    "reference_match": true,
+    "first_mismatch": null,
+    "first_mismatch_address": null
+   },
+   "zdc_blocks_written": []
+  },
+  "uflash": {
+   "complete": true,
+   "session_dir": "$file:uflash",
+   "write_performed": true,
+   "flash_commands_sent": true,
+   "loader_session": {
+    "payload_sha256": "9f64fb6ecc4a0e3d0bbce2af7f27abd07e378e4fe6d576539f0ffbba1dd47398",
+    "flash_commands_sent": false,
+    "session_1003": "5003003201f4",
+    "security_2703": "670311223344",
+    "security_2704": "6704",
+    "preconditions": "7101020300",
+    "session_1002": "5002003201f4",
+    "seed": "67112468ace1",
+    "write_0410_05": "6e0410",
+    "stage1_length": 338,
+    "stage1_overrun": "00 00 00 00 00 04 10 05",
+    "write_0410_48": "6e0410",
+    "stage2_response": "suppressed",
+    "trigger_response": "loader",
+    "beacon": "J533-RCE-OK",
+    "loader_ready": true
+   },
+   "before_uflash_sha256": "1fee6e3e3d44b30e46f1ca2d8d23b1f349f8f8a03abb5644256b95b98c7d6080",
+   "candidate_path": "$file:Uflash_engineering_candidate.bin",
+   "candidate_sha256": "84fc6f09466c6f1fdf323fd13ee77520ed419f92ff31f701b029623fc6029757",
+   "modification": "raw validated Uflash image",
+   "extra_area_protection": {
+    "otp_cfl0": "0xFFFFFFFF",
+    "otp_cfl1": "0xFFFFFFFF",
+    "otp_eua": "0xFFFFFFFF",
+    "security_flags": "0xFFFFFFFF",
+    "uflash_otp_locked": false,
+    "block_erase_disabled": false,
+    "write_disabled": false,
+    "idcode_hex": "44454D4F2D4B45593034323039373334"
+   },
+   "payload_sha256": "1b089b624891f7f1edf364faccd3176d806c47328fea57135d432574d728b8c0",
+   "pages_written": 98,
+   "packet_count": 1,
+   "packets": [
+    {
+     "packet_index": 1,
+     "payload_bytes": 25748,
+     "payload_sha256": "1b089b624891f7f1edf364faccd3176d806c47328fea57135d432574d728b8c0",
+     "loader_response": "0000",
+     "marker": 1,
+     "fstatr": 32768,
+     "last_offset": 16802048
+    }
+   ],
+   "loader_response": "0000",
+   "marker": 1,
+   "fstatr": 32768,
+   "readback": {
+    "start": 16777216,
+    "end": 16809984,
+    "bytes": 32768,
+    "complete": true,
+    "sha256": "84fc6f09466c6f1fdf323fd13ee77520ed419f92ff31f701b029623fc6029757",
+    "output_file": "$file:Uflash_readback.bin",
+    "flash_commands_sent": false,
+    "reference_sha256": "84fc6f09466c6f1fdf323fd13ee77520ed419f92ff31f701b029623fc6029757",
+    "reference_match": true,
+    "first_mismatch": null,
+    "first_mismatch_address": null
+   },
+   "rsa_probe": {
+    "complete": true,
+    "payload_sha256": "46721f5c8ad571c7922717744a712835a60cb4e7a9a21d4740e9e40da66428f2",
+    "rsa_fn_vaddr": "0x01003416",
+    "rsa_status": 2,
+    "engineering_active": false,
+    "flash_commands_sent": false
+   }
+  },
+  "return_to_app": {
+   "uds_reset": "5101",
+   "reset_method": "uds",
+   "application_session": "5003003201f4"
+  }
+ },
+ "can_swap_status": {
+  "features": [
+   {
+    "fsid": 268435712,
+    "status": 255
+   },
+   {
+    "fsid": 268436224,
+    "status": 176
+   },
+   {
+    "fsid": 268441088,
+    "status": 251
+   }
+  ]
+ },
+ "can_upload_zdc_datasets": {
+  "complete": true,
+  "uploaded_blocks": [
+   {
+    "idx": 4,
+    "code": "MAIN_GW",
+    "uds_addr": "0x00001F80",
+    "size": 4352
+   }
+  ],
+  "passport_written": false,
+  "session_dir": "$file:zdc_upload_20261228_191719",
+  "auto_coding": {
+   "blocks": [
+    4
+   ],
+   "before": "000000000000000000000000000000000000000000000000000000000000",
+   "error": "0x0600 readback 000000000000000000000000000000000000000000000000000000000000"
+  }
+ },
+ "can_write_cflash": {
+  "complete": true,
+  "session_dir": "$file:c_cf",
+  "flash_commands_sent": true,
+  "raw_faci": false,
+  "loader_session": {
+   "payload_sha256": "9f64fb6ecc4a0e3d0bbce2af7f27abd07e378e4fe6d576539f0ffbba1dd47398",
+   "flash_commands_sent": false,
+   "session_1003": "5003003201f4",
+   "security_2703": "670311223344",
+   "security_2704": "6704",
+   "preconditions": "7101020300",
+   "session_1002": "5002003201f4",
+   "seed": "67112468ace1",
+   "write_0410_05": "6e0410",
+   "stage1_length": 338,
+   "stage1_overrun": "00 00 00 00 00 04 10 05",
+   "write_0410_48": "6e0410",
+   "stage2_response": "suppressed",
+   "trigger_response": "loader",
+   "beacon": "J533-RCE-OK",
+   "loader_ready": true
+  },
+  "rsa_precheck": {
+   "complete": true,
+   "payload_sha256": "c9ccaf4d657ccfcf8671e9a565af041da2c02b2b6a6b769e6334b2848edf4b3b",
+   "rsa_fn_vaddr": "0x010033FC",
+   "rsa_status": 0,
+   "engineering_active": true,
+   "flash_commands_sent": false
+  },
+  "extra_area_protection": {
+   "otp_cfl0": "0xFFFFFFFF",
+   "otp_cfl1": "0xFFFFFFFF",
+   "otp_eua": "0xFFFFFFFF",
+   "security_flags": "0xFFFFFFFF",
+   "uflash_otp_locked": false,
+   "block_erase_disabled": false,
+   "write_disabled": false,
+   "idcode_hex": "44454D4F2D4B45593033323137323834"
+  },
+  "candidate_sha256": "37280f6b3f842a300dc50019d3e25002202383b14312a6984675a9f9f46496e9",
+  "changed_blocks": [
+   6,
+   23,
+   51
+  ],
+  "changed_boot_blocks": [],
+  "changed_app_blocks": [
+   6,
+   23,
+   51
+  ],
+  "uds_erase_failed": "EraseMemory (FF00) failed with routine response: 7101ff0001",
+  "uds_fallback_faci": true,
+  "faci_fallback_blocks": [
+   4,
+   6,
+   7,
+   23,
+   51
+  ],
+  "faci_blocks": [
+   {
+    "block_index": 4,
+    "start": 32768,
+    "end": 40960,
+    "bytes": 8192,
+    "packets": [
+     {
+      "packet_index": 1,
+      "payload_bytes": 1020,
+      "payload_sha256": "dcf92e4a843020416c6cd1f7f060ec04d7cd2f36cbf8666ed08c17c4a95171f0",
+      "loader_response": "0000",
+      "marker": 1,
+      "fstatr": 32768,
+      "last_offset": 32768
+     }
+    ]
+   },
+   {
+    "block_index": 6,
+    "start": 49152,
+    "end": 57344,
+    "bytes": 8192,
+    "packets": [
+     {
+      "packet_index": 1,
+      "payload_bytes": 1532,
+      "payload_sha256": "ff797d8426afed0645dc9c1c7462a08f5beb2483842c4750cf44e2598234891d",
+      "loader_response": "0000",
+      "marker": 1,
+      "fstatr": 32768,
+      "last_offset": 49664
+     }
+    ]
+   },
+   {
+    "block_index": 7,
+    "start": 57344,
+    "end": 65536,
+    "bytes": 8192,
+    "packets": [
+     {
+      "packet_index": 1,
+      "payload_bytes": 1020,
+      "payload_sha256": "32df4cbd1c3656c7df12b52b40531d7912f95a53bd8bb9d0a0e70caa6b20d138",
+      "loader_response": "0000",
+      "marker": 1,
+      "fstatr": 32768,
+      "last_offset": 57344
+     }
+    ]
+   },
+   {
+    "block_index": 23,
+    "start": 557056,
+    "end": 589824,
+    "bytes": 32768,
+    "packets": [
+     {
+      "packet_index": 1,
+      "payload_bytes": 17148,
+      "payload_sha256": "85ec03dc81659015615d1ef80dbfd0cc783a963a13412a1cb56774c0d6725b00",
+      "loader_response": "0000",
+      "marker": 1,
+      "fstatr": 32768,
+      "last_offset": 573184
+     },
+     {
+      "packet_index": 2,
+      "payload_bytes": 13820,
+      "payload_sha256": "86f0ded6c58674a7f504007c41a2399e7e85ca76273fcf756dd924da6f353e88",
+      "loader_response": "0000",
+      "marker": 1,
+      "fstatr": 32768,
+      "last_offset": 586240
+     }
+    ]
+   },
+   {
+    "block_index": 51,
+    "start": 1474560,
+    "end": 1507328,
+    "bytes": 32768,
+    "packets": [
+     {
+      "packet_index": 1,
+      "payload_bytes": 17148,
+      "payload_sha256": "18bb4dad93b128d442149959122eec8d296a14844d25f76b8a4f5e6a8aa1b5e2",
+      "loader_response": "0000",
+      "marker": 1,
+      "fstatr": 32768,
+      "last_offset": 1490688
+     },
+     {
+      "packet_index": 2,
+      "payload_bytes": 17148,
+      "payload_sha256": "321bf4e9f1702bec9c30f021d4740e3729aaef157505ce232725f50fd21de913",
+      "loader_response": "0000",
+      "marker": 1,
+      "fstatr": 32768,
+      "last_offset": 1507072
+     }
+    ]
+   }
+  ],
+  "readback": {
+   "start": 0,
+   "end": 1572864,
+   "bytes": 1572864,
+   "complete": true,
+   "sha256": "37280f6b3f842a300dc50019d3e25002202383b14312a6984675a9f9f46496e9",
+   "output_file": "$file:Cflash_readback.bin",
+   "flash_commands_sent": false,
+   "reference_sha256": "37280f6b3f842a300dc50019d3e25002202383b14312a6984675a9f9f46496e9",
+   "reference_match": true,
+   "first_mismatch": null,
+   "first_mismatch_address": null
+  },
+  "post_health": {
+   "uds_reset": "5101",
+   "reset_method": "uds",
+   "application_session": "5003003201f4"
+  },
+  "tester_present": "7e00"
+ },
+ "can_write_dflash": {
+  "complete": true,
+  "session_dir": "$file:s_multifsc_write",
+  "write_performed": true,
+  "flash_commands_sent": true,
+  "full_rewrite": false,
+  "loader_session": {
+   "payload_sha256": "9f64fb6ecc4a0e3d0bbce2af7f27abd07e378e4fe6d576539f0ffbba1dd47398",
+   "flash_commands_sent": false,
+   "session_1003": "5003003201f4",
+   "security_2703": "670311223344",
+   "security_2704": "6704",
+   "preconditions": "7101020300",
+   "session_1002": "5002003201f4",
+   "seed": "67112468ace1",
+   "write_0410_05": "6e0410",
+   "stage1_length": 338,
+   "stage1_overrun": "00 00 00 00 00 04 10 05",
+   "write_0410_48": "6e0410",
+   "stage2_response": "suppressed",
+   "trigger_response": "loader",
+   "beacon": "J533-RCE-OK",
+   "loader_ready": true
+  },
+  "before_dflash_sha256": "2f7b074b24dcefc7e7e11caf292b6f34a72f45273e6475057d94c2e3061b8f45",
+  "candidate_path": "$file:Dflash_candidate.bin",
+  "candidate_sha256": "fbc5c5f1be633a0e0ab38d73e098f3088a961863eb1ebae474fd79afb1c309bb",
+  "blocks_changed": 43,
+  "block_offsets": [
+   "0xDC00",
+   "0xDC40",
+   "0xDC80",
+   "0xDCC0",
+   "0xDD00",
+   "0xDD40",
+   "0xDD80",
+   "0xDDC0",
+   "0xDE00",
+   "0xDE40",
+   "0xDE80",
+   "0xDEC0",
+   "0xDF00",
+   "0xDF40",
+   "0xDF80",
+   "0xDFC0",
+   "0xE000",
+   "0xE040",
+   "0xE080",
+   "0xE0C0",
+   "0xE100",
+   "0xE140",
+   "0xE180",
+   "0xE1C0",
+   "0xE200",
+   "0xE240",
+   "0xE280",
+   "0xE2C0",
+   "0xE300",
+   "0xE340",
+   "0xE380",
+   "0xE3C0",
+   "0xE400",
+   "0xE440",
+   "0xE480",
+   "0xE4C0",
+   "0xE500",
+   "0xE540",
+   "0xE580",
+   "0xE5C0",
+   "0xE600",
+   "0xE640",
+   "0xE680"
+  ],
+  "packet_count": 1,
+  "packets": [
+   {
+    "packet_index": 1,
+    "payload_bytes": 3728,
+    "payload_sha256": "87788ffbbd214ad6a27f879e995fb882373771d3e358288c2d162f7154b9b2d3",
+    "loader_response": "0000",
+    "marker": 1,
+    "fstatr": 32768,
+    "last_offset": 59056
+   }
+  ],
+  "marker": 1,
+  "fstatr": 32768,
+  "readback": {
+   "start": 4280287232,
+   "end": 4280352768,
+   "bytes": 65536,
+   "complete": true,
+   "sha256": "fbc5c5f1be633a0e0ab38d73e098f3088a961863eb1ebae474fd79afb1c309bb",
+   "output_file": "$file:Dflash_readback.bin",
+   "flash_commands_sent": false,
+   "reference_sha256": "fbc5c5f1be633a0e0ab38d73e098f3088a961863eb1ebae474fd79afb1c309bb",
+   "reference_match": true,
+   "first_mismatch": null,
+   "first_mismatch_address": null
+  },
+  "zdc_blocks_written": [],
+  "return_to_app": {
+   "uds_reset": "5101",
+   "reset_method": "uds",
+   "application_session": "5003003201f4"
+  },
+  "tester_present": "7e00"
+ },
+ "can_write_eeprom": {
+  "complete": true,
+  "session_dir": "$file:write_eeprom_20261228_191700",
+  "candidate_path": "$file:Eeprom.bin",
+  "candidate_sha256": "4a6c35505ab0bb53ceefa9be792972d9c0132892f844e81ff971f63484d94b69",
+  "write_performed": true,
+  "eeprom_write_sent": true,
+  "loader_session": {
+   "payload_sha256": "9f64fb6ecc4a0e3d0bbce2af7f27abd07e378e4fe6d576539f0ffbba1dd47398",
+   "flash_commands_sent": false,
+   "session_1003": "5003003201f4",
+   "security_2703": "670311223344",
+   "security_2704": "6704",
+   "preconditions": "7101020300",
+   "session_1002": "5002003201f4",
+   "seed": "67112468ace1",
+   "write_0410_05": "6e0410",
+   "stage1_length": 338,
+   "stage1_overrun": "00 00 00 00 00 04 10 05",
+   "write_0410_48": "6e0410",
+   "stage2_response": "suppressed",
+   "trigger_response": "loader",
+   "beacon": "J533-RCE-OK",
+   "loader_ready": true
+  },
+  "ecu": {
+   "fazit": "TST-DEM01.01.2400000001",
+   "vcrn": "1122334455"
+  },
+  "backup": {
+   "fazit": "TST-DEM01.01.2400000001",
+   "vcrn": "1122334455"
+  },
+  "before": {
+   "bytes": 8192,
+   "complete": true,
+   "sha256": "dedfa9dd6e8758f2b593dc80735d17b8eb92e78897ea9e4df335eddf0e821a27",
+   "output_file": "$file:Eeprom_before.bin",
+   "payload_sha256": "aeda839eeba9d6f307fe06f9278181b9feb11cb361125508f0cff2304ba63830",
+   "rdsr": "0x00",
+   "part_number": "3Q0907530AR",
+   "sw_version": "5504",
+   "crc_ok_count": 10,
+   "crc_bad_count": 0,
+   "learned_cp_mask": "0x013",
+   "port10_restored": true,
+   "flash_commands_sent": false
+  },
+  "pages_changed": 2,
+  "page_offsets": [
+   "0x03C0",
+   "0x03E0"
+  ],
+  "status": 1,
+  "rdsr": "0x00",
+  "pages_sent": 2,
+  "port10_restored": true,
+  "readback": {
+   "bytes": 8192,
+   "complete": true,
+   "sha256": "4a6c35505ab0bb53ceefa9be792972d9c0132892f844e81ff971f63484d94b69",
+   "output_file": "$file:Eeprom_readback.bin",
+   "payload_sha256": "aeda839eeba9d6f307fe06f9278181b9feb11cb361125508f0cff2304ba63830",
+   "rdsr": "0x00",
+   "part_number": "3Q0907530AR",
+   "sw_version": "5504",
+   "crc_ok_count": 10,
+   "crc_bad_count": 0,
+   "learned_cp_mask": "0x013",
+   "port10_restored": true,
+   "flash_commands_sent": false
+  },
+  "return_to_app": {
+   "uds_reset": "5101",
+   "reset_method": "uds",
+   "application_session": "5003003201f4"
+  }
+ },
+ "can_write_uflash": {
+  "complete": true,
+  "session_dir": "$file:s_blank_id_uf",
+  "write_performed": true,
+  "flash_commands_sent": true,
+  "loader_session": {
+   "payload_sha256": "9f64fb6ecc4a0e3d0bbce2af7f27abd07e378e4fe6d576539f0ffbba1dd47398",
+   "flash_commands_sent": false,
+   "session_1003": "5003003201f4",
+   "security_2703": "670311223344",
+   "security_2704": "6704",
+   "preconditions": "7101020300",
+   "session_1002": "5002003201f4",
+   "seed": "67112468ace1",
+   "write_0410_05": "6e0410",
+   "stage1_length": 338,
+   "stage1_overrun": "00 00 00 00 00 04 10 05",
+   "write_0410_48": "6e0410",
+   "stage2_response": "suppressed",
+   "trigger_response": "loader",
+   "beacon": "J533-RCE-OK",
+   "loader_ready": true
+  },
+  "before_uflash_sha256": "0185b52acd12c2ce60427c5956858c8c9c4b4f27bebb14cd0815ae6be19e6e4c",
+  "candidate_path": "$file:Uflash_engineering_candidate.bin",
+  "candidate_sha256": "2b1cf2963ff7e43c1e4e4c267d80908fc0104f1467493a8fcb9d1dd18442678a",
+  "modification": {
+   "$tr": "core.patcher.engineering_rsa_free_fbl_uflash_bin_0x",
+   "fields": {
+    "cmp_vaddr": "0100342A"
+   }
+  },
+  "extra_area_protection": {
+   "otp_cfl0": "0xFFFFFFFF",
+   "otp_cfl1": "0xFFFFFFFF",
+   "otp_eua": "0xFFFFFFFF",
+   "security_flags": "0xFFFFFFFF",
+   "uflash_otp_locked": false,
+   "block_erase_disabled": false,
+   "write_disabled": false,
+   "idcode_hex": "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+  },
+  "payload_sha256": "53d811a301c1773de3e4c0ec8454ae322679bd3409d1f2a3c9d38264087b38a8",
+  "pages_written": 64,
+  "packet_count": 1,
+  "packets": [
+   {
+    "packet_index": 1,
+    "payload_bytes": 17044,
+    "payload_sha256": "53d811a301c1773de3e4c0ec8454ae322679bd3409d1f2a3c9d38264087b38a8",
+    "loader_response": "0000",
+    "marker": 1,
+    "fstatr": 32768,
+    "last_offset": 16793344
+   }
+  ],
+  "loader_response": "0000",
+  "marker": 1,
+  "fstatr": 32768,
+  "readback": {
+   "start": 16777216,
+   "end": 16809984,
+   "bytes": 32768,
+   "complete": true,
+   "sha256": "2b1cf2963ff7e43c1e4e4c267d80908fc0104f1467493a8fcb9d1dd18442678a",
+   "output_file": "$file:Uflash_readback.bin",
+   "flash_commands_sent": false,
+   "reference_sha256": "2b1cf2963ff7e43c1e4e4c267d80908fc0104f1467493a8fcb9d1dd18442678a",
+   "reference_match": true,
+   "first_mismatch": null,
+   "first_mismatch_address": null
+  },
+  "rsa_probe": {
+   "complete": true,
+   "payload_sha256": "c9ccaf4d657ccfcf8671e9a565af041da2c02b2b6a6b769e6334b2848edf4b3b",
+   "rsa_fn_vaddr": "0x010033FC",
+   "rsa_status": 0,
+   "engineering_active": true,
+   "flash_commands_sent": false
+  },
+  "return_to_app": {
+   "uds_reset": "5101",
+   "reset_method": "uds",
+   "application_session": "5003003201f4"
+  },
+  "tester_present": "7e00"
+ }
+}

@@ -214,7 +214,7 @@ class ClusterSyncCalculatorDialog(Dialog):
         self.ed_pc.setPlaceholderText("2 HEX")
         c_pc, b_pc = field_box("Power Class", self.ed_pc)
         bind_hex_validator(self.ed_pc, b_pc, 1, allow_empty=True)
-        c_pc.setMaximumWidth(150)
+        c_pc.setFixedWidth(110)
 
         self.cmb_mask = QComboBox()
         self.cmb_mask.addItem(

@@ -1,0 +1,13 @@
+{
+ "demo": "DEMO-NOT-REAL",
+ "ecu_kind": "bcm",
+ "passport": {
+  "part_number": "5Q0937084EA",
+  "sw_version": "0511",
+  "fazit": "TST-DEM01.01.2400000001",
+  "vin": "WVWZZZAUZNW000001"
+ },
+ "ika_hex": "44454d4f2d494b412a2a2a2a2a2a2a2a",
+ "gfa_working_hex": "44454d4f2d4746412a2a2a2a2a2a2a2a",
+ "k_ffb_hex": "44454d4f2d4b4646422a2a2a2a2a2a2a"
+}

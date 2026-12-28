@@ -1,0 +1,18 @@
+{
+ "demo": "DEMO-NOT-REAL",
+ "ecu_kind": "bcm",
+ "operation": "read_nvm_backup",
+ "passport": {
+  "part_number": "5Q0937084EA",
+  "sw_version": "0511",
+  "fazit": "TST-DEM01.01.2400000001",
+  "vin": "WVWZZZAUZNW000001"
+ },
+ "nvm_blocks": {
+  "0x05": "44454d4f2d4e564d2d30352a2a2a2a2a44454d4f2d4e4f542d5245414c",
+  "0x10": "44454d4f2d4e564d2d31302a2a2a2a2a44454d4f2d4e4f542d5245414c",
+  "0x11": "44454d4f2d4e564d2d31312a2a2a2a2a44454d4f2d4e4f542d5245414c",
+  "0x20": "44454d4f2d4e564d2d32302a2a2a2a2a44454d4f2d4e4f542d5245414c",
+  "0x30": "44454d4f2d4e564d2d33302a2a2a2a2a44454d4f2d4e4f542d5245414c"
+ }
+}

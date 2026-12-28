@@ -38,6 +38,9 @@ _SENSOR_COLORS: tuple[str, ...] = (
 )
 
 
+_SPIN_ROW_H = 34  # a table row that holds a number field at its full height
+
+
 class FuelCurvePlotWidget(QWidget):
     """Lightweight antialiased dark-theme plot of Sensor Ohm→Liters curves and Gauge Display Curve."""
 
@@ -456,7 +459,7 @@ class FpkeFuelTankDialog(Dialog):
             sp_lit.valueChanged.connect(self._on_sensor_table_changed)
             self._sensor_vol_spins.append(sp_lit)
             self.tbl_sensor.setCellWidget(row_i, 2, sp_lit)
-            self.tbl_sensor.setRowHeight(row_i, 26)
+            self.tbl_sensor.setRowHeight(row_i, _SPIN_ROW_H)
         s_lay.addWidget(self.tbl_sensor)
         s_lay.addWidget(hint(tr("ui.fpke_dataset.sensor_hint")))
         self.tabs.addTab(tab_sensors, tr("ui.fpke_dataset.tab_sensors"))
@@ -518,7 +521,7 @@ class FpkeFuelTankDialog(Dialog):
             sp_h.valueChanged.connect(self._on_gauge_table_changed)
             self._bar_hyst_spins.append(sp_h)
             self.tbl_bars.setCellWidget(i, 2, sp_h)
-            self.tbl_bars.setRowHeight(i, 26)
+            self.tbl_bars.setRowHeight(i, _SPIN_ROW_H)
         tables_row.addWidget(self.tbl_bars, 1)
 
         # 10-point display curve table
@@ -560,7 +563,7 @@ class FpkeFuelTankDialog(Dialog):
             sp_y.valueChanged.connect(self._on_gauge_table_changed)
             self._disp_y_spins.append(sp_y)
             self.tbl_disp.setCellWidget(i, 2, sp_y)
-            self.tbl_disp.setRowHeight(i, 26)
+            self.tbl_disp.setRowHeight(i, _SPIN_ROW_H)
         tables_row.addWidget(self.tbl_disp, 1)
 
         g_lay.addLayout(tables_row)
