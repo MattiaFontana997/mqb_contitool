@@ -1,5 +1,131 @@
 # Changelog / История изменений
 
+## 2.3.0-rc63-fork.1 — 2026-12-28
+
+> [!NOTE]
+> Versione personalizzata basata sulla **RC63 ufficiale** di PerkTheFox (`be0162c`). Qui sono elencate solo le modifiche proprie di questa versione. Le novità ufficiali sono nelle sezioni RC61, RC62 e RC63 qui sotto, scritte dal loro autore.
+>
+> A custom version based on PerkTheFox's **official RC63** (`be0162c`). Only the changes specific to this version are listed here. The official changes are in the author's own RC61, RC62 and RC63 sections below.
+
+### 🇮🇹 Modifiche rispetto a 2.3.0-rc60-fork.1
+
+- **Base aggiornata da RC60 a RC63**, con tutte le funzioni e le correzioni ufficiali.
+- **Italiano completo e incluso nel programma:** 1883 testi tradotti, comprese le novità di RC61–RC63. Non serve più installare un file separato. I testi su immobilizer, protezione componenti, firme e trasferimento dati sono elencati in [REVIEW.it.md](translations/REVIEW.it.md) per una rilettura da parte di un esperto.
+- **Testi rimasti in inglese in tutte le lingue:** tradotti l'esito di `can write-eeprom` e il filtro dei file di «Scrivi file EEPROM…».
+
+### 🇬🇧 Changes since 2.3.0-rc60-fork.1
+
+- **Base updated from RC60 to RC63**, with every official feature and fix.
+- **Italian is complete and bundled:** 1883 texts translated, including those new in RC61–RC63. A separate file is no longer needed. Texts about the immobilizer, component protection, signatures and data transfer are listed in [REVIEW.it.md](translations/REVIEW.it.md) for an expert to reread.
+- **Texts that stayed English in every language:** the result of `can write-eeprom` and the file filter of “Write EEPROM file…” are now translated.
+
+### Già presenti in 2.3.0-rc60-fork.1 / Already in 2.3.0-rc60-fork.1
+
+- Lingua del sistema rilevata all'avvio. File di lingua importabili, esportabili e rimovibili dal programma, anche per aggiornare le lingue incluse. / System language detected at startup. Language files can be imported, exported and removed in the app, also to update the bundled languages.
+- Impostazioni estese, cartella di lavoro a scelta, posizione della finestra ricordata, finestre adatte a schermi piccoli o ingranditi. / Extended settings, a working folder of choice, remembered window position, windows that fit small or scaled screens.
+- Aggiornamenti di questa versione separati da quelli ufficiali. `libusb` incluso nei pacchetti Windows. / Updates of this version kept apart from official ones. `libusb` included in Windows packages.
+
+## 2.3.0-rc63 — 2026-12-28
+
+> [!IMPORTANT]
+> **RC63** — тестовая сборка ветки 2.3. Для повседневной работы с J533 доступна [стабильная версия v2.2.1a](https://github.com/perkthefox/mqb_contitool/releases/latest). Перед записью сохраните резервную копию своего блока.
+>
+> **RC63** is a preview of the 2.3 branch. For daily J533 work, [v2.2.1a remains the stable release](https://github.com/perkthefox/mqb_contitool/releases/latest). Back up your ECU before writing.
+
+### 🇷🇺 Что изменилось после RC62
+
+- **13 ARS4B Radar (`2Q0 907 572`) — устранена спорадическая «Защита компонентов» (`U110100`) в блоке подушек `15 Airbag` (`J234`) после патча `CP OFF`:**
+  - В патче `cp_off` закрыта ветка инициации KS2-авторизации в автомате `SM3` (`SM3_WAIT_KS_READY`, `e2 XX -> e8 XX` на проверке `KS_IsReady()`): радар больше не инициирует обмены `40 01 03` на `0x17FE0157` и не отправляет шлюзу `19 J533` отказ `7F 80 02 35` (`NRC 0x35`), из-за которого `J533` помечал слот `2` статусом `AUTH FAILED (3)`, переводил общее состояние `KS_GetOverallSystemState()` в `3` и при периодической переавторизации (~60 с / начало движения) отправлял `15 Airbag` заведомо невалидный MAC (`op = 8`), немедленно вызывавший `U110100` в подушках. При опросе со стороны `J533` радар отвечает штатным `7F 80 01 21` (статус слота `2`, без каскада на другие блоки и без ошибок в `19 J533`), при этом `SM3_IsInitialized()` и `KS_Ready` по-прежнему выставляются в `1`.
+  - Исправлен ранний возврат `CP_IsActive()` (`cp_is_active_va - 0x10`: `48 23 -> 48 03`, `se_li r3, 2 -> se_li r3, 0`), из-за которого при заглушенном `CP_Main` функции `CP_IsActive()` / `Ks_GetCpState()` возвращали `2` (`NOT_INITIALIZED`) вместо `0` (`CP_INACTIVE`).
+  - Оба исправления динамически находятся на всех версиях ПО `2Q0 907 572` (Gen1 `0155–X371` и Gen2 `P380–0401`), не затрагивают режим только `SWaP` (`cp_off=False`) и автоматически обновляют ранее пропатченные до RC63 дампы при повторном патче и прошивке.
+
+### 🇬🇧 Changes since RC62
+
+- **13 ARS4B Radar (`2Q0 907 572`) — fixed sporadic Component Protection (`U110100`) in `15 Airbag` (`J234`) after `CP OFF` patching:**
+  - Disabled unsolicited KS2 authentication initiation in the radar's `SM3` state machine (`SM3_WAIT_KS_READY`, `e2 XX -> e8 XX` on the `KS_IsReady()` check) whenever `cp_off` is active: the radar no longer sends `40 01 03` on `0x17FE0157` or replies with `7F 80 02 35` (`NRC 0x35`) on key mismatch, which previously caused `19 J533` to mark ACC slot 2 `AUTH FAILED (3)`, flip `KS_GetOverallSystemState()` to `3`, and send deliberately invalid `80 02` MACs (`op = 8`) to dependent Verbund slaves such as `15 Airbag` during periodic re-authentication (~60 s / start of driving). If polled by `J533`, the radar now stays in its built-in `7F 80 01 21` NACK handler (recorded by `J533` as slot status `2`, with no gateway DTC and no cascade to other ECUs) while still completing `SM3_IsInitialized() == 1` / `KS_Ready == 1`.
+  - Fixed the `CP_IsActive()` early-return branch (`cp_is_active_va - 0x10`: `48 23 -> 48 03`, `se_li r3, 2 -> se_li r3, 0`) so `CP_IsActive()` / `Ks_GetCpState()` returns `0` (`CP_INACTIVE`) instead of `2` (`NOT_INITIALIZED`) when `CP_Main` is stubbed.
+  - Both patches resolve dynamically across all Gen1 (`0155–X371`) and Gen2 (`P380–0401`) `2Q0 907 572` firmware builds, leave `SWaP`-only (`cp_off=False`) stock images untouched, and automatically upgrade pre-RC63 `cp_off` images when re-patched and reflashed.
+
+## 2.3.0-rc62 — 2026-12-28
+
+> [!IMPORTANT]
+> **RC62** — тестовая сборка ветки 2.3. Для повседневной работы с J533 доступна [стабильная версия v2.2.1a](https://github.com/perkthefox/mqb_contitool/releases/latest). Перед записью сохраните резервную копию своего блока.
+>
+> **RC62** is a preview of the 2.3 branch. For daily J533 work, [v2.2.1a remains the stable release](https://github.com/perkthefox/mqb_contitool/releases/latest). Back up your ECU before writing.
+
+### 🇷🇺 Что изменилось после RC61
+
+- **19 J533 — запись внешней EEPROM `ST M95640` (`#445`, `#446`, `#447`, `#448`, `#449`):**
+  - Добавлен RH850 RAM-апплет постраничной записи 32-байтных страниц (`WREN`, проверка `WEL`, `WRITE`, опрос `WIP`, отказ при защите `BP1:BP0` и восстановление `Port 10` / `CSIH1`).
+  - Добавлены `can_write_eeprom()`, CLI-команда `can write-eeprom -i Eeprom.bin --yes` и кнопка **«Записать файл EEPROM…»** на странице «EEPROM и OPBT»: обязательный бэкап, сверка `FAZIT`/`VCRN` по соседним `Cflash.bin`/`Dflash.bin`, проверка номера детали, версии ПО и `CRC-16`, запись только изменившихся страниц и полный readback.
+- **19 J533 — диагностический фильтр шлюза (`22 539B` / `22 539C`) и его сброс (`#441`, `#442`, `#443`, `#444`, `#454`):**
+  - При сканировании шины и перед чтением `17 Kombi` (`SL 7`) проверяется сам диагностический фильтр шлюза (`22 539B`), а контакт капота `09 BCM` (`22 1961`) остаётся запасным вариантом.
+  - Добавлена отдельная вкладка **«Диагностический фильтр»** со статусом, историей выключений (`22 539C`) и кнопкой **«Выключить и очистить историю»**, которая за одну сессию RAM-loader сохраняет EEPROM, сбрасывает фильтр в состояние «не активировался» (сохраняя лимиты км), очищает историю и проверяет запись чтением назад.
+- **19 J533 — ПО `6383` (e-Golf): `KSCHUTZ` и загрузчик `SA2` (`#437`, `#438`, `#439`):**
+  - Исправлена ложная «неизвестная модификация (`NOT_FOUND`)» в «Адаптации IKA/CP» для сборок с callback по адресам `0x0009xxxx`.
+  - Число повторов скрипта `SA2` (`11` или `12`) теперь читается из `CodeFlash` самого блока (в том числе при смещении в boot-области), а при отсутствии `CodeFlash` (например, при прошивке FRF) используется автоматический повтор `11 ↔ 12` при ответе `7F 27 35`.
+- **19 J533 — прогноз запаса хода электромобиля (`ZDC #3`, `0x3080`) и импорт ODIS (`#440`, `#453`):**
+  - Блок параметрии `0x3080` подписан, добавлен редактор датасета `5J00` (пороги предупреждения о малом запасе хода, масса, сглаживание, ограничения мощности, источник данных маршрута).
+  - Импорт файлов ODIS XML теперь принимает запись байтов `0x35,0x4A,…` и загружает все блоки из многоблочного файла.
+- **17 Kombi (V850E2) — больше приборок и повторное чтение при открытом `SL 7` (`#470`):**
+  - Добавлены известные адреса буферов для `3G0920798A` SW `0480` (включена в проверенные), `5GE920870` (e-Golf) SW `2300` и `5E0920751D` (Škoda) SW `8311`.
+  - Исправлено повторное чтение после перезапуска ContiTool при ещё открытом `SL 7` на прошивках с неизвестным адресом буфера (запускается поиск в RAM с проверкой CRC-32).
+- **D-PDU / `VAS6154A` — multi-URID allowlist priming (`#421`):**
+  - Официально влит PR с поддержкой multi-URID allowlist priming для `VAS6154A` (`VW_PDUAPI_27.2`), расширением allowlist в RAM-мосте `J533` и пробой шлюза на холодном старте `FPK_E`.
+
+#### Благодарности
+
+- Огромное спасибо **[@magna413](https://github.com/magna413)** за масштабный вклад — 16 тщательно проработанных и проверенных на реальном железе PR (`#437`–`#449`, `#453`, `#454`, `#470`): запись внешней EEPROM `M95640`, диагностический фильтр и его сброс, поддержку e-Golf SW `6383` (`KSCHUTZ`, `SA2`, редактор `ZDC #3`), исправление импорта ODIS и поддержку новых приборок `17 Kombi`!
+- Большое спасибо **[@pokucis](https://github.com/pokucis)** за исследование и реализацию multi-URID allowlist priming для `VAS6154A` (`#421`), благодаря чему RAM-мост `J533` заработал на primed-адаптерах `VAS6154A`!
+
+### 🇬🇧 Changes since RC61
+
+- **19 J533 — external `ST M95640` EEPROM programming (`#445`, `#446`, `#447`, `#448`, `#449`):**
+  - Added a firmware-independent RH850 RAM applet for 32-byte EEPROM page writes (`WREN`, `WEL` check, `WRITE`, `WIP` polling, `BP1:BP0` write-protect guard, and full `Port 10` / `CSIH1` register restore).
+  - Added `can_write_eeprom()`, CLI `can write-eeprom -i Eeprom.bin --yes`, and the **"Write EEPROM file…"** button on the EEPROM & OPBT page with mandatory backup, `FAZIT`/`VCRN` ownership checks against sibling `Cflash.bin`/`Dflash.bin`, part/SW/`CRC-16` validation, changed-page-only writes, and full readback verification.
+- **19 J533 — gateway diagnostic filter (`22 539B` / `22 539C`) and clear (`#441`, `#442`, `#443`, `#444`, `#454`):**
+  - Bus scan and `17 Kombi` (`SL 7`) preflight now query the gateway's own diagnostic filter (`22 539B`), keeping the `09 BCM` bonnet contact (`22 1961`) as fallback.
+  - Added a dedicated **"Diagnostic filter"** page showing status, deactivation history (`22 539C`), and a **"Turn off and clear history"** action that backs up the EEPROM, resets the filter to never activated (preserving distance limits), clears history, and verifies readback in a single RAM-loader session.
+- **19 J533 — SW `6383` (e-Golf): `KSCHUTZ` and FBL `SA2` rounds (`#437`, `#438`, `#439`):**
+  - Fixed the false "unknown modification (`NOT_FOUND`)" in IKA/CP adaptation for builds placing the callback at `0x0009xxxx`.
+  - Reads the FBL `SA2` loop count (`11` or `12`) from the ECU's own `CodeFlash` (including shifted boot-area offsets), with automatic `11 ↔ 12` retry on `7F 27 35` when no `CodeFlash` backup is available (e.g. FRF flashing).
+- **19 J533 — electric range prediction (`ZDC #3`, `0x3080`) and ODIS import (`#440`, `#453`):**
+  - Named dataset block `0x3080` and added the `5J00` range prediction editor (low-range warning thresholds, vehicle mass, consumption smoothing, power limits, and route data source).
+  - Fixed ODIS XML import to accept `0x35,0x4A,…` byte notation and import all `<PARAMETER_DATA>` blocks from multi-block files.
+- **17 Kombi (V850E2) — more clusters and re-reading while `SL 7` is open (`#470`):**
+  - Added known staging buffer addresses for `3G0920798A` SW `0480` (added to verified versions), `5GE920870` (e-Golf) SW `2300`, and `5E0920751D` (Škoda) SW `8311`.
+  - Fixed re-reading after restarting ContiTool while `SL 7` is still open on clusters with unknown staging addresses by falling back to RAM search with CRC-32 validation.
+- **D-PDU / `VAS6154A` — multi-URID allowlist priming (`#421`):**
+  - Merged the multi-URID allowlist priming PR for `VAS6154A` (`VW_PDUAPI_27.2`), enabling `J533` RAM-bridge target RX allowlist expansion and cold-start gateway probing for `FPK_E`.
+
+#### Acknowledgments
+
+- Huge thanks to **[@magna413](https://github.com/magna413)** for an extraordinary set of 16 well-tested, hardware-verified pull requests (`#437`–`#449`, `#453`, `#454`, `#470`): external `M95640` EEPROM writing, gateway diagnostic filter UI and EEPROM clear, e-Golf SW `6383` support (`KSCHUTZ`, `SA2`, `ZDC #3` range editor), ODIS multi-block import, and additional `17 Kombi` cluster support!
+- Many thanks to **[@pokucis](https://github.com/pokucis)** for researching and implementing multi-URID allowlist priming on `VAS6154A` (`#421`), unlocking `J533` RAM-bridge operations on primed `VAS6154A` adapters!
+
+## 2.3.0-rc61 — 2026-12-27
+
+> [!IMPORTANT]
+> **RC61** — тестовая сборка ветки 2.3. Для повседневной работы с J533 доступна [стабильная версия v2.2.1a](https://github.com/perkthefox/mqb_contitool/releases/latest). Перед записью сохраните резервную копию своего блока.
+>
+> **RC61** is a preview of the 2.3 branch. For daily J533 work, [v2.2.1a remains the stable release](https://github.com/perkthefox/mqb_contitool/releases/latest). Back up your ECU before writing.
+
+### 🇷🇺 Что изменилось после RC60
+
+- **17 FPK_E — прямое подключение через `CANable / SLCAN` (`slcan` / `canhacker`) и повторные попытки `Level 8` (`#467`, `#468`):**
+  - Расширена сетка межкадровых интервалов прямого потока `Level 8` на последовательных USB-адаптерах `slcan` / `canhacker` до `(1.25, 2.40, 3.50)` мс без догоняющего сжатия интервала после задержек записи Windows `usbser.sys`, чтобы периодические 6–8-кадровые пачки приборки (`~2.2–2.3 мс` на `500 кбит/с` CAN) и `1 мс` кадрирование USB Full-Speed не переполняли и не переставляли очередь в 3 аппаратных TX-mailbox `STM32 bxCAN` (при межфреймовом таймауте приёмника панели `~100 мс`).
+  - Для финальных 4 чередующихся кадров потока (`0x1BFCA2ED` / `0x17FA0E14`) на последовательных адаптерах увеличен минимальный зазор до `7.5 мс`, что исключает обгон `0x1BFCA2ED` более приоритетным по CAN ID кадром `0x17FA0E14` внутри `bxCAN` и выдерживает `STmin = 5 мс` из ответа `FlowControl` (`0x17F8140E = 30 0F 05`, `#468`).
+  - В `_tune_slcan_bus` добавлены неблокирующий опрос RX (`_slcan_poll_rx`) во время паузы после потока (предотвращает переполнение малых буферов VCP `stmcdc.sys`, `#467`) и учёт одиночных отказов отправки `\x07` (`BEL`).
+  - Исправлен преждевременный сброс `prof_name = initial_prof_name` до завершения `fpke_verify_level8_control`, из-за которого на панелях MQBA0 с `SW 1703` (`6F0 920 790`, `EV_DashBoardVDDMQBA0`) между повторными попытками одного и того же шаблона `1701` отправлялся лишний `11 02` (`KeyOffOnReset`), а при реальной смене шаблона `1701 -> 1703` сброс `11 02` пропускался (`#467`).
+
+### 🇬🇧 Changes since RC60
+
+- **17 FPK_E — Direct `CANable / SLCAN` (`slcan` / `canhacker`) `Level 8` pacing and template-switch handling (`#467`, `#468`):**
+  - Widened direct host-paced `Level 8` stream intervals on USB-serial `slcan` / `canhacker` adapters to `(1.25, 2.40, 3.50)` ms with strict post-write spacing (no catch-up compression after Windows `usbser.sys` write stalls), preventing periodic 6–8-frame cluster broadcast bursts (`~2.2–2.3 ms` at `500 kbit/s`) and `1 ms` USB Full-Speed SOF framing from overflowing or reordering frames across the 3 `STM32 bxCAN` TX mailboxes (well within the cluster's `~100 ms` inter-frame inactivity budget).
+  - Enforced a `7.5 ms` minimum tail gap across the final 4 alternating-ID channel frames (`0x1BFCA2ED` / `0x17FA0E14`) on serial CAN adapters so higher-priority `0x17FA0E14` frames cannot overtake a pending `0x1BFCA2ED` frame in `bxCAN` and `STmin = 5 ms` advertised on `0x17F8140E` (`30 0F 05`) is respected (`#468`).
+  - Added active non-blocking RX polling (`_slcan_poll_rx`) during the post-stream wait so small VCP driver FIFOs (`stmcdc.sys`, `#467`) do not overflow, plus standalone `\x07` (`BEL`) TX-rejection counting in `_tune_slcan_bus`.
+  - Fixed premature restoration of `prof_name = initial_prof_name` before `fpke_verify_level8_control` completed, ensuring `11 02` (`KeyOffOnReset`) is no longer sent between consecutive `1701 -> 1701` pacing retries on MQBA0 `SW 1703` clusters (`6F0 920 790`, `EV_DashBoardVDDMQBA0`) and is properly sent when switching `1701 -> 1703` (`#467`).
+
 ## 2.3.0-rc60 — 2026-12-27
 
 > [!IMPORTANT]

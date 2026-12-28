@@ -10,7 +10,7 @@ FREE COMMUNITY RESEARCH TOOL — STRICTLY NOT FOR SALE! (БЕСПЛАТНО • 
 
 from __future__ import annotations
 
-__version__ = "2.3.0-rc60"
+__version__ = "2.3.0-rc63"
 
 # This is a custom version. The line above stays exactly as in the official release it is based on, so that
 # later releases merge without a conflict; raise FORK_BUILD for every build of our own on the same base.

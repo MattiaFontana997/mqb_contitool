@@ -231,6 +231,7 @@ def build_translation_kit(output: Path) -> Path:
     introduction = (
         "Русский — откройте TRANSLATING.md\n"
         "English — start with TRANSLATING.en.md\n"
+        "Italiano — aprire TRANSLATING.en.md (guida in inglese)\n"
         "Türkçe — İngilizce kılavuz için TRANSLATING.en.md dosyasını açın\n"
         "简体中文 — 英文指南见 TRANSLATING.en.md\n\n"
         "Python 3.12+\n"

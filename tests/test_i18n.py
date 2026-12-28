@@ -48,7 +48,7 @@ def test_bundled_languages_have_one_contract() -> None:
     reference = bundled()["en"]
     paths = sorted(BUNDLED_DIR.glob("*.json"))
     codes = {read_catalog(path).language for path in paths}
-    assert {"ru", "en", "tr", "zh"} <= codes
+    assert {"ru", "en", "it", "tr", "zh"} <= codes
     assert len(codes) == len(paths)
     assert set(i18n.available_languages()) == codes
     assert not i18n.language_problems()
