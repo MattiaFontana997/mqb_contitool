@@ -1,5 +1,36 @@
 # Changelog / История изменений
 
+## Unreleased
+
+> [!NOTE]
+> Modifiche al BCM J519, provate solo con dati sintetici: **nessuna prova su centraline reali**. I protocolli CAN sono invariati.
+>
+> Changes to the BCM J519, tested with synthetic data only: **not tried on real units**. The CAN protocols are unchanged.
+
+### 🇮🇹 Modifiche rispetto a 2.3.0-rc63-fork.4
+
+- **Ripristino NvM prudente:** vengono scritti solo i dataset di parametrizzazione. Chiavi, telecomandi, impostazioni radio, dati della protezione componenti e blocchi sconosciuti restano sempre esclusi. I blocchi con controllo di integrità si possono aggiungere solo se il backup proviene dalla stessa unità (stesso FAZIT).
+- **Compatibilità:** codice parte, hardware, software, produttore e profilo noto devono essere confermati e uguali. Se le due frequenze radio sono note, devono coincidere. In caso contrario non viene scritto nulla.
+- **Backup:** i nuovi file hanno una somma di controllo SHA-256. Un backup vecchio è accettato se il suo secondo file (`.json` / `.bin`) coincide, oppure con una conferma esplicita. Senza un backup salvato e riletto la scrittura non parte.
+- **Verifica:** ogni blocco viene riletto dopo la scrittura e di nuovo alla fine. In caso di errore viene ripristinato il contenuto precedente; se la connessione è persa, il messaggio indica i blocchi incerti e la cartella del backup.
+- **Riparazione B2000:** stesse verifiche. L'azzeramento del contatore CP non è più selezionato in automatico.
+- **Telecomandi FFB:** una frequenza diversa da quella del BCM viene rifiutata prima della cancellazione, e l'elenco dei telecomandi viene salvato prima. Dal quadro strumenti compare un avviso.
+- **Produttore e stato:** la scrittura di chiavi e adattamenti è rifiutata sui BCM che dichiarano un altro produttore. Frequenza e stato CP non letti risultano non noti, non più «434.42 MHz» e «non attivo».
+- **Confronto BCM A/B:** nuova finestra che lavora solo sui backup, da File, dalla schermata iniziale o dalla pagina del BCM. Divide i dati in trasferibili, incompatibili, sconosciuti e soggetti ad adattamento autorizzato, senza mostrare chiavi.
+- **CLI:** `bcm write-nvm` ha le nuove opzioni `--with-monitored` e `--accept-unverified`. `--datasets-only` e `--keep-ffb` sono accettate ma non servono più.
+
+### 🇬🇧 Changes since 2.3.0-rc63-fork.4
+
+- **Careful NvM restore:** only the parameter datasets are written. Keys, remotes, radio setup, Component Protection data and unknown blocks are always left out. The checksum-monitored blocks can be added only when the backup comes from the same unit (same FAZIT).
+- **Compatibility:** part number, hardware, software, manufacturer and a known profile must be confirmed and equal. When both radio frequencies are known, they must match. Otherwise nothing is written.
+- **Backups:** new files carry a SHA-256 checksum. An older backup is accepted when its second file (`.json` / `.bin`) matches, or after an explicit confirmation. Without a backup that was saved and read back, no write starts.
+- **Verification:** every block is read back after writing and again at the end. After an error the previous content is put back; when the connection is lost, the message names the uncertain blocks and the backup folder.
+- **B2000 repair:** the same checks. Resetting the CP counter is no longer preselected.
+- **FFB remotes:** a frequency other than that of the BCM is refused before anything is erased, and the list of remotes is saved first. A transfer from the cluster shows a warning.
+- **Manufacturer and status:** keys and adaptations are not written to a BCM that names another manufacturer. A frequency or CP state that was not read is unknown, no longer "434.42 MHz" and "not active".
+- **BCM A/B comparison:** a new window that works on backups only, from File, the start screen or the BCM page. It sorts the data into transferable, incompatible, unknown and subject to authorized adaptation, and shows no keys.
+- **CLI:** `bcm write-nvm` has the new options `--with-monitored` and `--accept-unverified`. `--datasets-only` and `--keep-ffb` are accepted but no longer needed.
+
 ## 2.3.0-rc63-fork.4 — 2026-12-28
 
 > [!NOTE]

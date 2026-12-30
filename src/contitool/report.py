@@ -123,6 +123,7 @@ _SECRET_SESSION_FILENAMES = frozenset({
     "bcm_keys.json",
     "bcm_ffb_backup.json",
     "bcm_nvm_backup.json",
+    "bcm_ffb_slots_before.json",
     "bcm_nvm_pre_repair.json",
     "bcm_nvm_pre_write.json",
     "bcm_report.json",

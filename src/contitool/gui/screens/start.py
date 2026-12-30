@@ -161,6 +161,7 @@ class StartScreen(QWidget):
     scan_bus_requested = Signal(str)  # target_kind ("all", "j533", "fpke", "bcm", "mrr", "elv")
     read_can_requested = Signal()
     restore_requested = Signal()
+    bcm_compare_requested = Signal()
     open_files_requested = Signal()
     open_folder_requested = Signal(str)  # "" = ask for a folder
     files_dropped = Signal(list)  # list[Path]
@@ -284,7 +285,8 @@ class StartScreen(QWidget):
         layout.addLayout(captions, 1)
         self.btn_folder = button("", slot=lambda: self.open_folder_requested.emit(""))
         self.btn_files = button("", slot=self.open_files_requested.emit)
-        for b in (self.btn_folder, self.btn_files):
+        self.btn_bcm_compare = button("", "GhostBtn", slot=self.bcm_compare_requested.emit)
+        for b in (self.btn_bcm_compare, self.btn_folder, self.btn_files):
             layout.addWidget(b)
         return self.drop_strip
 
@@ -317,7 +319,7 @@ class StartScreen(QWidget):
         return self._target_kind
 
     def set_busy(self, busy: bool) -> None:
-        for btn in (self.btn_scan, self.btn_read, self.btn_restore, self.btn_folder, self.btn_files):
+        for btn in (self.btn_scan, self.btn_read, self.btn_restore, self.btn_folder, self.btn_files, self.btn_bcm_compare):
             btn.setEnabled(not busy)
         self.recent_wrap.setEnabled(not busy)
         self.setAcceptDrops(not busy)
@@ -392,6 +394,7 @@ class StartScreen(QWidget):
         self.lbl_files_sub.setText(tr("ui.start.drop_folder_bin_files_here"))
         self.btn_folder.setText(tr("ui.start.open_folder"))
         self.btn_files.setText(tr("ui.start.choose_files"))
+        self.btn_bcm_compare.setText(tr("ui.bcm_compare.open"))
         self.lbl_recent.setText(tr("ui.start.recent_ecus"))
         self.refresh_recent()
 

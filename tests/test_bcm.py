@@ -625,8 +625,10 @@ def test_can_bcm_status_read_keys_write_keys_and_adapt_ffb(profile_id: str, tmp_
         k_ffb=ffb_res["k_ffb_hex"],
         clear_all=True,
         bus=bus,
+        out_root=tmp_path,
     )
     assert clr_res["resp_80_02_hex"] == "c002"
+    assert Path(clr_res["remotes_before_path"]).is_file()
     assert all(not s["populated"] for s in clr_res["status_after"]["ffb_slots"])
 
 
@@ -935,7 +937,7 @@ def test_bcm_ffb_zero_counter_and_serial_nvm_mapping() -> None:
             {"slot_number": 1, "serial_id": "532B3512", "rolling_counter": 0},
             {"slot_number": 2, "serial_id": "A1B2C3D4", "rolling_counter": 0},
         ],
-        freq_code=0x02,  # deliberately mismatched -> must auto-sync with live DID 0x0A65 (0x03)
+        freq_code=0x03,
         interface="slcan",
         bus=bus,
     )

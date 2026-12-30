@@ -37,7 +37,6 @@ from contitool.core.bcm import (
     BCM_NVM_EXCLUDED_23_3D_IDS,
     BCM_NVM_FFB_COUNTER_BASE_ID,
     BCM_NVM_FFB_KEY_ID,
-    BCM_NVM_FFB_PROTECTED_IDS,
     BCM_NVM_FFB_SERIAL_BASE_ID,
     BCM_NVM_FFB_SLOT_MASKS_ID,
     BCM_NVM_FFB_SYNC_BASE_ID,
@@ -64,11 +63,20 @@ from contitool.core.bcm import (
     bcm_gfa_raw_to_working,
     bcm_is_b2000_or_checksum_dtc,
     bcm_is_non_continental,
+    bcm_manufacturer,
     bcm_merge_cluster_and_bcm_ffb_keys,
     bcm_parse_ffb_key_plaintext,
-    bcm_parse_nvm_backup_payload,
     bcm_recover_ika_from_job3,
     bcm_support_info,
+)
+from contitool.core.bcm_transfer import (
+    BCM_ADAPTATION_IDS,
+    backup_document,
+    describe,
+    load_backup,
+    require_compatible,
+    require_matching_blocks,
+    restore_plan,
 )
 from contitool.i18n import tr
 from contitool.progress import NULL_REPORTER, OperationReporter
@@ -840,6 +848,8 @@ class BcmCanLink(J533CanLink):
         resp = self.request_uds(req, 0x63, timeout=timeout)
         if len(resp) >= 5 and resp[1] == 0x12 and resp[2] == (nvm_id & 0xFF):
             pay_len = int.from_bytes(resp[3:5], "big")
+            if len(resp) < 5 + pay_len:  # half a block must not become part of a backup
+                raise UnexpectedUdsResponse(f"BCM NvM 0x{nvm_id:02X}: {len(resp) - 5} of {pay_len} bytes received")
             return resp[5 : 5 + pay_len]
         return resp[1:]
 
@@ -1163,6 +1173,16 @@ def _read_bcm_dtcs_in_session(link: BcmCanLink) -> list[dict[str, Any]]:
     return active_dtcs + stored_dtcs
 
 
+def _require_known_bcm_maker(passport: dict[str, Any]) -> None:
+    """Refuse a BCM that names a maker other than Continental. The commands below are only known for that one."""
+    maker = bcm_manufacturer(passport)
+    if maker in ("bosch", "other"):
+        text = "can.bcm.09_bcm_unit_pn_sw_sw_manufactured" if maker == "bosch" else "can.bcm.unknown_maker"
+        raise RuntimeError(
+            tr(text, pn=passport.get("part_number") or "—", sw=passport.get("sw_version") or "—")
+        )
+
+
 def _require_verified_bcm_profile(
     passport: dict[str, Any],
     profile: dict[str, Any],
@@ -1170,12 +1190,7 @@ def _require_verified_bcm_profile(
     sw_profile: str | None = None,
 ) -> None:
     """Refuse XCP / Job 3 / WFS `80 01` reads on unknown or non-Continental BCM units to prevent wrong SRAM reads and FFB key loss."""
-    if passport and bcm_is_non_continental(passport):
-        pn = passport.get("part_number") or "—"
-        sw = passport.get("sw_version") or "—"
-        raise RuntimeError(
-            tr("can.bcm.09_bcm_unit_pn_sw_sw_manufactured", pn=pn, sw=sw)
-        )
+    _require_known_bcm_maker(passport)
     if sw_profile:
         return
     if not passport:
@@ -1262,6 +1277,12 @@ def _hard_reset_and_wait_bcm(
     return False
 
 
+def _freq_or_default(status: dict[str, Any]) -> int:
+    """The frequency code the BCM reported, or `434.42 MHz` for building a record when it reported none."""
+    code = status.get("freq_code")
+    return 0x03 if code is None else int(code) & 0xFF
+
+
 def _backup_bcm_ffb_for_read(
     link: BcmCanLink,
     *,
@@ -1287,7 +1308,7 @@ def _backup_bcm_ffb_for_read(
         with contextlib.suppress(Exception):
             xcp_slots = _read_ffb_slots_via_xcp(link, profile)
             if xcp_slots:
-                freq_code = int(status.get("freq_code", 0x03)) & 0xFF
+                freq_code = _freq_or_default(status)
                 synth = bcm_decode_status_dids(
                     {0x0A65: bytes([(freq_code << 1) & 0x06])},
                     nvm_slots=xcp_slots,
@@ -1322,7 +1343,7 @@ def _backup_bcm_ffb_for_read(
     populated_slots = [s for s in (status.get("ffb_slots") or []) if s.get("populated")]
     return {
         "k_ffb": k_ffb,
-        "freq_code": int(status.get("freq_code", 0x03)) & 0xFF,
+        "freq_code": _freq_or_default(status),
         "populated_slots": populated_slots,
         "status_before": status,
     }
@@ -1794,6 +1815,32 @@ def _persist_ffb_backup(
             reporter.warning(
                 tr("can.bcm.could_not_save_pre_wipe_ffb_backup", exc=exc)
             )
+
+
+def _save_ffb_slots_before_erase(status: dict[str, Any], session_dir: Path | None) -> str:
+    """Save the list of stored remotes before `80 01` erases it; refuse when there is something to lose and no copy.
+
+    Serial IDs, slots and counters only: they are what an adaptation is repeated with. The radio secret is not saved."""
+    slots = [s for s in (status.get("ffb_slots") or []) if s.get("populated")]
+    learned = status.get("ffb_learned_count")
+    if not slots:
+        if learned is not None and 1 <= learned <= 7:
+            raise RuntimeError(tr("can.bcm.did_0x1983_reports_learned_learned_ffb_key", learned=learned))
+        return ""
+    if session_dir is None:
+        raise RuntimeError(tr("can.bcm.backup_folder_required"))
+    path = session_dir / "bcm_ffb_slots_before.json"
+    content = {
+        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+        "freq_code": status.get("freq_code"),
+        "populated_slots": slots,
+    }
+    try:
+        session_dir.mkdir(parents=True, exist_ok=True)
+        _atomic_write_text(path, json.dumps(content, ensure_ascii=False, indent=2) + "\n")
+    except OSError as exc:
+        raise RuntimeError(tr("can.bcm.pre_write_backup_failed", exc=exc)) from exc
+    return str(path)
 
 
 def _is_wfs_8001_gfa_unprogrammed_error(exc: BaseException) -> bool:
@@ -2749,6 +2796,7 @@ def can_bcm_write_keys(
         passport = _read_bcm_passport_in_session(link)
         if not passport:
             raise RuntimeError(tr("can.bcm.09_bcm_0x70e_0x778_did_not_respond"))
+        _require_known_bcm_maker(passport)
         if new_ika_bytes is None and new_gfa_bytes is not None:
             raw_0440 = b""
             with contextlib.suppress(Exception):
@@ -3066,8 +3114,31 @@ def can_bcm_adapt_ffb(
         )
         passport = pre_passport or _read_bcm_passport_in_session(link)
         profile = bcm_detect_profile(passport, sw_profile=sw_profile)
-        status_before = _read_bcm_status_in_session(link, include_nvm_slots=False)
-        eff_freq = int(status_before.get("freq_code", 0x03) if freq_code is None else freq_code) & 0xFF
+        _require_known_bcm_maker(passport)
+        status_before = _read_bcm_status_in_session(link, include_nvm_slots=True, profile=profile)
+        live_freq = status_before.get("freq_code")
+        # Checked before `80 01`, which erases the stored remotes. A remote of another frequency would be stored
+        # without an error and never be heard by the receiver.
+        if keys is not None and freq_code is not None and live_freq is not None and (int(freq_code) & 0xFF) != live_freq:
+            raise RuntimeError(
+                tr(
+                    "can.bcm.remote_frequency_differs",
+                    remote=BCM_FREQUENCIES.get(int(freq_code) & 0xFF, hex(freq_code)),
+                    bcm=BCM_FREQUENCIES[live_freq],
+                )
+            )
+        eff_freq = _freq_or_default(status_before) if freq_code is None else int(freq_code) & 0xFF
+        requested_freq = eff_freq
+        eff_session_dir = _resolve_bcm_session_dir(
+            passport,
+            profile,
+            "bcm_adapt_ffb",
+            session_dir=session_dir,
+            out_root=out_root,
+            dumps=False,
+            reporter=reporter,
+        )
+        remotes_path = _save_ffb_slots_before_erase(status_before, eff_session_dir)
 
         if provided_gfa_bytes is not None:
             gfa_bytes = provided_gfa_bytes
@@ -3126,7 +3197,7 @@ def can_bcm_adapt_ffb(
                     pad_freq = (
                         int(dec0["freq_code"]) & 0x03
                         if dec0.get("crc_ok")
-                        else (int(status_before["freq_code"]) & 0x03 if "freq_code" in status_before else (eff_freq & 0x03))
+                        else (int(status_before["freq_code"]) & 0x03 if status_before.get("freq_code") is not None else (eff_freq & 0x03))
                     )
                     zero_blk = bcm_encrypt_ffb_key_record(
                         k_ffb_bytes,
@@ -3136,20 +3207,8 @@ def can_bcm_adapt_ffb(
                     )
                     norm_entries = [(s_num, entry_by_slot.get(s_num, zero_blk)) for s_num in range(1, max_s + 1)]
         elif keys is not None:
-            # If the live BCM just reported its DID 0x0A65 frequency in Step 1, prefer the BCM's actual DID 0x0A65
-            # frequency code because BCM firmware (`0x000C7998` on EA/0511) rejects any 80 02 record whose P[8]
-            # differs from `(DID_0A65[0] >> 1) & 3` with `7F 80 02 22`.
-            if status_before.get("rf_0a65_hex") and "freq_code" in status_before:
-                live_bcm_freq = int(status_before["freq_code"]) & 0x03
-                if eff_freq != live_bcm_freq:
-                    reporter.info(
-                        tr(
-                            "can.bcm.key_frequency_synchronized_09_bcm_did_0x0a65",
-                            live_bcm_freq=f'{live_bcm_freq:02X}',
-                            get=BCM_FREQUENCIES.get(live_bcm_freq, hex(live_bcm_freq)),
-                        )
-                    )
-                    eff_freq = live_bcm_freq
+            # BCM firmware (`0x000C7998` on EA/0511) rejects any 80 02 record whose P[8] differs from
+            # `(DID_0A65[0] >> 1) & 3` with `7F 80 02 22`; a known difference was refused above.
             norm_entries = _build_entries_from_key_specs(eff_freq)
 
         pdu_80_01 = bcm_build_wfs_80_01(gfa_bytes, k_ffb_bytes)
@@ -3212,6 +3271,8 @@ def can_bcm_adapt_ffb(
             4,
             tr("can.bcm.wfs_ch_3_step_1_0x17f8140e_sending"),
         )
+        if remotes_path:
+            reporter.info(tr("can.bcm.remotes_saved_before_erase", path=remotes_path))
         try:
             resp_80_01, resp_80_02, eff_freq, norm_entries, pdu_80_02 = _run_wfs_80_01_02(pdu_80_01)
         except UdsNegativeResponse as exc_wfs:
@@ -3262,6 +3323,14 @@ def can_bcm_adapt_ffb(
             4,
             tr("can.bcm.verifying_stored_ffb_key_slots_09_bcm"),
         )
+        if key_specs_by_slot and freq_code is not None and eff_freq != requested_freq:
+            reporter.warning(
+                tr(
+                    "can.bcm.remote_frequency_changed",
+                    remote=BCM_FREQUENCIES.get(requested_freq, hex(requested_freq)),
+                    bcm=BCM_FREQUENCIES.get(eff_freq, hex(eff_freq)),
+                )
+            )
         time.sleep(0.15)
         status_after = _read_bcm_status_in_session(link, include_nvm_slots=verify_after, profile=profile)
         reporter.info(
@@ -3292,15 +3361,8 @@ def can_bcm_adapt_ffb(
             "status_before": status_before,
             "status_after": status_after,
         }
-        eff_session_dir = _resolve_bcm_session_dir(
-            passport,
-            profile,
-            "bcm_adapt_ffb",
-            session_dir=session_dir,
-            out_root=out_root,
-            dumps=False,
-            reporter=reporter,
-        )
+        if remotes_path:
+            result_ffb["remotes_before_path"] = remotes_path
         _try_save_bcm_session_report(result_ffb, eff_session_dir, reporter=reporter)
         return result_ffb
 
@@ -3395,7 +3457,7 @@ def can_bcm_adapt_ffb_from_cluster(
         log_path=log_path,
         reporter=reporter,
     )
-    bcm_freq = int(st_res["status"].get("freq_code", 0x02)) & 0xFF
+    bcm_freq = _freq_or_default(st_res["status"])
 
     if dflash_bytes is None:
         from contitool.can.workflows import default_session_dir
@@ -3462,6 +3524,22 @@ def can_bcm_adapt_ffb_from_cluster(
         st_res["status"].get("ffb_slots"),
         freq_code=bcm_freq,
     )
+    # The cluster still holds the frequency of its remotes. Storing them does not change what their transmitter sends.
+    foreign = sorted(
+        {
+            int(k["freq_code"])
+            for k in (cluster_mat.get("valid_ffb_keys") or [])
+            if k.get("freq_code") is not None and int(k["freq_code"]) != bcm_freq
+        }
+    )
+    if keys_origin == "cluster_6a" and foreign and st_res["status"].get("freq_code") is not None:
+        reporter.warning(
+            tr(
+                "can.bcm.remote_frequency_changed",
+                remote=", ".join(BCM_FREQUENCIES.get(code, hex(code)) for code in foreign),
+                bcm=BCM_FREQUENCIES.get(bcm_freq, hex(bcm_freq)),
+            )
+        )
     raw_6a_counters_intact = (
         keys_origin == "cluster_6a"
         and len(merged_keys) == len(cluster_mat.get("valid_ffb_keys") or [])
@@ -3756,11 +3834,7 @@ def can_bcm_read_nvm_backup(
                 nvm_json_path,
                 json.dumps(
                     {
-                        "passport": passport,
-                        "profile_id": profile.get("id"),
-                        "nvm_block_count": len(nvm_blocks),
-                        "nvm_total_bytes": total_nvm_bytes,
-                        "nvm_blocks": nvm_blocks,
+                        **backup_document(passport, profile.get("id"), snapshot_int),
                         "xcp_sram_included": xcp_sram_bytes is not None,
                         "xcp_sram_size": xcp_sram_span,
                         "xcp_sram_readable_bytes": xcp_readable_bytes,
@@ -3833,24 +3907,169 @@ def _save_bcm_nvm_snapshot_files(
     target_dir.mkdir(parents=True, exist_ok=True)
     json_path = target_dir / f"{stem}.json"
     bin_path = target_dir / f"{stem}.bin"
-    nvm_hex_map = {f"0x{nid:02X}": pay.hex() for nid, pay in sorted(blocks.items())}
-    _atomic_write_text(
-        json_path,
-        json.dumps(
-            {
-                "passport": passport,
-                "profile_id": profile.get("id"),
-                "nvm_block_count": len(nvm_hex_map),
-                "nvm_total_bytes": sum(len(pay) for pay in blocks.values()),
-                "nvm_blocks": nvm_hex_map,
-            },
-            ensure_ascii=False,
-            indent=2,
-        )
-        + "\n",
-    )
+    document = backup_document(passport, profile.get("id"), blocks)
+    _atomic_write_text(json_path, json.dumps(document, ensure_ascii=False, indent=2) + "\n")
     _atomic_write_bytes(bin_path, tlv_bytes)
     return str(json_path), str(bin_path)
+
+
+def _save_required_nvm_backup(
+    session_dir: Path | None,
+    *,
+    stem: str,
+    passport: dict[str, Any],
+    profile: dict[str, Any],
+    blocks: dict[int, bytes],
+    tlv_bytes: bytes,
+) -> tuple[str, str]:
+    """Save what the unit holds and read the files back. Without that copy nothing may be written."""
+    if session_dir is None:
+        raise RuntimeError(tr("can.bcm.backup_folder_required"))
+    try:
+        json_path, bin_path = _save_bcm_nvm_snapshot_files(
+            session_dir, stem=stem, passport=passport, profile=profile, blocks=blocks, tlv_bytes=tlv_bytes
+        )
+        saved = load_backup(Path(json_path))
+    except (OSError, ValueError) as exc:
+        raise RuntimeError(tr("can.bcm.pre_write_backup_failed", exc=exc)) from exc
+    if saved.blocks != {nid: pay for nid, pay in blocks.items() if pay}:
+        raise RuntimeError(tr("can.bcm.pre_write_backup_failed", exc=Path(json_path).name))
+    return json_path, bin_path
+
+
+class _WriteJournal:
+    """Which blocks were written, on disk while it happens: it survives a crash or a lost connection. No contents."""
+
+    def __init__(self, path: Path) -> None:
+        self.path = path
+        self.blocks: dict[int, str] = {}
+
+    def mark(self, nid: int, state: str) -> None:
+        self.blocks[nid] = state
+        self._save()
+
+    def _save(self) -> None:
+        # The copy of the unit is already safe. A full disk must not stop a write halfway.
+        with contextlib.suppress(OSError):
+            states = {f"0x{nid:02X}": state for nid, state in self.blocks.items()}
+            _atomic_write_text(self.path, json.dumps({"blocks": states}, indent=2) + "\n")
+
+
+def _hex_ids(ids: Any) -> str:
+    return ", ".join(f"0x{nid:02X}" for nid in sorted(ids))
+
+
+_LINK_ERRORS = (*TRANSPORT_ERRORS, UdsNegativeResponse, UnexpectedUdsResponse)
+
+
+def _reopen_development_session(link: BcmCanLink) -> None:
+    if not _enter_bcm_diagnostic_session(link, 0x4F, timeout=1.5):
+        raise RuntimeError(tr("can.bcm.bcm_rejected_development_session_10_4f"))
+    with contextlib.suppress(*_LINK_ERRORS, RuntimeError):
+        link.unlock_security_access(timeout=1.5)
+
+
+def _blocks_differing(link: BcmCanLink, expected: dict[int, bytes]) -> list[int]:
+    """Read the blocks back and return those that hold something else."""
+    differing = []
+    for nid, pay in expected.items():
+        _keep_bcm_gateway_bus_awake(link)
+        if link.read_nvm_block(nid, timeout=2.0) != pay:
+            differing.append(nid)
+    return differing
+
+
+def _undo_nvm_writes(link: BcmCanLink, touched: list[int], before: dict[int, bytes], journal: _WriteJournal) -> list[int]:
+    """Put the previous content back, newest first. Returns the blocks whose content is not confirmed."""
+    left = list(touched)
+    try:
+        _reopen_development_session(link)
+    except (*_LINK_ERRORS, RuntimeError):
+        return left
+    for nid in reversed(touched):
+        with contextlib.suppress(*_LINK_ERRORS):
+            if link.read_nvm_block(nid, timeout=2.0) != before[nid]:
+                link.write_nvm_block(nid, before[nid], timeout=2.5)
+                if link.read_nvm_block(nid, timeout=2.0) != before[nid]:
+                    continue
+            left.remove(nid)
+            journal.mark(nid, "restored")
+    return left
+
+
+def _write_nvm_blocks(
+    link: BcmCanLink,
+    plan: dict[int, bytes],
+    before: dict[int, bytes],
+    journal: _WriteJournal,
+    *,
+    keep_going: bool = False,
+    unverified: frozenset[int] = frozenset(),
+    reporter: OperationReporter = NULL_REPORTER,
+) -> tuple[list[str], list[dict[str, str]]]:
+    """Write `plan`, read every block back, and undo everything when one of them fails.
+
+    `keep_going` is for rewriting a unit's own content: a refused block then still holds the same data."""
+    fake_bus = _is_in_memory_bus(link)
+    touched: list[int] = []
+    skipped: list[dict[str, str]] = []
+    try:
+        for idx, (nid, pay) in enumerate(sorted(plan.items()), start=1):
+            _keep_bcm_gateway_bus_awake(link)
+            if idx % 10 == 0:
+                # Keep 0x4F alive via TesterPresent (`3E 00`) so unlocked SecurityAccess (`0x27`) is NOT reset.
+                try:
+                    link.request_uds(b"\x3e\x00", 0x7E, timeout=1.0)
+                except _LINK_ERRORS:
+                    _reopen_development_session(link)
+            touched.append(nid)  # a lost answer leaves it open whether the block was written
+            journal.mark(nid, "sent")
+            try:
+                link.write_nvm_block(nid, pay, timeout=2.5)
+            except UdsNegativeResponse as exc:
+                touched.pop()
+                journal.mark(nid, "refused")
+                if not keep_going:
+                    raise
+                skipped.append({"id": f"0x{nid:02X}", "nrc": f"0x{exc.nrc:02X}"})
+            else:
+                journal.mark(nid, "written")
+            if not fake_bus:
+                time.sleep(0.35 if (idx % 8 == 0) else 0.04)
+            reporter.progress(idx, max(1, len(plan)))
+        if not touched:
+            raise RuntimeError(tr("can.bcm.bcm_rejected_all_3d_12_nvm_writes"))
+        differing = _blocks_differing(link, {nid: plan[nid] for nid in touched if nid not in unverified})
+        if differing:
+            raise RuntimeError(tr("can.bcm.nvm_readback_differs", blocks=_hex_ids(differing)))
+    except (*_LINK_ERRORS, RuntimeError) as exc:
+        if not touched:
+            raise
+        backup = journal.path.parent
+        left = _undo_nvm_writes(link, touched, before, journal)
+        reason = str(exc) or type(exc).__name__
+        if left:
+            raise RuntimeError(
+                tr("can.bcm.nvm_write_state_unknown", reason=reason, blocks=_hex_ids(left), folder=backup)
+            ) from exc
+        raise RuntimeError(tr("can.bcm.nvm_write_undone", reason=reason, folder=backup)) from exc
+    for nid in touched:
+        if nid not in unverified:
+            journal.mark(nid, "verified")
+    return [f"0x{nid:02X}" for nid in touched], skipped
+
+
+def _nvm_kept_after_reset(link: BcmCanLink, expected: dict[int, bytes]) -> Exception | None:
+    """Whether the blocks survived the reset. Returns what is wrong, or None."""
+    try:
+        _reopen_development_session(link)
+        differing = _blocks_differing(link, expected)
+    except (*_LINK_ERRORS, RuntimeError) as exc:
+        return exc
+    finally:
+        with contextlib.suppress(*_LINK_ERRORS):
+            _enter_bcm_diagnostic_session(link, 0x03, timeout=1.2)
+    return RuntimeError(tr("can.bcm.nvm_readback_differs", blocks=_hex_ids(differing))) if differing else None
 
 
 def _clear_bcm_dtcs_in_session(link: BcmCanLink) -> tuple[bool, list[dict[str, Any]]]:
@@ -3938,15 +4157,126 @@ def _bcm_faults_after_write(link: BcmCanLink) -> tuple[list[dict[str, Any]] | No
 
 
 def _finish_bcm_nvm_report(
-    result: dict[str, Any], session_dir: Path | None, verification_error: Exception | None, reporter: OperationReporter
+    result: dict[str, Any],
+    session_dir: Path | None,
+    verification_error: Exception | None,
+    reporter: OperationReporter,
+    nvm_error: Exception | None = None,
 ) -> None:
     # Preserve the acknowledged write and the backup paths even when the last
     # read failed. GUI and CLI must not report a verified repair or retry it.
     if verification_error is not None:
         result["dtc_warning"] = tr("can.bcm.dtc_after_write_unknown")
+    if nvm_error is not None:
+        result["nvm_warning"] = tr("can.bcm.nvm_not_confirmed_after_reset", reason=str(nvm_error) or type(nvm_error).__name__)
+    result["verified"] = verification_error is None and nvm_error is None
     _try_save_bcm_session_report(result, session_dir, reporter=reporter)
+    if nvm_error is not None:
+        raise RuntimeError(result["nvm_warning"]) from nvm_error
     if verification_error is not None:
         raise RuntimeError(result["dtc_warning"]) from verification_error
+
+
+def _clear_reset_and_check(
+    link: BcmCanLink,
+    written: dict[int, bytes],
+    result: dict[str, Any],
+    session_dir: Path | None,
+    *,
+    clear_dtcs: bool,
+    hard_reset: bool,
+    reporter: OperationReporter,
+) -> None:
+    """Clear `B2000` in `10 4F`, restart the BCM and check that it kept the written blocks. Saves the report."""
+    fake_bus = _is_in_memory_bus(link)
+    if not fake_bus:
+        time.sleep(0.45)
+    used_dev_clear = False
+    if clear_dtcs:
+        used_dev_clear = _enter_bcm_diagnostic_session(link, 0x4F, timeout=1.5)
+        if not used_dev_clear:
+            _enter_bcm_diagnostic_session(link, 0x03, timeout=1.2)
+        with contextlib.suppress(*TRANSPORT_ERRORS, UdsNegativeResponse, UnexpectedUdsResponse):
+            link.request_uds(b"\x14\xff\xff\xff", 0x54, timeout=4.0)
+        if not fake_bus:
+            time.sleep(0.20)
+
+    reset_ok = False
+    if hard_reset:
+        reset_ok = _hard_reset_and_wait_bcm(link, None, timeout=5.0)
+        if not reset_ok:
+            reporter.warning(tr("can.bcm.reset_not_confirmed"))
+    nvm_error = _nvm_kept_after_reset(link, written)
+
+    result["status_after"] = _read_bcm_status_in_session(link, include_nvm_slots=True, profile=result["profile"])
+    dtcs_after, dtc_error = _bcm_faults_after_write(link)
+    b2000_after = _bcm_integrity_codes(dtcs_after)
+    result.update(
+        {
+            "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+            "hard_reset_requested": bool(hard_reset),
+            "hard_reset_ok": bool(reset_ok),
+            "used_dev_session_4f": bool(used_dev_clear),
+            "dtcs_after": dtcs_after,
+            "b2000_after": b2000_after,
+            "b2000_cleared": not b2000_after if b2000_after is not None else None,
+        }
+    )
+    _finish_bcm_nvm_report(result, session_dir, dtc_error, reporter, nvm_error)
+
+
+def _repair_nvm_and_report(
+    link: BcmCanLink,
+    plan: dict[int, bytes],
+    before: dict[int, bytes],
+    unverified: frozenset[int],
+    session_dir: Path,
+    result: dict[str, Any],
+    *,
+    hard_reset: bool,
+    total_steps: int,
+    reporter: OperationReporter,
+) -> dict[str, Any]:
+    journal = _WriteJournal(session_dir / "bcm_nvm_write_journal.json")
+    try:
+        rewritten_ids, skipped = _write_nvm_blocks(
+            link, plan, before, journal, keep_going=True, unverified=unverified, reporter=reporter
+        )
+    except BaseException:
+        with contextlib.suppress(Exception):
+            _enter_bcm_diagnostic_session(link, 0x03, timeout=1.0)
+        raise
+    reporter.step(4, total_steps, tr("can.bcm.clearing_b2000_in_10_4f_and_verifying"))
+    result.update(
+        {
+            "rewritten_count": len(rewritten_ids),
+            "rewritten_ids": rewritten_ids,
+            "skipped_blocks": skipped,
+            "unverified_ids": [name for name in rewritten_ids if int(name, 16) in unverified],
+            "journal_path": str(journal.path),
+        }
+    )
+    checked = {int(name, 16): plan[int(name, 16)] for name in rewritten_ids if int(name, 16) not in unverified}
+    _clear_reset_and_check(link, checked, result, session_dir, clear_dtcs=True, hard_reset=hard_reset, reporter=reporter)
+    if result["b2000_after"]:
+        reporter.warning(
+            tr(
+                "can.bcm.bcm_nvm_repair_done_b2000_still_present",
+                rewritten_count=len(rewritten_ids),
+                codes=", ".join(result["b2000_after"]),
+            )
+        )
+    elif skipped:
+        reporter.warning(
+            tr(
+                "can.bcm.nvm_repair_partial",
+                rewritten_count=len(rewritten_ids),
+                blocks=", ".join(item["id"] for item in skipped),
+            )
+        )
+    else:
+        reporter.success(tr("can.bcm.bcm_nvm_repair_completed", rewritten_count=len(rewritten_ids)))
+    return result
 
 
 def can_bcm_repair_nvm_and_b2000(
@@ -3981,10 +4311,7 @@ def can_bcm_repair_nvm_and_b2000(
         passport = _read_bcm_passport_in_session(link)
         if not passport:
             raise RuntimeError(tr("can.bcm.09_bcm_0x70e_0x778_did_not_respond"))
-        if bcm_is_non_continental(passport):
-            pn = passport.get("part_number") or "—"
-            sw = passport.get("sw_version") or "—"
-            raise RuntimeError(tr("can.bcm.09_bcm_unit_pn_sw_sw_manufactured", pn=pn, sw=sw))
+        _require_known_bcm_maker(passport)
         profile = bcm_detect_profile(passport, sw_profile=sw_profile)
         sup = bcm_support_info(passport, sw_profile=sw_profile)
         if sup["warning"]:
@@ -4002,7 +4329,6 @@ def can_bcm_repair_nvm_and_b2000(
         with contextlib.suppress(*TRANSPORT_ERRORS, UdsNegativeResponse, UnexpectedUdsResponse, RuntimeError):
             link.unlock_security_access(timeout=1.5)
 
-        exited_4f_cleanly = False
         try:
             snapshot, tlv_bytes = _read_bcm_nvm_snapshot_in_4f(
                 link,
@@ -4021,7 +4347,7 @@ def can_bcm_repair_nvm_and_b2000(
                 dumps=False,
                 reporter=reporter,
             )
-            pre_json_path, pre_bin_path = _save_bcm_nvm_snapshot_files(
+            pre_json_path, pre_bin_path = _save_required_nvm_backup(
                 eff_session_dir,
                 stem="bcm_nvm_pre_repair",
                 passport=passport,
@@ -4031,141 +4357,62 @@ def can_bcm_repair_nvm_and_b2000(
             )
 
             reporter.step(3, total_steps, tr("can.bcm.rewriting_nvm_blocks_3d_12_recalc_crc"))
-            if rewrite_all_nvm:
-                target_ids = [nid for nid in sorted(snapshot) if nid not in BCM_NVM_EXCLUDED_23_3D_IDS]
-            else:
-                priority_ids = (*BCM_B2000_MONITORED_NVM_IDS, *BCM_DATASET_NVM_IDS)
-                seen_p: set[int] = set()
-                target_ids = []
-                for nid in priority_ids:
-                    if nid in snapshot and nid not in seen_p:
-                        seen_p.add(nid)
-                        target_ids.append(nid)
-                if not target_ids:
-                    target_ids = [
-                        nid
-                        for nid in sorted(snapshot)
-                        if nid not in BCM_NVM_EXCLUDED_23_3D_IDS and nid not in BCM_NVM_FFB_PROTECTED_IDS
-                    ] or [nid for nid in sorted(snapshot) if nid not in BCM_NVM_EXCLUDED_23_3D_IDS]
-
-            write_plan: dict[int, bytes] = {nid: snapshot[nid] for nid in target_ids}
+            # Keys, remotes, radio setup and Component Protection data are never part of a generic rewrite.
+            documented = frozenset((*BCM_B2000_MONITORED_NVM_IDS, *BCM_DATASET_NVM_IDS))
+            harmless = {nid for nid, pay in snapshot.items() if pay} - BCM_ADAPTATION_IDS - BCM_NVM_EXCLUDED_23_3D_IDS
+            targets = harmless if rewrite_all_nvm else harmless & documented or harmless
+            write_plan: dict[int, bytes] = {nid: snapshot[nid] for nid in targets}
             if reset_cp_counter:
-                if BCM_NVM_CP_MISMATCH_ID in snapshot:
+                if snapshot.get(BCM_NVM_CP_MISMATCH_ID):
                     write_plan[BCM_NVM_CP_MISMATCH_ID] = b"\x00" * len(snapshot[BCM_NVM_CP_MISMATCH_ID])
                 else:
-                    with contextlib.suppress(*TRANSPORT_ERRORS, UdsNegativeResponse, UnexpectedUdsResponse):
-                        raw_62 = link.read_nvm_block(BCM_NVM_CP_MISMATCH_ID, timeout=1.5)
-                        if raw_62:
-                            write_plan[BCM_NVM_CP_MISMATCH_ID] = b"\x00" * len(raw_62)
+                    reporter.warning(tr("can.bcm.cp_counter_unreadable"))
+            if not write_plan:
+                raise RuntimeError(tr("can.bcm.no_matching_nvm_blocks_in_backup"))
+        except BaseException:
+            with contextlib.suppress(Exception):
+                _enter_bcm_diagnostic_session(link, 0x03, timeout=1.0)
+            raise
 
-            fake_bus = _is_in_memory_bus(link)
-            rewritten_ids: list[str] = []
-            skipped_blocks: list[dict[str, str]] = []
-            ordered_plan = sorted(write_plan.items())
-            for idx, (nid, pay) in enumerate(ordered_plan, start=1):
-                reporter.check_cancelled()
-                _keep_bcm_gateway_bus_awake(link)
-                if idx % 10 == 0:
-                    # Keep 0x4F alive via TesterPresent (`3E 00`) so unlocked SecurityAccess (`0x27`) is NOT reset.
-                    try:
-                        link.request_uds(b"\x3e\x00", 0x7E, timeout=1.0)
-                    except (*TRANSPORT_ERRORS, UdsNegativeResponse, UnexpectedUdsResponse):
-                        if _enter_bcm_diagnostic_session(link, 0x4F, timeout=1.2):
-                            with contextlib.suppress(*TRANSPORT_ERRORS, UdsNegativeResponse, UnexpectedUdsResponse, RuntimeError):
-                                link.unlock_security_access(timeout=1.5)
-                try:
-                    link.write_nvm_block(nid, pay, timeout=2.5)
-                    rewritten_ids.append(f"0x{nid:02X}")
-                except UdsNegativeResponse as exc:
-                    skipped_blocks.append({"id": f"0x{nid:02X}", "nrc": f"0x{exc.nrc:02X}"})
-                if not fake_bus:
-                    time.sleep(0.35 if (idx % 8 == 0) else 0.04)
-                reporter.progress(idx, max(1, len(ordered_plan)))
-
-            if not rewritten_ids:
-                raise RuntimeError(tr("can.bcm.bcm_rejected_all_3d_12_nvm_writes"))
-            exited_4f_cleanly = True
-        finally:
-            if not exited_4f_cleanly:
-                with contextlib.suppress(Exception):
-                    _enter_bcm_diagnostic_session(link, 0x03, timeout=1.0)
-
-        reporter.step(4, total_steps, tr("can.bcm.clearing_b2000_in_10_4f_and_verifying"))
-        if not fake_bus:
-            time.sleep(0.45)
-        used_dev_clear = _enter_bcm_diagnostic_session(link, 0x4F, timeout=1.5)
-        if not used_dev_clear:
-            _enter_bcm_diagnostic_session(link, 0x03, timeout=1.2)
-        with contextlib.suppress(*TRANSPORT_ERRORS, UdsNegativeResponse, UnexpectedUdsResponse):
-            link.request_uds(b"\x14\xff\xff\xff", 0x54, timeout=4.0)
-        if not fake_bus:
-            time.sleep(0.20)
-
-        reset_ok = False
-        if hard_reset:
-            reset_ok = _hard_reset_and_wait_bcm(link, None, timeout=5.0)
-        else:
-            _enter_bcm_diagnostic_session(link, 0x03, timeout=1.2)
-
-        status_after = _read_bcm_status_in_session(link, include_nvm_slots=True, profile=profile)
-        dtcs_after, verification_error = _bcm_faults_after_write(link)
-        b2000_after = _bcm_integrity_codes(dtcs_after)
-
-        result: dict[str, Any] = {
-            "ecu_kind": "bcm",
-            "operation": "repair_nvm_and_b2000",
-            "timestamp_utc": datetime.now(timezone.utc).isoformat(),
-            "via_gateway": bool(via_gateway),
-            "gateway_bridged": bool(bridged),
-            "profile": profile,
-            "officially_supported": bool(sup["verified"]),
-            "support_warning": sup["warning"],
-            "passport": passport,
-            "rewrite_all_nvm": bool(rewrite_all_nvm),
-            "reset_cp_counter": bool(reset_cp_counter),
-            "hard_reset_requested": bool(hard_reset),
-            "hard_reset_ok": bool(reset_ok),
-            "used_dev_session_4f": bool(used_dev_clear),
-            "rewritten_count": len(rewritten_ids),
-            "rewritten_ids": rewritten_ids,
-            "skipped_blocks": skipped_blocks,
-            "status_before": status_before,
-            "status_after": status_after,
-            "dtcs_before": dtcs_before,
-            "dtcs_after": dtcs_after,
-            "b2000_before": _bcm_integrity_codes(dtcs_before),
-            "b2000_after": b2000_after,
-            "b2000_cleared": not b2000_after if b2000_after is not None else None,
-        }
-        if pre_json_path:
-            result["pre_repair_json_path"] = pre_json_path
-        if pre_bin_path:
-            result["pre_repair_bin_path"] = pre_bin_path
-        _finish_bcm_nvm_report(result, eff_session_dir, verification_error, reporter)
-        if b2000_after:
-            reporter.warning(
-                tr(
-                    "can.bcm.bcm_nvm_repair_done_b2000_still_present",
-                    rewritten_count=len(rewritten_ids),
-                    codes=", ".join(b2000_after),
-                )
+        # The running BCM may change a block nobody has documented, so only the documented ones are compared.
+        unverified = frozenset(write_plan) - documented
+        reporter.check_cancelled()
+        with reporter.uninterruptible():
+            return _repair_nvm_and_report(
+                link,
+                write_plan,
+                snapshot,
+                unverified,
+                eff_session_dir,
+                {
+                    "ecu_kind": "bcm",
+                    "operation": "repair_nvm_and_b2000",
+                    "via_gateway": bool(via_gateway),
+                    "gateway_bridged": bool(bridged),
+                    "profile": profile,
+                    "officially_supported": bool(sup["verified"]),
+                    "support_warning": sup["warning"],
+                    "passport": passport,
+                    "rewrite_all_nvm": bool(rewrite_all_nvm),
+                    "reset_cp_counter": bool(reset_cp_counter),
+                    "status_before": status_before,
+                    "dtcs_before": dtcs_before,
+                    "b2000_before": _bcm_integrity_codes(dtcs_before),
+                    "pre_repair_json_path": pre_json_path,
+                    "pre_repair_bin_path": pre_bin_path,
+                },
+                hard_reset=hard_reset,
+                total_steps=total_steps,
+                reporter=reporter,
             )
-        else:
-            reporter.success(
-                tr(
-                    "can.bcm.bcm_nvm_repair_completed",
-                    rewritten_count=len(rewritten_ids),
-                )
-            )
-        return result
 
 
 def can_bcm_write_nvm_backup(
     port: str,
     backup: bytes | bytearray | str | dict[str, Any] | Path,
     *,
-    only_datasets: bool = False,
-    skip_ffb_slots: bool = False,
+    include_monitored: bool = False,
+    accept_unverified: bool = False,
     clear_dtcs: bool = True,
     hard_reset: bool = True,
     max_nvm_id: int = BCM_NVM_MAX_LOGICAL_ID,
@@ -4178,26 +4425,13 @@ def can_bcm_write_nvm_backup(
     log_path: Path | None = None,
     reporter: OperationReporter = NULL_REPORTER,
 ) -> dict[str, Any]:
-    """Write logical NvM blocks / parameterization datasets (`bcm_nvm_backup.json` or `.bin`) to `09 BCM` via `UDS 3D 12`."""
-    raw_input: bytes | bytearray | str | dict[str, Any]
-    if isinstance(backup, Path):
-        raw_input = backup.read_bytes()
-    else:
-        raw_input = backup
-    parsed_blocks = bcm_parse_nvm_backup_payload(raw_input)
+    """Restore the parameter datasets of a backup (`UDS 3D 12`) to a BCM of the same hardware, software and radio.
 
-    filtered_blocks: dict[int, bytes] = {}
-    dataset_set = frozenset(BCM_DATASET_NVM_IDS)
-    for nid, pay in sorted(parsed_blocks.items()):
-        if nid in BCM_NVM_EXCLUDED_23_3D_IDS or not pay:
-            continue
-        if only_datasets and nid not in dataset_set:
-            continue
-        if skip_ffb_slots and nid in BCM_NVM_FFB_PROTECTED_IDS:
-            continue
-        filtered_blocks[nid] = pay
-    if not filtered_blocks:
-        raise ValueError(tr("can.bcm.no_matching_nvm_blocks_in_backup"))
+    `include_monitored` adds the checksum-monitored blocks, only for the very unit the backup was read from. Unknown
+    blocks, keys, remotes, radio setup and Component Protection data are never written. `accept_unverified` is for an
+    older backup whose content no checksum and no second file confirms."""
+    loaded = load_backup(backup)
+    wanted = restore_plan(loaded, include_monitored=include_monitored, accept_unverified=accept_unverified)
 
     total_steps = 4
     with _managed_bcm_session(
@@ -4214,15 +4448,16 @@ def can_bcm_write_nvm_backup(
         passport = _read_bcm_passport_in_session(link)
         if not passport:
             raise RuntimeError(tr("can.bcm.09_bcm_0x70e_0x778_did_not_respond"))
-        if bcm_is_non_continental(passport):
-            pn = passport.get("part_number") or "—"
-            sw = passport.get("sw_version") or "—"
-            raise RuntimeError(tr("can.bcm.09_bcm_unit_pn_sw_sw_manufactured", pn=pn, sw=sw))
+        _require_known_bcm_maker(passport)
         profile = bcm_detect_profile(passport, sw_profile=sw_profile)
         sup = bcm_support_info(passport, sw_profile=sw_profile)
         if sup["warning"]:
             reporter.warning(sup["warning"])
         status_before = _read_bcm_status_in_session(link, include_nvm_slots=True, profile=profile)
+        for difference in require_compatible(
+            loaded, passport, status_before.get("freq_code"), include_monitored=include_monitored
+        ):
+            reporter.warning(tr("can.bcm.unit_difference", difference=describe(difference)))
 
         reporter.step(2, total_steps, tr("can.bcm.reading_bcm_nvm_blocks_23_12"))
         if not _enter_bcm_diagnostic_session(link, 0x4F, timeout=1.5):
@@ -4230,9 +4465,8 @@ def can_bcm_write_nvm_backup(
         with contextlib.suppress(*TRANSPORT_ERRORS, UdsNegativeResponse, UnexpectedUdsResponse, RuntimeError):
             link.unlock_security_access(timeout=1.5)
 
-        exited_wr_4f_cleanly = False
         try:
-            eff_max_id = max(int(max_nvm_id), max(filtered_blocks))
+            eff_max_id = max(int(max_nvm_id), max(wanted))
             current_snapshot, tlv_bytes = _read_bcm_nvm_snapshot_in_4f(
                 link,
                 max_nvm_id=eff_max_id,
@@ -4247,7 +4481,8 @@ def can_bcm_write_nvm_backup(
                 dumps=False,
                 reporter=reporter,
             )
-            pre_json_path, pre_bin_path = _save_bcm_nvm_snapshot_files(
+            require_matching_blocks(wanted, current_snapshot)
+            pre_json_path, pre_bin_path = _save_required_nvm_backup(
                 eff_session_dir,
                 stem="bcm_nvm_pre_write",
                 passport=passport,
@@ -4255,100 +4490,75 @@ def can_bcm_write_nvm_backup(
                 blocks=current_snapshot,
                 tlv_bytes=tlv_bytes,
             )
+            plan = {nid: pay for nid, pay in wanted.items() if current_snapshot[nid] != pay}
 
             reporter.step(3, total_steps, tr("can.bcm.writing_bcm_nvm_blocks_3d_12"))
-            fake_bus = _is_in_memory_bus(link)
-            written_ids: list[str] = []
-            skipped_blocks: list[dict[str, str]] = []
-            ordered_items = sorted(filtered_blocks.items())
-            for idx, (nid, pay) in enumerate(ordered_items, start=1):
-                reporter.check_cancelled()
-                _keep_bcm_gateway_bus_awake(link)
-                if nid in current_snapshot and len(current_snapshot[nid]) != len(pay):
-                    skipped_blocks.append(
-                        {
-                            "id": f"0x{nid:02X}",
-                            "reason": f"length_mismatch({len(pay)}!={len(current_snapshot[nid])})",
-                        }
-                    )
-                    reporter.progress(idx, len(ordered_items))
-                    continue
-                if idx % 10 == 0:
-                    try:
-                        link.request_uds(b"\x3e\x00", 0x7E, timeout=1.0)
-                    except (*TRANSPORT_ERRORS, UdsNegativeResponse, UnexpectedUdsResponse):
-                        if _enter_bcm_diagnostic_session(link, 0x4F, timeout=1.2):
-                            with contextlib.suppress(*TRANSPORT_ERRORS, UdsNegativeResponse, UnexpectedUdsResponse, RuntimeError):
-                                link.unlock_security_access(timeout=1.5)
-                try:
-                    link.write_nvm_block(nid, pay, timeout=2.5)
-                    written_ids.append(f"0x{nid:02X}")
-                except UdsNegativeResponse as exc:
-                    skipped_blocks.append({"id": f"0x{nid:02X}", "nrc": f"0x{exc.nrc:02X}"})
-                if not fake_bus:
-                    time.sleep(0.35 if (idx % 8 == 0) else 0.04)
-                reporter.progress(idx, len(ordered_items))
+            result: dict[str, Any] = {
+                "ecu_kind": "bcm",
+                "operation": "write_nvm_backup",
+                "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+                "via_gateway": bool(via_gateway),
+                "gateway_bridged": bool(bridged),
+                "profile": profile,
+                "officially_supported": bool(sup["verified"]),
+                "support_warning": sup["warning"],
+                "passport": passport,
+                "backup_name": loaded.name,
+                "backup_verified": loaded.verified,
+                "include_monitored": bool(include_monitored),
+                "clear_dtcs": bool(clear_dtcs),
+                "written_count": 0,
+                "written_ids": [],
+                "unchanged_ids": [f"0x{nid:02X}" for nid in wanted if nid not in plan],
+                "excluded_ids": [f"0x{nid:02X}" for nid in sorted(loaded.blocks) if nid not in wanted],
+                "status_before": status_before,
+                "pre_write_json_path": pre_json_path,
+                "pre_write_bin_path": pre_bin_path,
+            }
+            reporter.check_cancelled()
+        except BaseException:
+            with contextlib.suppress(Exception):
+                _enter_bcm_diagnostic_session(link, 0x03, timeout=1.0)
+            raise
 
-            if not written_ids:
-                raise RuntimeError(tr("can.bcm.bcm_rejected_all_3d_12_nvm_writes"))
-            exited_wr_4f_cleanly = True
-        finally:
-            if not exited_wr_4f_cleanly:
+        if not plan:
+            _enter_bcm_diagnostic_session(link, 0x03, timeout=1.2)
+            result["status_after"] = status_before
+            result["verified"] = True
+            _try_save_bcm_session_report(result, eff_session_dir, reporter=reporter)
+            reporter.success(tr("can.bcm.nvm_already_identical", count=len(wanted)))
+            return result
+
+        with reporter.uninterruptible():
+            journal = _WriteJournal(Path(pre_json_path).with_name("bcm_nvm_write_journal.json"))
+            result["journal_path"] = str(journal.path)
+            try:
+                result["written_ids"], _refused = _write_nvm_blocks(
+                    link, plan, current_snapshot, journal, reporter=reporter
+                )
+            except BaseException:
                 with contextlib.suppress(Exception):
                     _enter_bcm_diagnostic_session(link, 0x03, timeout=1.0)
-
-        reporter.step(4, total_steps, tr("can.bcm.clearing_b2000_in_10_4f_and_verifying"))
-        if not fake_bus:
-            time.sleep(0.45)
-        if clear_dtcs:
-            if not _enter_bcm_diagnostic_session(link, 0x4F, timeout=1.5):
-                _enter_bcm_diagnostic_session(link, 0x03, timeout=1.2)
-            with contextlib.suppress(*TRANSPORT_ERRORS, UdsNegativeResponse, UnexpectedUdsResponse):
-                link.request_uds(b"\x14\xff\xff\xff", 0x54, timeout=4.0)
-            if not fake_bus:
-                time.sleep(0.20)
-
-        reset_ok = False
-        if hard_reset:
-            reset_ok = _hard_reset_and_wait_bcm(link, None, timeout=5.0)
-        else:
-            _enter_bcm_diagnostic_session(link, 0x03, timeout=1.2)
-
-        status_after = _read_bcm_status_in_session(link, include_nvm_slots=True, profile=profile)
-        dtcs_after, verification_error = _bcm_faults_after_write(link)
-
-        result: dict[str, Any] = {
-            "ecu_kind": "bcm",
-            "operation": "write_nvm_backup",
-            "timestamp_utc": datetime.now(timezone.utc).isoformat(),
-            "via_gateway": bool(via_gateway),
-            "gateway_bridged": bool(bridged),
-            "profile": profile,
-            "officially_supported": bool(sup["verified"]),
-            "support_warning": sup["warning"],
-            "passport": passport,
-            "only_datasets": bool(only_datasets),
-            "skip_ffb_slots": bool(skip_ffb_slots),
-            "clear_dtcs": bool(clear_dtcs),
-            "hard_reset_requested": bool(hard_reset),
-            "hard_reset_ok": bool(reset_ok),
-            "written_count": len(written_ids),
-            "written_ids": written_ids,
-            "skipped_blocks": skipped_blocks,
-            "status_before": status_before,
-            "status_after": status_after,
-            "dtcs_after": dtcs_after,
-        }
-        if pre_json_path:
-            result["pre_write_json_path"] = pre_json_path
-        if pre_bin_path:
-            result["pre_write_bin_path"] = pre_bin_path
-        _finish_bcm_nvm_report(result, eff_session_dir, verification_error, reporter)
-        reporter.success(
-            tr(
-                "can.bcm.bcm_nvm_write_completed",
-                written_count=len(written_ids),
-                skipped_count=len(skipped_blocks),
+                raise
+            result["written_count"] = len(result["written_ids"])
+            reporter.step(4, total_steps, tr("can.bcm.clearing_b2000_in_10_4f_and_verifying"))
+            _clear_reset_and_check(
+                link, plan, result, eff_session_dir, clear_dtcs=clear_dtcs, hard_reset=hard_reset, reporter=reporter
             )
-        )
+            if result["b2000_after"]:
+                reporter.warning(
+                    tr(
+                        "can.bcm.bcm_nvm_repair_done_b2000_still_present",
+                        rewritten_count=result["written_count"],
+                        codes=", ".join(result["b2000_after"]),
+                    )
+                )
+            else:
+                reporter.success(
+                    tr(
+                        "can.bcm.nvm_restore_verified",
+                        written_count=result["written_count"],
+                        unchanged_count=len(result["unchanged_ids"]),
+                    )
+                )
         return result

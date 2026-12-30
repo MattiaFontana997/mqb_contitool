@@ -37,7 +37,7 @@ Il programma reale, a sua volta, rifiuta questi file nelle finestre di apertura 
 | :--- | :--- |
 | `j533` | Gateway: DataFlash, Uflash, EEPROM, OPBT. La CodeFlash viene composta all'avvio da pochi campi (`codeflash_fields.json`) e non è un firmware |
 | `fpke`, `kombi` | Quadri strumenti: DataFlash e, per FPK_E, Extra Area |
-| `bcm` | Chiavi e copia NvM in JSON |
+| `bcm` | Chiavi e copie NvM di due unità (A e B) da confrontare |
 | `mrr`, `ars4b` | Radar: DataFlash |
 | `elv` | Bloccasterzo: DataFlash da 32 KB |
 | `datasets` | XML da importare nella parametrizzazione del gateway |
@@ -91,7 +91,7 @@ The real program in turn refuses these files in its Open windows and in the comm
 | :--- | :--- |
 | `j533` | Gateway: DataFlash, Uflash, EEPROM, OPBT. The CodeFlash is put together at start from a few fields (`codeflash_fields.json`) and is not firmware |
 | `fpke`, `kombi` | Instrument clusters: DataFlash and, for FPK_E, the Extra Area |
-| `bcm` | Keys and NvM backup as JSON |
+| `bcm` | Keys and NvM backups of two units (A and B) to compare |
 | `mrr`, `ars4b` | Radars: DataFlash |
 | `elv` | Steering lock: 32 KB DataFlash |
 | `datasets` | XML files to import into the gateway parametrization |

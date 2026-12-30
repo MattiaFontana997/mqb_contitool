@@ -43,7 +43,6 @@ from contitool.can.bcm import (
 )
 from contitool.can.ecus import DiscoveredEcu, can_uds_read_dtc
 from contitool.core.bcm import (
-    BCM_DATASET_NVM_IDS,
     BCM_FREQUENCIES,
     BCM_UDS_RX_ID,
     BCM_UDS_TX_ID,
@@ -52,8 +51,17 @@ from contitool.core.bcm import (
     bcm_extract_cluster_ffb_material,
     bcm_is_b2000_or_checksum_dtc,
     bcm_merge_cluster_and_bcm_ffb_keys,
-    bcm_parse_nvm_backup_payload,
     bcm_support_info,
+)
+from contitool.core.bcm_transfer import (
+    BCM_DATASET_IDS,
+    BCM_MONITORED_IDS,
+    BcmBackup,
+    BcmBackupError,
+    compatibility,
+    describe,
+    load_backup,
+    same_unit,
 )
 from contitool.core.fpke import is_fpke_dflash
 from contitool.core.kombi import is_kombi_dflash
@@ -175,8 +183,10 @@ class BcmRepairNvmDialog(Dialog):
         self.body.addWidget(self.chk_all_nvm)
 
         self.chk_reset_cp = WrapCheckBox(tr("ui.bcm.repair_reset_cp_counter_chk"))
-        self.chk_reset_cp.setChecked(bool(cp_active))
+        self.chk_reset_cp.setChecked(False)
         self.body.addWidget(self.chk_reset_cp)
+        if cp_active:
+            self.body.addWidget(hint(tr("ui.bcm.repair_cp_active_hint")))
 
         self.chk_hard_reset = WrapCheckBox(tr("ui.bcm.hard_reset_bcm_after_write_uds_11"))
         self.chk_hard_reset.setChecked(True)
@@ -187,51 +197,65 @@ class BcmRepairNvmDialog(Dialog):
 
 
 class BcmWriteNvmDialog(Dialog):
-    """Options dialog for writing a `bcm_nvm_backup.json` / `bcm_nvm_logical.bin` backup or dataset via `UDS 3D 12`."""
+    """What a restore will write, what it leaves out, and why it may not start."""
 
     def __init__(
         self,
-        file_path: Path,
+        backup: BcmBackup,
         *,
-        block_count: int,
-        dataset_count: int,
+        passport: dict[str, Any] | None = None,
+        frequency: int | None = None,
         parent: QWidget | None = None,
     ) -> None:
-        super().__init__(
-            parent,
-            tr("ui.bcm.restore_nvm_3d_12_title"),
-            file_path.name,
-            width=620,
-        )
+        super().__init__(parent, tr("ui.bcm.restore_nvm_3d_12_title"), backup.name, width=640)
         self.body.setSpacing(8)
+        datasets = len(BCM_DATASET_IDS & backup.blocks.keys())
+        monitored = len(BCM_MONITORED_IDS & backup.blocks.keys())
 
         info_box = Callout("info")
         info_box.label.setText(
-            tr(
-                "ui.bcm.restore_nvm_3d_12_summary",
-                block_count=block_count,
-                dataset_count=dataset_count,
-            )
+            tr("ui.bcm.restore_nvm_plan", block_count=len(backup.blocks), dataset_count=datasets)
         )
         self.body.addWidget(info_box)
 
-        self.chk_only_datasets = WrapCheckBox(
-            tr("ui.bcm.write_nvm_only_datasets_chk", dataset_count=dataset_count)
-        )
-        self.chk_only_datasets.setChecked(False)
-        self.chk_only_datasets.setEnabled(dataset_count > 0)
-        self.body.addWidget(self.chk_only_datasets)
+        # The engine checks the connected unit again. This only spares the user a refused attempt.
+        self._fits = True
+        if passport:
+            blocking = [
+                describe(c)
+                for c in compatibility(backup.passport, passport, backup.frequency, frequency)
+                if c.blocking
+            ]
+            if blocking:
+                self._fits = False
+                box = Callout("err")
+                box.label.setText(tr("core.bcm_transfer.not_compatible", differences="; ".join(blocking)))
+                self.body.addWidget(box)
 
-        self.chk_keep_ffb = WrapCheckBox(tr("ui.bcm.write_nvm_keep_ffb_chk"))
-        self.chk_keep_ffb.setChecked(True)
-        self.body.addWidget(self.chk_keep_ffb)
+        self.chk_monitored = WrapCheckBox(tr("ui.bcm.restore_nvm_monitored_chk", count=monitored))
+        self.chk_monitored.setEnabled(monitored > 0 and (not passport or same_unit(backup.passport, passport)))
+        self.body.addWidget(self.chk_monitored)
+
+        self.chk_accept_unverified = WrapCheckBox(tr("ui.bcm.restore_nvm_unverified_chk"))
+        self.chk_accept_unverified.setVisible(not backup.verified)
+        self.body.addWidget(self.chk_accept_unverified)
 
         self.chk_hard_reset = WrapCheckBox(tr("ui.bcm.hard_reset_bcm_after_write_uds_11"))
         self.chk_hard_reset.setChecked(True)
         self.body.addWidget(self.chk_hard_reset)
 
+        self._backup = backup
+        self._datasets = datasets
         self.btn_ok = button(tr("ui.bcm.restore_nvm_3d_12_run_btn"), "PrimaryBtn", slot=self.accept)
+        for box in (self.chk_monitored, self.chk_accept_unverified):
+            box.toggled.connect(lambda _on: self._update_ok())
+        self._update_ok()
         self.finish(ok=self.btn_ok)
+
+    def _update_ok(self) -> None:
+        confirmed = self._backup.verified or self.chk_accept_unverified.isChecked()
+        something = self._datasets > 0 or self.chk_monitored.isChecked()
+        self.btn_ok.setEnabled(self._fits and confirmed and something)
 
 
 def _bcm_nav_title(key: str) -> str:
@@ -1257,7 +1281,7 @@ class BcmScreen(UnitScreen):
             (tr("ui.bcm.ks_challenge_0x02f9"), self._status.get("challenge_02f9") or "—"),
             (
                 tr("ui.bcm.ffb_freq_0x0a65"),
-                f"{self._status.get('freq_label')} (0x{int(self._status.get('freq_code', 3)):02X})" if self._status.get("rf_0a65_hex") else "—",
+                f"{self._status.get('freq_label')} (0x{self._live_freq():02X})" if self._status.get("rf_0a65_hex") else "—",
             ),
             (
                 tr("ui.bcm.ffb_status_0x1983"),
@@ -1305,10 +1329,11 @@ class BcmScreen(UnitScreen):
         btn_nvm = button(tr("ui.bcm.backup_nvm_23_12"), "GhostBtn", slot=self.action_backup_nvm)
         btn_restore_nvm = button(tr("ui.bcm.restore_nvm_3d_12"), "GhostBtn", slot=self.action_restore_nvm)
         btn_repair_nvm = button(tr("ui.bcm.repair_nvm_b2000_btn"), "GhostBtn", slot=self.action_repair_b2000)
-        for b in (btn_poll, btn_nvm, btn_restore_nvm, btn_repair_nvm):
+        btn_compare = button(tr("ui.bcm_compare.open"), "GhostBtn", slot=self.action_compare)
+        for b in (btn_poll, btn_nvm, btn_restore_nvm, btn_repair_nvm, btn_compare):
             b.setEnabled(not busy)
             b.setCursor(Qt.CursorShape.PointingHandCursor)
-        sec_st.add_footer(btn_poll, btn_nvm, btn_restore_nvm, btn_repair_nvm)
+        sec_st.add_footer(btn_poll, btn_nvm, btn_restore_nvm, btn_repair_nvm, btn_compare)
         lay.addWidget(sec_st)
 
         # Learned FFB slots from NvM 0x05..0x19
@@ -1465,7 +1490,7 @@ class BcmScreen(UnitScreen):
         merged_keys, merge_origin = bcm_merge_cluster_and_bcm_ffb_keys(
             mat,
             self._status.get("ffb_slots"),
-            freq_code=int(self._status.get("freq_code", self._draft_ffb_freq)),
+            freq_code=self._live_freq(),
         )
         if not merged_keys and any(
             r.get("source") == "manual" and bool(str(r.get("serial") or "").strip()) for r in self._draft_ffb_rows
@@ -1594,7 +1619,7 @@ class BcmScreen(UnitScreen):
             self._cluster_source_manual = False
             self._ffb_drafts_dirty = False
             self._kffb_manual_override = False
-        freq = int(self._status.get("freq_code", self._draft_ffb_freq))
+        freq = self._live_freq()
         mat = bcm_extract_cluster_ffb_material(
             cluster_info["dflash_bytes"],
             cluster_info.get("cflash_bytes"),
@@ -1621,7 +1646,7 @@ class BcmScreen(UnitScreen):
         if not gfa_hex and self._cluster_provider is not None:
             cluster_info = self._cluster_provider()
             if cluster_info and cluster_info.get("dflash_bytes"):
-                freq = int(self._status.get("freq_code", self._draft_ffb_freq))
+                freq = self._live_freq()
                 mat = bcm_extract_cluster_ffb_material(
                     cluster_info["dflash_bytes"],
                     cluster_info.get("cflash_bytes"),
@@ -1657,7 +1682,7 @@ class BcmScreen(UnitScreen):
                     tr("ui.bcm.selected_file_not_recognised_17_fpk_e"),
                 )
                 return
-            freq = int(self._status.get("freq_code", self._draft_ffb_freq))
+            freq = self._live_freq()
             mat = bcm_extract_cluster_ffb_material(raw, freq_code=freq)
             self._forget_cluster_source()
             self._cluster_source_manual = True
@@ -1808,6 +1833,11 @@ class BcmScreen(UnitScreen):
             on_success=lambda res, g=gen: self._on_status_read(res, expected_gen=g),
         )
 
+    def _live_freq(self) -> int:
+        """The frequency the BCM reported, or the one chosen on the page when it reported none."""
+        code = self._status.get("freq_code")
+        return int(self._draft_ffb_freq if code is None else code)
+
     def action_backup_nvm(self) -> None:
         if self.runner.is_busy or not ensure_ready(self.conn, self):
             return
@@ -1837,6 +1867,11 @@ class BcmScreen(UnitScreen):
             on_success=lambda res, g=gen: self._on_status_read(res, expected_gen=g),
         )
 
+    def action_compare(self) -> None:
+        from contitool.gui.dialogs.bcm_compare import BcmCompareDialog
+
+        run_dialog(BcmCompareDialog(self, folder=self.conn.out_dir))
+
     def action_restore_nvm(self) -> None:
         if self.runner.is_busy or not ensure_ready(self.conn, self):
             return
@@ -1850,26 +1885,21 @@ class BcmScreen(UnitScreen):
             return
         file_path = Path(path_str)
         try:
-            parsed = bcm_parse_nvm_backup_payload(file_path.read_bytes())
-        except Exception as exc:
+            backup = load_backup(file_path)
+        except (OSError, BcmBackupError) as exc:
             QMessageBox.warning(
                 self,
                 tr("ui.bcm.invalid_bcm_nvm_backup_title"),
                 str(exc),
             )
             return
-        ds_set = frozenset(BCM_DATASET_NVM_IDS)
-        ds_count = sum(1 for nid in parsed if nid in ds_set)
         dlg = BcmWriteNvmDialog(
-            file_path,
-            block_count=len(parsed),
-            dataset_count=ds_count,
-            parent=self,
+            backup, passport=self._passport, frequency=self._status.get("freq_code"), parent=self
         )
         if not run_dialog(dlg) or self.runner.is_busy or not ensure_ready(self.conn, self):
             return
-        only_ds = dlg.chk_only_datasets.isChecked()
-        keep_ffb = dlg.chk_keep_ffb.isChecked()
+        monitored = dlg.chk_monitored.isChecked()
+        accept_unverified = dlg.chk_accept_unverified.isChecked()
         do_reset = dlg.chk_hard_reset.isChecked()
         port, iface = self.conn.port, self.conn.interface
         out_root = self.conn.out_dir
@@ -1882,8 +1912,8 @@ class BcmScreen(UnitScreen):
             lambda rep: can_bcm_write_nvm_backup(
                 port,
                 file_path,
-                only_datasets=only_ds,
-                skip_ffb_slots=keep_ffb,
+                include_monitored=monitored,
+                accept_unverified=accept_unverified,
                 hard_reset=do_reset,
                 interface=iface,
                 via_gateway=via_gw,

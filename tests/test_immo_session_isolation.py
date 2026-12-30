@@ -17,6 +17,7 @@ from test_elv_spc import _FakeSpcLink
 
 from contitool.can import bcm as bcm_can
 from contitool.can import elv as elv_can
+from contitool.core.bcm_transfer import backup_document
 from contitool.gui.connection import CanConnection
 from contitool.gui.screens import bcm, elv
 from contitool.gui.worker import OperationRunner
@@ -357,7 +358,10 @@ def test_bcm_unavailable_faults_survive_in_saved_reports_without_claiming_repair
     logs = []
     lost = TimeoutError()
     snapshot = ({0xA1: bytes(12)}, b"\xa1\x00\x0c" + bytes(12))
-    monkeypatch.setattr(bcm_can, "_read_bcm_passport_in_session", lambda _: {"part_number": "5Q0937084EA", "sw_version": "0511"})
+    passport = {"part_number": "5Q0937084EA", "sw_version": "0511", "hw_part_number": "5Q0937084", "asam_odx": "EV_BCMMQB"}
+    wanted = b"\x01" * 12 if action == "write" else bytes(12)
+    bcm_session.read_nvm_block.return_value = wanted
+    monkeypatch.setattr(bcm_can, "_read_bcm_passport_in_session", lambda _: passport)
     monkeypatch.setattr(bcm_can, "_read_bcm_status_in_session", lambda *_a, **_kw: {})
     monkeypatch.setattr(bcm_can, "_read_bcm_nvm_snapshot_in_4f", Mock(return_value=snapshot))
     monkeypatch.setattr(bcm_can, "_read_bcm_dtcs_in_session", Mock(side_effect=lost))
@@ -372,7 +376,9 @@ def test_bcm_unavailable_faults_survive_in_saved_reports_without_claiming_repair
             if action == "repair":
                 bcm_can.can_bcm_repair_nvm_and_b2000("sim", hard_reset=False, **params)
             else:
-                bcm_can.can_bcm_write_nvm_backup("sim", snapshot[1], hard_reset=False, **params)
+                bcm_can.can_bcm_write_nvm_backup(
+                    "sim", backup_document(passport, "ea_0511", {0xA1: wanted}), hard_reset=False, **params
+                )
         assert err.value.__cause__ is lost and str(err.value) == tr("can.bcm.dtc_after_write_unknown")
         assert bcm_session.write_nvm_block.call_count == 1
         assert not any(line.level == "success" for line in logs)

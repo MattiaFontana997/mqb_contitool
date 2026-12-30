@@ -83,7 +83,10 @@ _FILES = {
     "j533": {"Dflash": "Dflash.bin", "Uflash": "Uflash.bin", "Eeprom": "Eeprom.bin", "Opbt": "Opbt.bin"},
     "fpke": {"Dflash": "Dflash.bin", "ExtraArea": "ExtraArea.bin"},
     "kombi": {"Dflash": "Dflash.bin"},
-    "bcm": {"bcm_keys": "bcm_keys.json", "bcm_nvm": "bcm_nvm_backup.json"},
+    "bcm": {
+        "bcm_keys": "bcm_keys.json", "bcm_nvm": "bcm_nvm_backup.json",
+        "bcm_nvm_l": "bcm_nvm_logical.bin", "bcm_nvm_p": "bcm_nvm_logical.bin",
+    },
     "mrr": {"Dflash": "Dflash.bin"},
     "ars4b": {"dflash": "ars4b_dflash.bin"},
     "elv": {"dflash": "elv_dflash_32k.bin"},

@@ -3,9 +3,13 @@
  "ecu_kind": "bcm",
  "passport": {
   "part_number": "5Q0937084EA",
+  "hw_part_number": "5Q0937084",
+  "hw_version": "H10",
   "sw_version": "0511",
+  "asam_odx": "EV_BCMMQB",
   "fazit": "TST-DEM01.01.2400000001",
-  "vin": "WVWZZZAUZNW000001"
+  "vin": "WVWZZZAUZNW000001",
+  "coding_hex": "000102030405060708090A0B"
  },
  "ika_hex": "44454d4f2d494b412a2a2a2a2a2a2a2a",
  "gfa_working_hex": "44454d4f2d4746412a2a2a2a2a2a2a2a",

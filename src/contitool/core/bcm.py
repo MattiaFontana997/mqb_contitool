@@ -581,6 +581,25 @@ def bcm_is_non_continental(
     return "BOSC" in odx_u or "BOSC" in sys_u or fazit_u.startswith("ZSC")
 
 
+# ASAM/ODX names of the Continental units; any other name belongs to a unit this program does not know.
+_CONTINENTAL_ODX = ("EV_BCMMQB", "EV_BCMCONTI")
+
+
+def bcm_manufacturer(ident_or_passport: dict[str, Any] | list[dict[str, str]] | None = None) -> str:
+    """`'continental'`, `'bosch'`, `'other'`, or `'unknown'` when the unit did not report its ODX name (`F19E`)."""
+    if bcm_is_non_continental(ident_or_passport):
+        return "bosch"
+    if isinstance(ident_or_passport, list):
+        odx = next((it.get("value") for it in ident_or_passport if str(it.get("did", "")).upper() == "F19E"), "")
+    else:
+        ident = ident_or_passport or {}
+        odx = next((ident[k] for k in ("asam_odx", "odx_file_id", "odx", "F19E") if ident.get(k)), "")
+    name = str(odx or "").strip().strip("\x00").upper()
+    if not name:
+        return "unknown"
+    return "continental" if name.startswith(_CONTINENTAL_ODX) else "other"
+
+
 def bcm_support_info(
     ident_or_passport: dict[str, Any] | list[dict[str, str]] | None = None,
     *,
@@ -607,7 +626,7 @@ def bcm_support_info(
             "warning": None,
             "tone": "ok",
         }
-    verified = bool(profile.get("matched", False)) and not non_conti
+    verified = bool(profile.get("matched", False)) and bcm_manufacturer(ident_or_passport) in ("continental", "unknown")
     warning: str | None = None
     if non_conti:
         unit_id = (
@@ -1573,8 +1592,9 @@ def bcm_decode_status_dids(
 
     # DID 0x0A65 (NvM 0x1C, 7 B): bits 1..2 of byte 0 encode ODIS DOP_TEXTTABLERadioFrequ2bit (0..3)
     rf_raw = raw_dids.get(0x0A65, b"")
-    freq_code = ((rf_raw[0] >> 1) & 0x03) if len(rf_raw) >= 1 else 0x03
-    freq_label = BCM_FREQUENCIES.get(freq_code, f"0x{freq_code:02X}")
+    # None = the BCM did not say. A default here would read like a measured frequency.
+    freq_code = ((rf_raw[0] >> 1) & 0x03) if len(rf_raw) >= 1 else None
+    freq_label = BCM_FREQUENCIES[freq_code] if freq_code is not None else ""
 
     # DID 0x1983 (ODIS STRUC_STRUCRemotContrKey, 4 B):
     #   byte 0: key_number (0..15, 0xFF = not available / no recent press)
@@ -1630,7 +1650,7 @@ def bcm_decode_status_dids(
                 }
             )
 
-    cp_active_flag = bool(cp_mismatch is not None and cp_mismatch >= 0x1F)
+    cp_active_flag = None if cp_mismatch is None else cp_mismatch >= 0x1F
     return {
         "cp_mismatch_counter": cp_mismatch,
         "cp_active_fault": cp_active_flag,
@@ -1709,6 +1729,8 @@ def bcm_parse_nvm_backup_payload(data: bytes | bytearray | memoryview | str | di
                 )
             if blk_len > 0x0FFA:
                 raise ValueError(f"BCM NvM block 0x{nvm_id:02X} payload length {blk_len} B exceeds 4090 B UDS 0x3D limit")
+            if nvm_id in out_bin:
+                raise ValueError(f"BCM NvM block 0x{nvm_id:02X} occurs twice")
             if 1 <= nvm_id <= 0xFF and nvm_id not in BCM_NVM_EXCLUDED_23_3D_IDS and blk_len > 0:
                 out_bin[nvm_id] = raw[off : off + blk_len]
             off += blk_len
@@ -1740,6 +1762,8 @@ def bcm_parse_nvm_backup_payload(data: bytes | bytearray | memoryview | str | di
         pay_b = bytes.fromhex(hex_str)
         if len(pay_b) > 0x0FFA:
             raise ValueError(f"BCM NvM block 0x{nvm_id:02X} payload length {len(pay_b)} B exceeds 4090 B UDS 0x3D limit")
+        if nvm_id in out_json:
+            raise ValueError(f"BCM NvM block 0x{nvm_id:02X} occurs twice")
         if pay_b:
             out_json[nvm_id] = pay_b
     if not out_json:

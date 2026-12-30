@@ -228,6 +228,7 @@ class MainWindow(QMainWindow):
         self.start_screen.scan_bus_requested.connect(self.scan_can_bus)
         self.start_screen.read_can_requested.connect(self.read_over_can)
         self.start_screen.restore_requested.connect(self.restore_backup)
+        self.start_screen.bcm_compare_requested.connect(self.open_bcm_compare)
         self.start_screen.open_folder_requested.connect(self.open_folder)
         self.start_screen.open_files_requested.connect(self.open_files)
         self.start_screen.files_dropped.connect(self._load_paths)
@@ -399,13 +400,14 @@ class MainWindow(QMainWindow):
         self.act_frf = act(self._flash_frf_active)
         self.act_report = act(self.show_report, "Ctrl+I")
         self.act_sync_calc = act(self.open_sync_calculator)
+        self.act_bcm_compare = act(self.open_bcm_compare)
         self.act_close = act(self.close_ecu, QKeySequence.StandardKey.Close)
         self.act_conn = act(self.show_connection)
         self.act_settings = act(self.show_settings, QKeySequence.StandardKey.Preferences)
         self.act_settings.setMenuRole(QAction.MenuRole.PreferencesRole)
         self.act_quit = act(self.close, QKeySequence.StandardKey.Quit)
         self.act_quit.setMenuRole(QAction.MenuRole.QuitRole)
-        for a in (self.act_scan, self.act_read, self.act_folder, self.act_files, None, self.act_export, self.act_restore, self.act_frf, None, self.act_sync_calc, self.act_report, self.act_close, None, self.act_conn, self.act_settings, None, self.act_quit):
+        for a in (self.act_scan, self.act_read, self.act_folder, self.act_files, None, self.act_export, self.act_restore, self.act_frf, None, self.act_sync_calc, self.act_bcm_compare, self.act_report, self.act_close, None, self.act_conn, self.act_settings, None, self.act_quit):
             self.menu_file.addSeparator() if a is None else self.menu_file.addAction(a)
 
         self.menu_view = mb.addMenu("")
@@ -1094,6 +1096,11 @@ class MainWindow(QMainWindow):
         dlg.note.connect(self.console.note)
         dlg.note.connect(self._ensure_console_visible)
         run_dialog(dlg)
+
+    def open_bcm_compare(self) -> None:
+        from contitool.gui.dialogs.bcm_compare import BcmCompareDialog
+
+        run_dialog(BcmCompareDialog(self, folder=self.conn.out_dir))
 
     def _report_missing(self, missing: list[str], folder: Path) -> None:
         if not self.ws.is_open:
@@ -2304,6 +2311,7 @@ class MainWindow(QMainWindow):
         self.act_sync_calc.setText(
             tr("ui.main_window.sync_calculator")
         )
+        self.act_bcm_compare.setText(tr("ui.bcm_compare.open"))
         self.act_report.setText(tr("common.full_report"))
         self.act_close.setText(tr("common.close_ecu"))
         self.act_conn.setText(tr("ui.main_window.configure_adapter"))
