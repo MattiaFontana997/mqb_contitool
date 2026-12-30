@@ -2,17 +2,36 @@
  "demo": "DEMO-NOT-REAL",
  "ecu_kind": "bcm",
  "operation": "read_nvm_backup",
+ "unit": "A",
  "passport": {
   "part_number": "5Q0937084EA",
+  "hw_part_number": "5Q0937084",
+  "hw_version": "H10",
   "sw_version": "0511",
+  "asam_odx": "EV_BCMMQB",
   "fazit": "TST-DEM01.01.2400000001",
-  "vin": "WVWZZZAUZNW000001"
+  "vin": "WVWZZZAUZNW000001",
+  "coding_hex": "000102030405060708090A0B"
  },
+ "profile_id": "ea_0511",
+ "nvm_block_count": 12,
+ "nvm_total_bytes": 326,
  "nvm_blocks": {
   "0x05": "44454d4f2d4e564d2d30352a2a2a2a2a44454d4f2d4e4f542d5245414c",
   "0x10": "44454d4f2d4e564d2d31302a2a2a2a2a44454d4f2d4e4f542d5245414c",
   "0x11": "44454d4f2d4e564d2d31312a2a2a2a2a44454d4f2d4e4f542d5245414c",
+  "0x1C": "06000000000000",
   "0x20": "44454d4f2d4e564d2d32302a2a2a2a2a44454d4f2d4e4f542d5245414c",
-  "0x30": "44454d4f2d4e564d2d33302a2a2a2a2a44454d4f2d4e4f542d5245414c"
+  "0x2B": "44454d4f2d4e564d2d32422a2a2a2a2a44454d4f2d4e4f542d5245414c",
+  "0x30": "44454d4f2d4e564d2d33302a2a2a2a2a44454d4f2d4e4f542d5245414c",
+  "0x31": "44454d4f2d4e564d2d33312a2a2a2a2a44454d4f2d4e4f542d5245414c",
+  "0x66": "44454d4f2d4e564d2d36362a2a2a2a2a44454d4f2d4e4f542d5245414c",
+  "0xA1": "44454d4f2d4e564d2d41312a2a2a2a2a44454d4f2d4e4f542d5245414c",
+  "0xA2": "44454d4f2d4e564d2d41322a2a2a2a2a44454d4f2d4e4f542d5245414c",
+  "0xA3": "44454d4f2d4e564d2d41332a2a2a2a2a44454d4f2d4e4f542d5245414c"
+ },
+ "integrity": {
+  "algorithm": "sha256",
+  "digest": "818e1b10002a2e27efcda5ee42f7ad6439f6807ad0941067909354d8ec9fc6f2"
  }
 }

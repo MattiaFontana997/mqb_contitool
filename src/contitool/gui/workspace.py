@@ -14,8 +14,9 @@ from contitool.core import (
     detect_dump_file,
     discover_hw_identity,
 )
-from contitool.gui import preferences
+from contitool.gui import freshness, preferences
 from contitool.i18n import tr
+from contitool.storage import DUMPS, found_matching, latest_area
 
 KINDS = ("cflash", "dflash", "uflash")
 OPTIONAL_KINDS = ("eeprom", "opbt")
@@ -107,6 +108,8 @@ class Workspace(QObject):
         self.original: dict[str, Path] = {}
         self.current: dict[str, Path] = {}
         self.written: dict[str, bytes] = {}  # kind -> SHA-256 of the file written to the ECU
+        self.checks: dict[str, tuple[bytes, str, str]] = {}  # kind -> (SHA-256 of the file, write state, when)
+        self._read: dict[str, tuple[str, str | float | None]] = {}  # kind -> (state, when) of the original dump
         self.read_warnings: dict[str, str] = {}  # optional kind -> non-fatal CAN read warning
         self.extra_idcode: bytes = b""  # 16-byte RH850 IDCODE from Extra Area (0xFF300050)
         self.chip_id: bytes = b""  # 32-byte RH850 SCDS Chip ID (0xFFCD00E0)
@@ -129,6 +132,27 @@ class Workspace(QObject):
     def pending(self, kind: str) -> bool:
         """Modified and not yet written to the ECU."""
         return self.modified(kind) and kind not in self.written
+
+    def origin(self, kind: str) -> tuple[str, str | float | None]:
+        """(state of `freshness`, when) of the file now shown for this area."""
+        check = self.checks.get(kind)
+        if check is not None:
+            return check[1], check[2]
+        if self.modified(kind):
+            return freshness.LOCAL, None
+        return self._read.get(kind, (freshness.FILE, None))
+
+    def saved_eeprom(self) -> tuple[Path, DetectedDumpFile] | None:
+        """Another saved reading of this gateway's EEPROM, when the open dumps have none (a write records only the
+        flash areas). Only pointed out, never adopted: it may be older than what the ECU holds now."""
+        if self.folder is None or "eeprom" in self.current or self.folder.parent.name != DUMPS:
+            return None
+        try:
+            p = latest_area(self.folder.parent.parent, "Eeprom.bin")
+            det = detect_dump_file(p) if p else None
+        except OSError:
+            return None
+        return (p, det) if p and det and kind_of(det) == "eeprom" and det.eeprom_info else None
 
     def edit_path(self, kind: str) -> Path:
         assert self.folder is not None
@@ -192,6 +216,7 @@ class Workspace(QObject):
 
     def _open(self, folder: Path, files: dict[str, Path], source: str) -> list[str]:
         self.folder, self.source = folder, source
+        self.checks, self._read = {}, {}
         self.original, self.current, self.written, self.read_warnings, self._info = {}, {}, {}, {}, {}
         self.extra_idcode, self.chip_id = b"", b""
         missing = []
@@ -225,6 +250,7 @@ class Workspace(QObject):
                     for kind in OPTIONAL_KINDS:
                         if kind not in self.current and isinstance(area_warns.get(kind), str) and area_warns[kind]:
                             self.read_warnings[kind] = area_warns[kind]
+                self._load_origins(mdata)
             except (OSError, ValueError):
                 pass
         self._load_hw_identity(folder)
@@ -232,6 +258,24 @@ class Workspace(QObject):
             _remember_recent(folder)
         self.changed.emit()
         return missing
+
+    def _load_origins(self, manifest: dict) -> None:
+        """What the program's own record says about these dumps. Files without one stay plain files."""
+        areas = manifest.get("areas")
+        if not isinstance(areas, dict):
+            return
+        for kind, p in self.original.items():
+            entry = areas.get(p.name) if isinstance(areas.get(p.name), dict) else areas.get(kind)
+            if not isinstance(entry, dict):
+                continue
+            if entry.get("verified_at"):
+                if entry.get("sha256") == _sha256(p).hex():
+                    # Dumps recorded before `already_matching` existed: the write session itself still knows.
+                    session = manifest.get("write_session")
+                    same = entry.get("already_matching") or (isinstance(session, str) and found_matching(Path(session), kind))
+                    self._read[kind] = freshness.MATCHING if same else freshness.VERIFIED, str(entry["verified_at"])
+            elif entry.get("complete"):
+                self._read[kind] = freshness.READ, p.stat().st_mtime
 
     def _load_hw_identity(self, *search_dirs: Path) -> None:
         op = self._info.get("opbt")
@@ -270,6 +314,8 @@ class Workspace(QObject):
                 return tr("ui.workspace.file_other_dataflash_dump_not_j533_gateway", other=other)
         self.original[kind] = self.current[kind] = path
         self.written.pop(kind, None)
+        self.checks.pop(kind, None)
+        self._read.pop(kind, None)
         self.read_warnings.pop(kind, None)
         self._info[kind] = det
         if kind == "opbt":
@@ -285,19 +331,37 @@ class Workspace(QObject):
         self.current[kind] = path
         if kind in self.written and self.written[kind] != _sha256(path):
             del self.written[kind]  # new content: not in the ECU yet, even under the same file name
+        if kind in self.checks and self.checks[kind][0] != _sha256(path):
+            del self.checks[kind]
         self._info[kind] = detect_dump_file(path)
         self.changed.emit()
 
-    def mark_written(self, kinds: list[str]) -> None:
+    def mark_written(self, kinds: list[str], *, verified: bool = False, matching: bool = False) -> None:
+        """The ECU holds these files: read back and equal (`verified`), equal before any write (`matching`), or only
+        acknowledged."""
         for k in kinds:
             if k in self.current:
                 self.written[k] = _sha256(self.current[k])
+                state = freshness.MATCHING if matching else freshness.VERIFIED if verified else freshness.WRITTEN
+                self.checks[k] = self.written[k], state, freshness.now_iso()
+        self.changed.emit()
+
+    def mark_unverified(self, kinds: list[str]) -> None:
+        """A write of these files was started, but what the ECU holds now is not known: they stay to be written."""
+        for k in kinds:
+            if k in self.current:
+                self.written.pop(k, None)
+                self.checks[k] = _sha256(self.current[k]), freshness.UNVERIFIED, freshness.now_iso()
         self.changed.emit()
 
     def revert(self) -> None:
         for kind, p in self.original.items():
             self.current[kind] = p
             self._info[kind] = detect_dump_file(p)
+        for kind in self.checks:
+            # The original may no longer be what the ECU holds once a write was started.
+            self._read[kind] = freshness.FILE, None
+        self.checks = {}
         self.extra_idcode, self.chip_id = b"", b""
         op_orig = self.original.get("opbt")
         if op_orig is not None:
@@ -309,6 +373,7 @@ class Workspace(QObject):
 
     def close(self) -> None:
         self.folder = None
+        self.checks, self._read = {}, {}
         self.original, self.current, self.written, self.read_warnings, self._info = {}, {}, {}, {}, {}
         self.extra_idcode, self.chip_id = b"", b""
         self.changed.emit()

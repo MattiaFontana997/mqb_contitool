@@ -43,6 +43,7 @@ class ClusterDocument:
     working_dflash_path: Path | None = None
     working_dflash_bytes: bytes | None = None
     ecu_synced_dflash_bytes: bytes | None = None
+    read_cp_state: tuple[bytes, dict[str, Any]] | None = None  # the original dump and the CP state in it
     orig_cflash_path: Path | None = None
     orig_cflash_bytes: bytes | None = None
     working_cflash_path: Path | None = None

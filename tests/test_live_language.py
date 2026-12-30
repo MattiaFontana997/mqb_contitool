@@ -238,8 +238,10 @@ def _dialogs(win, folder: Path, dflash: bytes) -> dict[str, Callable[[], QWidget
     from contitool.core import analyze_dflash
     from contitool.core.fpke import analyze_fpke_dflash
     from contitool.core.fpke_dataset import analyze_fpke_dataset
+    from contitool.core.bcm_transfer import BcmBackup
     from contitool.gui.connection import ConnectionDialog
     from contitool.gui.dialogs import ars4b, cluster, crypto, zdc
+    from contitool.gui.dialogs.bcm_compare import BcmCompareDialog
     from contitool.gui.dialogs.cp import CpBindDialog
     from contitool.gui.dialogs.fpke_dataset import FpkeFuelTankDialog
     from contitool.gui.dialogs.guide import GuideDialog
@@ -254,6 +256,13 @@ def _dialogs(win, folder: Path, dflash: bytes) -> dict[str, Callable[[], QWidget
     cluster_dump = build_synthetic_fpke_dflash()
     info = analyze_fpke_dflash(cluster_dump)
     part = {"part_number": "2Q0907572AA", "parent": win}
+
+    def bcm_comparison() -> QWidget:
+        dialog = BcmCompareDialog(win)
+        for side, other in (("A", b"1"), ("B", b"22")):
+            dialog.backups[side] = BcmBackup({0x20: b"1", 0x2B: other, 0xA1: other}, {"fazit": "F"}, name="nvm.bin")
+        dialog._show()
+        return dialog
 
     def warned_calculator() -> QWidget:
         """The cluster lists a gearbox, but only the engine CS is known: the result comes with a warning."""
@@ -292,7 +301,9 @@ def _dialogs(win, folder: Path, dflash: bytes) -> dict[str, Callable[[], QWidget
         ),
         "BCM keys": lambda: bcm.BcmReadKeysDialog(parent=win),
         "BCM repair": lambda: bcm.BcmRepairNvmDialog(cp_active=True, parent=win),
-        "BCM NvM": lambda: bcm.BcmWriteNvmDialog(folder / "nvm.bin", block_count=3, dataset_count=1, parent=win),
+        "BCM NvM": lambda: bcm.BcmWriteNvmDialog(
+            BcmBackup({0xA1: b"1", 0x2B: b"2"}, {"part_number": "A"}, name="nvm.bin"), passport={"part_number": "B"}, parent=win),
+        "BCM comparison": bcm_comparison,
         "report preview": lambda: ReportPreviewDialog(win, ReportContents(
             [ReportEntry("issue.md", ""), ReportEntry("dumps/Dflash.bin", b"1")], ["can.jsonl"])),
         "ELV IDp": lambda: elv.ElvReadIdpDialog(idac_locked=True, parent=win),

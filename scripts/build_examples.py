@@ -161,12 +161,26 @@ def kombi() -> dict[str, bytes]:
 
 
 def bcm() -> dict[str, bytes]:
-    blocks = {f"0x{n:02X}": (key(f"NVM-{n:02X}") + MARK).hex() for n in (0x05, 0x10, 0x11, 0x20, 0x30)}
-    backup = {"demo": MARK.decode(), "ecu_kind": "bcm", "operation": "read_nvm_backup", "passport": {
-        "part_number": "5Q0937084EA", "sw_version": "0511", "fazit": FAZIT, "vin": VIN}, "nvm_blocks": blocks}
+    from contitool.core.bcm_transfer import backup_document
+
+    def document(unit: str, passport: dict[str, str], blocks: dict[int, bytes]) -> dict[str, Any]:
+        """A backup of one made-up unit. The second unit is there to be compared with the first."""
+        mark = {"demo": MARK.decode(), "ecu_kind": "bcm", "operation": "read_nvm_backup", "unit": unit}
+        return {**mark, **backup_document(passport, "ea_0511", blocks)}
+
+    blocks = {n: key(f"NVM-{n:02X}") + MARK for n in (0x05, 0x10, 0x11, 0x20, 0x30, 0x2B, 0x31, 0x66, 0xA1, 0xA2, 0xA3)}
+    blocks[0x1C] = bytes([0x06, 0, 0, 0, 0, 0, 0])
+    other = {**blocks, 0x05: MARK, 0x20: MARK, 0xA1: key("NVM-B-A1") + MARK, 0xA3: MARK}
+    del other[0x30]
+    ident = {"part_number": "5Q0937084EA", "hw_part_number": "5Q0937084", "hw_version": "H10", "sw_version": "0511",
+             "asam_odx": "EV_BCMMQB"}
+    backup = document("A", {**ident, "fazit": FAZIT, "vin": VIN, "coding_hex": "000102030405060708090A0B"}, blocks)
+    replacement = document("B", {**ident, "fazit": FAZIT[:-1] + "9", "coding_hex": "000102030405060708090AFF"}, other)
+    tlv = b"".join(bytes([n]) + len(data).to_bytes(2, "big") + data for n, data in sorted(blocks.items()))
     keys = {"demo": MARK.decode(), "ecu_kind": "bcm", "passport": backup["passport"], "ika_hex": key("IKA").hex(),
             "gfa_working_hex": key("GFA").hex(), "k_ffb_hex": key("KFFB").hex()}
-    return {"bcm/bcm_nvm_backup.json": dump_json(backup), "bcm/bcm_keys.json": dump_json(keys)}
+    return {"bcm/bcm_nvm_backup.json": dump_json(backup), "bcm/bcm_nvm_backup_B.json": dump_json(replacement),
+            "bcm/bcm_nvm_logical.bin": tlv, "bcm/bcm_keys.json": dump_json(keys)}
 
 
 def radars() -> dict[str, bytes]:

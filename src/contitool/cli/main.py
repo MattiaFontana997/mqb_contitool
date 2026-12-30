@@ -2254,8 +2254,8 @@ def cmd_bcm(args: argparse.Namespace) -> int:
             res = can_bcm_write_nvm_backup(
                 port,
                 clean_user_path(args.nvm_input),
-                only_datasets=bool(getattr(args, "datasets_only", False)),
-                skip_ffb_slots=bool(getattr(args, "keep_ffb", False)),
+                include_monitored=bool(getattr(args, "with_monitored", False)),
+                accept_unverified=bool(getattr(args, "accept_unverified", False)),
                 hard_reset=not bool(getattr(args, "no_reset", False)),
                 interface=args.interface,
                 via_gateway=via_gw,
@@ -2360,7 +2360,7 @@ def cmd_bcm(args: argparse.Namespace) -> int:
         out_path = clean_user_path(args.output)
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(out_txt + "\n", encoding="utf-8")
-    return 0
+    return 1 if res.get("verified") is False else 0
 
 
 def _parse_mrr_swap_groups(raw: str | None) -> tuple[int, int, int, int]:
@@ -4141,13 +4141,15 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p_bcm.add_argument(
         "--datasets-only",
         action="store_true",
-        help=tr("cli.main.write_only_14_bcm_parameterization_dataset_nvm"),
+        help=tr("cli.main.bcm_option_now_default"),
     )
     p_bcm.add_argument(
         "--keep-ffb",
         action="store_true",
-        help=tr("cli.main.skip_ffb_remote_key_nvm_blocks_0x02"),
+        help=tr("cli.main.bcm_option_now_default"),
     )
+    p_bcm.add_argument("--with-monitored", action="store_true", help=tr("cli.main.bcm_with_monitored"))
+    p_bcm.add_argument("--accept-unverified", action="store_true", help=tr("cli.main.bcm_accept_unverified"))
     p_bcm.add_argument(
         "--all-nvm",
         action="store_true",

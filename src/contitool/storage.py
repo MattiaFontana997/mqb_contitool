@@ -14,6 +14,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
+from datetime import datetime, timezone
 import hashlib
 import json
 import os
@@ -139,6 +141,12 @@ def unit_of_ident(ident: list[dict[str, str]]) -> str:
     return unit_name(vals.get("F191", ""), vals.get("F17C", ""))
 
 
+def temp_sibling(path: Path) -> Path:
+    """A temporary name next to `path`, to be moved onto it. Short, because Windows ends a path at 259 characters:
+    a file that fits must not fail for the sake of its temporary name."""
+    return path.with_name(f".{secrets.token_hex(4)}.tmp")
+
+
 def new_session(root: Path, unit: str, kind: str, *, dumps: bool = False) -> Path:
     """A fresh `<date>_<time>_<kind>` folder under the gateway's dumps/ or writes/."""
     base = root / (unit or "unknown") / (DUMPS if dumps else WRITES)
@@ -175,7 +183,7 @@ def keep_as_base(read_dir: Path) -> Path:
             data = _repath(json.loads(manifest.read_text(encoding="utf-8")), str(read_dir), str(base))
         except (OSError, json.JSONDecodeError, ValueError):
             return base
-        tmp = manifest.with_name(f".manifest_{os.getpid()}_{secrets.token_hex(4)}.tmp")
+        tmp = temp_sibling(manifest)
         try:
             tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
             os.replace(tmp, manifest)
@@ -233,10 +241,29 @@ def changed_ranges(a: bytes, b: bytes, *, merge_gap: int = 16) -> list[tuple[int
     return out
 
 
-def record_flashed(unit_dir: Path, files: dict[str, Path], session: Path, base_fallback: dict[str, Path]) -> Path:
+def found_matching(session: Path, kind: str) -> bool:
+    """A write session read this area, found it equal to the file and programmed nothing, so its own record says."""
+    folder = session / kind
+    try:
+        res = json.loads((folder / f"{kind}_write_result.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return (isinstance(res, dict) and bool(res.get("already_matching")) and not res.get("flash_commands_sent")
+            and not (folder / "uds_first").exists())
+
+
+def record_flashed(
+    unit_dir: Path,
+    files: dict[str, Path],
+    session: Path,
+    base_fallback: dict[str, Path],
+    verified: Collection[str] = (),
+) -> Path:
     """What the gateway holds after a write, as dumps/<date>_flashed with a manifest of what changed against
     base_read. `files`: area file name -> the file now true for the ECU. Without a base_read yet, the backups the
-    write took first (`*_before.bin` in `session`) become it, else `base_fallback` (the files the write started from)."""
+    write took first (`*_before.bin` in `session`) become it, else `base_fallback` (the files the write started from).
+    `verified`: names of the areas read back from the ECU in this session and equal to these files. An area that
+    already was equal, so that nothing was programmed, is marked as such."""
     dumps = unit_dir / DUMPS
     base = dumps / BASE_READ
     if not base.exists():
@@ -255,6 +282,10 @@ def record_flashed(unit_dir: Path, files: dict[str, Path], session: Path, base_f
         shutil.copy2(p, out / name)
         now = p.read_bytes()
         entry: dict[str, Any] = {"sha256": hashlib.sha256(now).hexdigest()}
+        if name in verified:
+            entry["verified_at"] = datetime.now(timezone.utc).isoformat()
+            if found_matching(session, Path(name).stem.lower()):
+                entry["already_matching"] = True
         ref = base / name
         if ref.is_file():
             old = ref.read_bytes()

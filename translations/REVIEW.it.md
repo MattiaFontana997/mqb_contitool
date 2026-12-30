@@ -1,6 +1,6 @@
 # Voci italiane da far rileggere a un esperto
 
-1809 voci tradotte per ultime, quando il catalogo è stato completato sulla base RC63. Quasi tutte riguardano antifurto, protezione componenti, firme, livelli di accesso, contachilometri o il trasferimento di dati tra unità. La selezione è prudente e per parole chiave, quindi può includere anche qualche testo ordinario. La traduzione è completa, ma va riletta da chi conosce la procedura, perché un errore può cambiare il senso di un'operazione sulla centralina.
+1808 voci tradotte per ultime, quando il catalogo è stato completato sulla base RC63. Quasi tutte riguardano antifurto, protezione componenti, firme, livelli di accesso, contachilometri o il trasferimento di dati tra unità. La selezione è prudente e per parole chiave, quindi può includere anche qualche testo ordinario. La traduzione è completa, ma va riletta da chi conosce la procedura, perché un errore può cambiare il senso di un'operazione sulla centralina.
 
 I gruppi sono assegnati per parole chiave: una voce può riguardare più di un tema.
 
@@ -8,7 +8,7 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 |---|---:|
 | Sblocchi, livelli di accesso e avvio | 422 |
 | Firme, certificati e attivazione funzioni | 455 |
-| Protezione componenti (CP, IKA, GFA) | 254 |
+| Protezione componenti (CP, IKA, GFA) | 253 |
 | Chiavi, immobilizer e bloccasterzo | 542 |
 | Contachilometri | 12 |
 | Trasferimento dati tra unità | 31 |
@@ -1043,7 +1043,6 @@ I gruppi sono assegnati per parole chiave: una voce può riguardare più di un t
 - `ui.bcm.read_ika_gfa`
 - `ui.bcm.read_ika_gfa_keys`
 - `ui.bcm.repair_reset_cp_counter_chk`
-- `ui.bcm.safe_cp_03de_cp_cnt`
 - `ui.bcm.sync_bcm_gfa_cluster_gfa_1_via`
 - `ui.bcm.target_gfa_did_0x00bd_must_contain_exactly`
 - `ui.bcm.vag_virgin_ika_btn`

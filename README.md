@@ -9,7 +9,8 @@
 <br>
 
 [![English](https://img.shields.io/badge/English-README-2563EB?style=for-the-badge)](README.en.md)
-[![Fork v2.3.0-rc63-fork.4](https://img.shields.io/badge/Fork-v2.3.0--rc63--fork.4-7C3AED?style=for-the-badge)](https://github.com/MattiaFontana997/mqb_contitool)
+[![Italiano](https://img.shields.io/badge/Italiano-README-16A34A?style=for-the-badge)](README.it.md)
+[![Fork v2.3.0-rc63-fork.7](https://img.shields.io/badge/Fork-v2.3.0--rc63--fork.7-7C3AED?style=for-the-badge)](https://github.com/MattiaFontana997/mqb_contitool)
 [![Official stable v2.2.1a](https://img.shields.io/badge/Official%20stable-v2.2.1a-16A34A?style=for-the-badge)](https://github.com/perkthefox/mqb_contitool/releases/latest)
 [![Official RC v2.3.0-rc63](https://img.shields.io/badge/Official%20RC-v2.3.0--rc63-D97706?style=for-the-badge)](https://github.com/perkthefox/mqb_contitool/releases/tag/v2.3.0-rc63)
 [![Platforms](https://img.shields.io/badge/GUI%20%2B%20CLI-Windows%20%7C%20macOS%20%7C%20Linux-0F172A?style=for-the-badge)](#быстрый-запуск)
@@ -32,7 +33,7 @@
 | **Выбирайте её**, если нужна спокойная ежедневная работа со шлюзами J533. В «Настройках» можно в любой момент переключиться на канал `candidate`. | **Нестабильный канал:** часть функций может не работать, вести себя криво или быть сломана. Работайте только на столе с полным бэкапом и присылайте баги в [Issues](https://github.com/perkthefox/mqb_contitool/issues). |
 | 👉 **[Скачать стабильный v2.2.1a](https://github.com/perkthefox/mqb_contitool/releases/latest)** | 👉 **[Попробовать v2.3.0-rc63](https://github.com/perkthefox/mqb_contitool/releases/tag/v2.3.0-rc63)** |
 
-> **Этот репозиторий — [изменённая версия](https://github.com/MattiaFontana997/mqb_contitool) ContiTool от PerkTheFox на основе официальной `v2.3.0-rc63`.** В ней есть полный итальянский интерфейс, управление языковыми файлами, расширенные настройки и отдельная проверка обновлений. [Что изменено](CHANGELOG.md). Это версия `v2.3.0-rc63-fork.4`, готовых сборок для неё пока нет: [запустите её из исходного кода или соберите сами](#запуск-из-исходного-кода-python-312). Всё, что на этой странице названо официальным, и все ссылки на выпуски ведут в исходный проект, сборки которого не содержат этих изменений.
+> **Этот репозиторий — [изменённая версия](https://github.com/MattiaFontana997/mqb_contitool) ContiTool от PerkTheFox на основе официальной `v2.3.0-rc63`.** В ней есть полный итальянский интерфейс, управление языковыми файлами, расширенные настройки и отдельная проверка обновлений. Что изменено: [English](README.en.md#differences-from-the-official-version), [Italiano](README.it.md#differenze-rispetto-alla-versione-originale), [история изменений](CHANGELOG.md). Это версия `v2.3.0-rc63-fork.7`, готовых сборок для неё пока нет: [запустите её из исходного кода или соберите сами](#запуск-из-исходного-кода-python-312). Всё, что на этой странице названо официальным, и все ссылки на выпуски ведут в исходный проект, сборки которого не содержат этих изменений.
 
 **Новый интерфейс в `v2.3.0-rc28`.** Выберите блок в списке или на схеме автомобиля. Чтобы работать без адаптера, перетащите в окно папку или файлы. Снимки сделаны на тестовых данных.
 

@@ -17,7 +17,6 @@ from contitool.can.bcm import (
     can_bcm_read_nvm_backup,
     can_bcm_repair_nvm_and_b2000,
     can_bcm_write_keys,
-    can_bcm_write_nvm_backup,
 )
 from contitool.can.fpke import (
     FpkeCanLink,
@@ -554,54 +553,10 @@ def test_bcm_repair_nvm_and_b2000_clears_fee_latch_cp_counter_and_10_4f_dem(tmp_
     assert bus.hard_resets >= 1
 
 
-def test_bcm_write_nvm_backup_datasets_ffb_protection_and_length_guard(tmp_path: Path) -> None:
-    """`can_bcm_write_nvm_backup` restores JSON & TLV backups, filters datasets, preserves FFB keys, and guards block lengths."""
-    bus = _FakeBcmAutosaRepairBus()
-    orig_ffb_serial = bus.nvm_store[0x13]
-
-    # 1. Datasets-only write from JSON
-    donor_json = {
-        "nvm_blocks": {
-            "0x13": "11223344",  # FFB serial #1 (should be ignored by only_datasets=True)
-            "0xA1": "ffeeddccbbaa998877665544",  # 12 B lighting dataset
-            "0xE2": "0123456789abcdef",  # 8 B parameterization dataset
-            "0x66": "0011",  # Wrong length (2 B vs 8 B on target SW) -> must be safely skipped!
-        }
-    }
-    res_ds = can_bcm_write_nvm_backup(
-        "fake",
-        donor_json,
-        only_datasets=True,
-        bus=bus,
-        out_root=tmp_path,
-    )
-    assert res_ds["written_ids"] == ["0xA1", "0xE2"]
-    assert any(s["id"] == "0x66" and "length_mismatch" in s.get("reason", "") for s in res_ds["skipped_blocks"])
-    assert bus.nvm_store[0xA1] == bytes.fromhex("ffeeddccbbaa998877665544")
-    assert bus.nvm_store[0xE2] == bytes.fromhex("0123456789abcdef")
-    assert bus.nvm_store[0x13] == orig_ffb_serial
-
-    # 2. Binary TLV roundtrip with `skip_ffb_slots=True` and excluded `0xD8..0xDD` ignored
-    tlv = (
-        bytes([0x13, 0x00, 0x04]) + bytes.fromhex("deadbeef")
-        + bytes([0x2C, 0x00, 0x04]) + bytes.fromhex("cafebabe")
-        + bytes([0xD8, 0x00, 0x04]) + bytes.fromhex("00000000")
-    )
-    parsed_tlv = bcm_parse_nvm_backup_payload(tlv)
-    assert 0xD8 not in parsed_tlv
-    tlv_path = tmp_path / "donor_nvm.bin"
-    tlv_path.write_bytes(tlv)
-    res_tlv = can_bcm_write_nvm_backup(
-        "fake",
-        tlv_path,
-        only_datasets=False,
-        skip_ffb_slots=True,
-        bus=bus,
-        out_root=tmp_path,
-    )
-    assert res_tlv["written_ids"] == ["0x2C"]
-    assert bus.nvm_store[0x2C] == bytes.fromhex("cafebabe")
-    assert bus.nvm_store[0x13] == orig_ffb_serial
+def test_bcm_nvm_payload_ignores_the_blocks_that_cannot_be_written() -> None:
+    """`0xD8..0xDD` are excluded from `3D 12`. What a restore accepts is covered by `test_bcm_transfer.py`."""
+    tlv = b"\x13\x00\x04\xde\xad\xbe\xef" + b"\xd8\x00\x04" + bytes(4)
+    assert bcm_parse_nvm_backup_payload(tlv) == {0x13: bytes.fromhex("deadbeef")}
 
 
 def test_bcm_virgin_ika_cryptographic_personalization_00be_then_00bd(tmp_path: Path) -> None:
@@ -661,6 +616,7 @@ def test_bcm_gui_dialogs_and_b2000_callout_smoke(tmp_path: Path) -> None:
     """Headless Qt smoke test for `BcmReadKeysDialog`, `BcmRepairNvmDialog`, `BcmWriteNvmDialog`, and `B2000` DTC banner."""
     from PySide6.QtWidgets import QApplication
 
+    from contitool.core.bcm_transfer import load_backup
     from contitool.gui.connection import CanConnection
     from contitool.gui.screens.bcm import BcmReadKeysDialog, BcmRepairNvmDialog, BcmScreen, BcmWriteNvmDialog
     from contitool.gui.worker import OperationRunner
@@ -672,14 +628,14 @@ def test_bcm_gui_dialogs_and_b2000_callout_smoke(tmp_path: Path) -> None:
     assert dlg_gfa.btn_ok is not None
 
     dlg_rep = BcmRepairNvmDialog(cp_active=True)
-    assert dlg_rep.chk_reset_cp.isChecked() is True
+    assert dlg_rep.chk_reset_cp.isChecked() is False  # never without being asked for
     assert dlg_rep.chk_all_nvm.isChecked() is False
 
     sample_file = tmp_path / "bcm_nvm_backup.json"
     sample_file.write_text('{"nvm_blocks": {"0xA1": "0102"}}', encoding="utf-8")
-    dlg_wr = BcmWriteNvmDialog(sample_file, block_count=10, dataset_count=3)
-    assert dlg_wr.chk_keep_ffb.isChecked() is True
-    assert dlg_wr.chk_only_datasets.isEnabled() is True
+    dlg_wr = BcmWriteNvmDialog(load_backup(sample_file))
+    assert dlg_wr.chk_monitored.isChecked() is False
+    assert dlg_wr.btn_ok.isEnabled() is False  # nothing confirms this file
 
     conn = CanConnection()
     conn.out_dir = tmp_path

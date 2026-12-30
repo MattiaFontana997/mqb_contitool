@@ -625,8 +625,10 @@ def test_can_bcm_status_read_keys_write_keys_and_adapt_ffb(profile_id: str, tmp_
         k_ffb=ffb_res["k_ffb_hex"],
         clear_all=True,
         bus=bus,
+        out_root=tmp_path,
     )
     assert clr_res["resp_80_02_hex"] == "c002"
+    assert Path(clr_res["remotes_before_path"]).is_file()
     assert all(not s["populated"] for s in clr_res["status_after"]["ffb_slots"])
 
 
@@ -935,7 +937,7 @@ def test_bcm_ffb_zero_counter_and_serial_nvm_mapping() -> None:
             {"slot_number": 1, "serial_id": "532B3512", "rolling_counter": 0},
             {"slot_number": 2, "serial_id": "A1B2C3D4", "rolling_counter": 0},
         ],
-        freq_code=0x02,  # deliberately mismatched -> must auto-sync with live DID 0x0A65 (0x03)
+        freq_code=0x03,
         interface="slcan",
         bus=bus,
     )
@@ -2648,7 +2650,7 @@ def test_issue_355_real_vehicle_ffb_c16_additive_merge_and_no_lf_fallback(tmp_pa
         assert fin_res["used_fallback_80_00"] is False
         assert fpke_bus.ram[FPKE_83A_RAM_EEL67_ADDR][0x20] == 4
 
-    # 6. NRC 0x22 frequency probe retry on non-contiguous `keys` (#3 & #4 with flags) + _restore_bcm_ffb_after_read slot preservation
+    # 6. A BCM that does not tell its frequency keeps its remotes + _restore_bcm_ffb_after_read slot preservation
     class No0A65BcmBus(FakeBcmBus):
         def _handle_uds(self, pdu: bytes) -> None:
             if pdu[:3] == b"\x22\x0a\x65":
@@ -2657,22 +2659,24 @@ def test_issue_355_real_vehicle_ffb_c16_additive_merge_and_no_lf_fallback(tmp_pa
             super()._handle_uds(pdu)
 
     bus_no_0a65 = No0A65BcmBus(profile_id="dd_0273", ika=init_ika, gfa=gfa_real, freq_code=0x03)
-    res_nrc22 = can_bcm_adapt_ffb(
-        "fake",
-        gfa=gfa_real,
-        kc=kc_real,
-        keys=[
+    two_remotes = {
+        "gfa": gfa_real,
+        "kc": kc_real,
+        "keys": [
             {"slot_number": 3, "serial_id": "039D654A", "rolling_counter": 3623, "flags_hex": "060000"},
             {"slot_number": 4, "serial_id": "A5B5D4CE", "rolling_counter": 3623, "flags_hex": "060000"},
         ],
-        freq_code=0x02,  # forces 80 02 NRC 0x22 -> retries and discovers 0x03 while preserving slots #3/#4 and flags!
-        interface="slcan",
-        bus=bus_no_0a65,
-    )
-    assert res_nrc22["freq_code"] == 0x03
-    assert res_nrc22["keys_adapted"] == 2
-    pop_nrc22 = [s for s in res_nrc22["status_after"]["ffb_slots"] if s["populated"]]
-    assert [(s["slot"], s["display_id"], s["rolling_counter"]) for s in pop_nrc22] == [
+        "freq_code": 0x03,
+        "interface": "slcan",
+    }
+    k_ffb_untouched = bus_no_0a65.k_ffb
+    with pytest.raises(RuntimeError, match="0x0A65"):
+        can_bcm_adapt_ffb("fake", bus=bus_no_0a65, **two_remotes)
+    assert bus_no_0a65.k_ffb == k_ffb_untouched
+    bus_gap = FakeBcmBus(profile_id="dd_0273", ika=init_ika, gfa=gfa_real, freq_code=0x03)
+    res_gap = can_bcm_adapt_ffb("fake", bus=bus_gap, **two_remotes)
+    assert res_gap["keys_adapted"] == 2
+    assert [(s["slot"], s["display_id"], s["rolling_counter"]) for s in res_gap["status_after"]["ffb_slots"] if s["populated"]] == [
         (3, "039D654A", 3623),
         (4, "A5B5D4CE", 3623),
     ]

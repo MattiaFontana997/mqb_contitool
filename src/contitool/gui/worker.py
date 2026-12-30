@@ -44,6 +44,7 @@ class OperationWorker(QThread):
         self.title = title
         self._task_fn = task_fn
         self._cancel_event = threading.Event()
+        self.error: BaseException | None = None  # what ended the task, for `on_failure`
         self._last_progress: ProgressSnapshot | None = None
         self._progress_sent_at = 0.0
         self.reporter = OperationReporter(
@@ -84,9 +85,11 @@ class OperationWorker(QThread):
             result = self._task_fn(self.reporter)
             self.succeeded.emit(result)
         except OperationCancelledError as exc:
+            self.error = exc
             self.reporter.warning(str(exc))
             self.cancelled.emit(str(exc))
         except BaseException as exc:  # SystemExit from a library too: escaping run() it would end the program
+            self.error = exc
             # Keep compact diagnostics in the last log lines used by the GitHub form even without a ZIP.
             summary = can_failure_summary(exc)
             p = self._last_progress
@@ -116,6 +119,7 @@ class OperationRunner(QObject):
         self._worker: OperationWorker | None = None
         self._active_title: str = ""
         self._on_success: Callable[[Any], None] | None = None
+        self._on_failure: Callable[[BaseException], None] | None = None
         self._resolve_path: Callable[[Any], Path | None] | None = None
         self.was_cancelled = False  # how the last operation ended, for operation_finished(False, ...) listeners
         self.started_at = 0.0  # wall clock of the last operation start
@@ -135,6 +139,7 @@ class OperationRunner(QObject):
         task_fn: Callable[[OperationReporter], Any],
         *,
         on_success: Callable[[Any], None] | None = None,
+        on_failure: Callable[[BaseException], None] | None = None,  # failed or cancelled: what was done until then?
         resolve_path: Callable[[Any], Path | None] | None = None,
     ) -> bool:
         if self.is_busy:
@@ -144,6 +149,7 @@ class OperationRunner(QObject):
         self._worker = worker
         self._active_title = title
         self._on_success = on_success
+        self._on_failure = on_failure
         self._resolve_path = resolve_path
         self.started_at = time.time()
         session_log.record_operation_start(title)
@@ -190,6 +196,7 @@ class OperationRunner(QObject):
     @Slot(str)
     def _on_worker_cancel(self, msg: str) -> None:
         title = self._active_title
+        failed = self._failure_callback()
         self._cleanup_worker()
         self.was_cancelled = True
         session_log.record_operation_end(
@@ -198,12 +205,14 @@ class OperationRunner(QObject):
             summary=msg,
             elapsed_sec=max(0.0, time.time() - self.started_at),
         )
+        failed()  # before the listeners: one of them may open a dialog
         self.operation_finished.emit(False, msg, None)
 
     @Slot(str, str)
     def _on_worker_fail(self, msg: str, tb: str) -> None:
         title = self._active_title
         self.last_failure = Failure(title, msg, tb, self.started_at)
+        failed = self._failure_callback()
         self._cleanup_worker()
         self.was_cancelled = False
         session_log.record_operation_end(
@@ -213,10 +222,16 @@ class OperationRunner(QObject):
             elapsed_sec=max(0.0, time.time() - self.started_at),
             traceback_text=tb,
         )
+        failed()  # before the listeners: one of them may open a dialog
         self.operation_finished.emit(False, msg, None)
+
+    def _failure_callback(self) -> Callable[[], None]:
+        callback, error = self._on_failure, self._worker.error if self._worker is not None else None
+        return lambda: callback(error) if callback is not None and error is not None else None
 
     def _cleanup_worker(self) -> None:
         self._on_success = None
+        self._on_failure = None
         self._resolve_path = None
         if self._worker is not None:
             self._worker.wait(2000)

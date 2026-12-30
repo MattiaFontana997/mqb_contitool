@@ -972,6 +972,7 @@ def test_bcm_wfs_80_02_nrc35_auto_recovers_via_xcp_gfa_fallback() -> None:
         gfa=wrong_cluster_gfa,
         k_ffb=k_ffb,
         keys=[{"serial_id": "532B3512", "rolling_counter": 100}],
+        freq_code=0x03,
         interface="slcan",
         bus=bus,
     )
@@ -1019,6 +1020,7 @@ def test_bcm_wfs_80_02_nrc35_raises_clear_bilingual_error_when_fallback_unavaila
             gfa=wrong_cluster_gfa,
             k_ffb=k_ffb,
             keys=[{"serial_id": "532B3512", "rolling_counter": 100}],
+            freq_code=0x03,
             interface="slcan",
             bus=bus_unv,
         )
@@ -1041,6 +1043,7 @@ def test_bcm_wfs_80_02_nrc35_raises_clear_bilingual_error_when_fallback_unavaila
             gfa=wrong_cluster_gfa,
             k_ffb=k_ffb,
             keys=[{"serial_id": "532B3512", "rolling_counter": 100}],
+            freq_code=0x03,
             interface="slcan",
             bus=bus_noxcp,
         )
@@ -1063,6 +1066,7 @@ def test_bcm_wfs_80_02_nrc35_raises_clear_bilingual_error_when_fallback_unavaila
             gfa=wrong_cluster_gfa,
             k_ffb=k_ffb,
             keys=[{"serial_id": "532B3512", "rolling_counter": 100}],
+            freq_code=0x03,
             interface="slcan",
             bus=bus_always35,
         )
@@ -1308,7 +1312,7 @@ def test_issue_215_bcm_automatic_session_report_logging_with_full_k_ffb_and_key_
 
     bus_partial = FailGfaAfterIkaBus(profile_id="ea_0511", ika=orig_ika, gfa=orig_gfa, freq_code=0x03)
     partial_root = tmp_path / "partial_write"
-    with pytest.raises(RuntimeError, match=new_ika.hex().upper()):
+    with pytest.raises(RuntimeError, match="Partial write") as partial_error:
         bcm_can_mod.can_bcm_write_keys(
             "fake",
             current_ika=orig_ika,
@@ -1320,6 +1324,9 @@ def test_issue_215_bcm_automatic_session_report_logging_with_full_k_ffb_and_key_
         )
     partial_reports = list(partial_root.rglob("bcm_report.txt"))
     assert len(partial_reports) == 1
+    # The message goes into logs: it names the report that holds the key, not the key.
+    assert str(partial_reports[0]) in str(partial_error.value)
+    assert new_ika.hex().upper() not in str(partial_error.value).upper()
     partial_txt = partial_reports[0].read_text(encoding="utf-8")
     assert "write_keys_partial" in partial_txt
     assert new_ika.hex().upper() in partial_txt

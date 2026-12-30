@@ -1,0 +1,35 @@
+{
+ "demo": "DEMO-NOT-REAL",
+ "ecu_kind": "bcm",
+ "operation": "read_nvm_backup",
+ "unit": "B",
+ "passport": {
+  "part_number": "5Q0937084EA",
+  "hw_part_number": "5Q0937084",
+  "hw_version": "H10",
+  "sw_version": "0511",
+  "asam_odx": "EV_BCMMQB",
+  "fazit": "TST-DEM01.01.2400000009",
+  "coding_hex": "000102030405060708090AFF"
+ },
+ "profile_id": "ea_0511",
+ "nvm_block_count": 11,
+ "nvm_total_bytes": 249,
+ "nvm_blocks": {
+  "0x05": "44454d4f2d4e4f542d5245414c",
+  "0x10": "44454d4f2d4e564d2d31302a2a2a2a2a44454d4f2d4e4f542d5245414c",
+  "0x11": "44454d4f2d4e564d2d31312a2a2a2a2a44454d4f2d4e4f542d5245414c",
+  "0x1C": "06000000000000",
+  "0x20": "44454d4f2d4e4f542d5245414c",
+  "0x2B": "44454d4f2d4e564d2d32422a2a2a2a2a44454d4f2d4e4f542d5245414c",
+  "0x31": "44454d4f2d4e564d2d33312a2a2a2a2a44454d4f2d4e4f542d5245414c",
+  "0x66": "44454d4f2d4e564d2d36362a2a2a2a2a44454d4f2d4e4f542d5245414c",
+  "0xA1": "44454d4f2d4e564d2d422d41312a2a2a44454d4f2d4e4f542d5245414c",
+  "0xA2": "44454d4f2d4e564d2d41322a2a2a2a2a44454d4f2d4e4f542d5245414c",
+  "0xA3": "44454d4f2d4e4f542d5245414c"
+ },
+ "integrity": {
+  "algorithm": "sha256",
+  "digest": "c2347a0224bbe4daffe56ae27346fd7229223244d57ef032afbafc781d24a43c"
+ }
+}

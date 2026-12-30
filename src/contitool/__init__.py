@@ -15,6 +15,6 @@ __version__ = "2.3.0-rc63"
 # This is a custom version. The line above stays exactly as in the official release it is based on, so that
 # later releases merge without a conflict; raise FORK_BUILD for every build of our own on the same base.
 UPSTREAM_VERSION = __version__
-FORK_BUILD = 4
+FORK_BUILD = 7
 __version__ = f"{UPSTREAM_VERSION}-fork.{FORK_BUILD}"
 __author__ = "PerkTheFox"
