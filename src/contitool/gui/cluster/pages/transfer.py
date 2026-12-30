@@ -153,7 +153,7 @@ def build_transfer_page(screen: FpkeScreen, lay: QVBoxLayout) -> None:
     )
 
     prev_cp = (
-        f"IKA: {(cp_d.get('ika_cp3') or '—')[:16]}…  •  SAFE CP → 0"
+        f"IKA: {(cp_d.get('ika_cp3') or '—')[:16]}…  •  {tr('ui.cluster.cp.counter_to_zero')}"
         if donor_passport
         else tr("ui.cluster.transfer.optional_ika_j533_gfa_1_bcm_09")
     )

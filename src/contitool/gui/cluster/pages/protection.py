@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
 )
 
 from contitool.coil_state import key_slot_states
+from contitool.gui.cluster.cp import cluster_cp_pill, cluster_cp_view
 from contitool.gui.cluster.fields import (
     bind_hex_validator,
     build_calculator,
@@ -54,17 +55,12 @@ def build_protection_page(screen: FpkeScreen, lay: QVBoxLayout) -> None:
         tr("ui.cluster.protection.component_protection_cp"),
         tr("ui.cluster.protection.ika_3_00be_binds_cluster_j533_gateway"),
     )
-    err_cnt = cp_st.get("error_counter")
-    if cp_st.get("active"):
-        cp_txt, cp_tone = (
-            tr("ui.cluster.protection.safe_cp_active_errors_err_cnt", err_cnt=err_cnt),
-            "err",
-        )
-    elif cp_st.get("adapted"):
-        cp_txt, cp_tone = tr("ui.cluster.protection.adapted_errors_err_cnt", err_cnt=err_cnt or 0), "ok"
-    else:
-        cp_txt, cp_tone = tr("ui.cluster.protection.status_not_set"), "muted"
-    sec_cp.head.addWidget(status_readout(cp_txt, cp_tone), 0, Qt.AlignmentFlag.AlignVCenter)
+    sec_cp.head.addWidget(status_readout(*cluster_cp_pill(screen)), 0, Qt.AlignmentFlag.AlignVCenter)
+    _key, cp_text, cp_tone = cluster_cp_view(screen)
+    cp_line = QLabel(cp_text)
+    cp_line.setWordWrap(True)
+    set_tone(cp_line, cp_tone)
+    sec_cp.body.addWidget(cp_line)
 
     raw_ika = (by_id.get("ika_cp3") or {}).get("hex", "").upper()
     ed_ika = QLineEdit("" if raw_ika == "FF" * 16 else raw_ika)
@@ -113,7 +109,7 @@ def build_protection_page(screen: FpkeScreen, lay: QVBoxLayout) -> None:
     sec_cp.body.addWidget(c_gfa)
 
     chk_reset_cp = QCheckBox(
-        tr("ui.cluster.protection.reset_safe_cp_error_counter_mark_cluster")
+        tr("ui.cluster.protection.reset_cp_counter")
     )
     chk_reset_cp.setChecked(bool(cp_st.get("active")))
     sec_cp.body.addWidget(chk_reset_cp)

@@ -79,7 +79,7 @@ from contitool.core.bcm_transfer import (
     restore_plan,
 )
 from contitool.i18n import tr
-from contitool.progress import NULL_REPORTER, OperationReporter
+from contitool.progress import NULL_REPORTER, OperationCancelledError, OperationReporter
 from contitool.storage import new_session, temp_sibling, unit_name
 
 # Exact RX IDs from 09 BCM on Komfort CAN (ch0) -> J533 bridge hardware GAFL filter
@@ -103,6 +103,12 @@ BCM_STATUS_DIDS: tuple[int, ...] = (
     0x1983,  # FFB remote key status (4 B: learned count, active slot, button bits, sync)
     0x24A6,  # Extended FFB receiver diagnostics (6 B)
 )
+
+BCM_KL15_DID = 0x1992  # terminal states; byte 0 bit 0 = KL15 as the BCM sees it
+BCM_OWN_KL15_S = 10.0  # for this long after our own wake-up frames (they carry KL15 on) a BCM may only repeat them
+_own_kl15_sent_at = float("-inf")  # module-wide: the bridge and the status read use different links
+
+BCM_BUSY_RETRY_S = 4.0  # how long status DIDs answered with NRC 0x21 are asked again
 
 BCM_PASSPORT_DIDS: tuple[tuple[str, int], ...] = (
     ("part_number", 0xF187),
@@ -327,6 +333,17 @@ def format_bcm_report_text(result: dict[str, Any]) -> str:
     if gfa_raw_hex != "-":
         lines.append(f"{f"GFA  ({tr("can.bcm.report_raw_sram")})":<23} : {gfa_raw_hex}")
     lines.append(f"K_ffb (NvM 0x02, 16 B)  : {k_ffb_hex}")
+    if "acknowledged" in result:
+        open_points = result.get("unconfirmed") or []
+        lines.append(tr("can.bcm.keys_not_read_back"))
+        if "gfa" in open_points:
+            lines.append(tr("can.bcm.report_gfa_not_written"))
+        if "restart" in open_points:
+            lines.append(
+                tr("can.bcm.write_restart_failed")
+                if result.get("hard_reset_requested")
+                else tr("can.bcm.report_no_restart")
+            )
     if result.get("error"):
         lines.append(f"{tr("common.error"):<23} : {result['error']}")
 
@@ -341,7 +358,7 @@ def format_bcm_report_text(result: dict[str, Any]) -> str:
         elif cp_active is False:
             cp_str = tr("can.bcm.report_cp_inactive")
         else:
-            cp_str = "-"
+            cp_str = bcm_cp_unread_text(status) if status.get("unread_dids") else "-"
         virgin = status.get("ika_virgin")
         freq_lbl = status.get("freq_label") or "-"
         freq_code = status.get("freq_code")
@@ -349,6 +366,10 @@ def format_bcm_report_text(result: dict[str, Any]) -> str:
         ffb_cnt = status.get("ffb_learned_count")
         ffb_1983 = status.get("ffb_1983_hex") or "-"
         lines.append(f"{tr("can.bcm.report_cp_status"):<15} : {cp_str}" + (f" (0x03DE={cp_cnt})" if cp_cnt is not None else ""))
+        if status.get("read_at"):
+            lines.append(f"{tr("can.bcm.report_read_at"):<15} : {status['read_at']}")
+        if bcm_kl15_text(status):
+            lines.append(f"{"KL15 (0x1992)":<15} : {bcm_kl15_text(status)}")
         if virgin is not None:
             cp_0440 = str(status.get("cp_0440_hex") or "").strip().upper()
             suffix_0440 = f" (0x0440={cp_0440})" if cp_0440 else ""
@@ -516,8 +537,10 @@ class BcmCanLink(J533CanLink):
 
     def send_komfort_wake_burst(self, *, repeat: int = 1) -> None:
         """Broadcast Vector NMH (`0x1B000010`), KN_GW (`0x17F00010`), and KL15 (`0x3C0`) frames to wake BCM on Komfort CAN."""
+        global _own_kl15_sent_at
         if self._hw_uds or self._should_use_hw_uds():
             return
+        _own_kl15_sent_at = time.monotonic()
         in_mem = _is_in_memory_bus(self)
         passes = max(1, int(repeat))
         for pass_idx in range(passes):
@@ -1091,16 +1114,16 @@ def _read_bcm_status_in_session(
     *,
     include_nvm_slots: bool = True,
     profile: dict[str, Any] | None = None,
+    reporter: OperationReporter = NULL_REPORTER,
 ) -> dict[str, Any]:
-    """Read BCM Component Protection & FFB status DIDs (`0x03DE`, `0x0440`, `0x0A65`, `0x1983`, etc.) and optional NvM key slots."""
+    """Read BCM Component Protection & FFB status DIDs (`0x03DE`, `0x0440`, `0x0A65`, `0x1983`, etc.) and optional NvM key slots.
+
+    The result tells when it was read (`read_at`) and which DIDs gave no value and why (`unread_dids`)."""
     _enter_bcm_diagnostic_session(link, 0x03, timeout=1.2)
-    raw_dids: dict[int, bytes] = {}
-    for did in BCM_STATUS_DIDS:
-        req = bytes([0x22, (did >> 8) & 0xFF, did & 0xFF])
-        try:
-            raw_dids[did] = link.request_uds(req, 0x62, timeout=1.2)[3:]
-        except (*TRANSPORT_ERRORS, UdsNegativeResponse, UnexpectedUdsResponse):
-            continue
+    raw_dids, unread = _read_bcm_status_dids(link)
+    kl15 = _read_bcm_kl15(link) if raw_dids or "no_answer" not in unread.values() else None
+    kl15_may_be_ours = kl15 is True and time.monotonic() - _own_kl15_sent_at < BCM_OWN_KL15_S
+    read_at = datetime.now(timezone.utc).isoformat()
 
     nvm_slots: dict[int, tuple[bytes, ...]] = {}
     nvm_meta: dict[str, bytes] = {}
@@ -1135,7 +1158,69 @@ def _read_bcm_status_in_session(
         with contextlib.suppress(Exception):
             nvm_slots = _read_ffb_slots_via_xcp(link, profile)
 
-    return bcm_decode_status_dids(raw_dids, nvm_slots=nvm_slots or None, nvm_meta=nvm_meta or None)
+    status = bcm_decode_status_dids(raw_dids, nvm_slots=nvm_slots or None, nvm_meta=nvm_meta or None)
+    status["read_at"] = read_at
+    status["unread_dids"] = {f"0x{did:04X}": reason for did, reason in unread.items()}
+    status["kl15"] = kl15
+    status["kl15_may_be_ours"] = kl15_may_be_ours
+    if status["cp_mismatch_counter"] is None:
+        reporter.warning(bcm_cp_unread_text(status))
+    return status
+
+
+def _read_bcm_kl15(link: BcmCanLink) -> bool | None:
+    """KL15 (ignition) as the BCM sees it, None if it does not say. Only reads."""
+    try:
+        resp = link.request_uds(bytes([0x22, BCM_KL15_DID >> 8, BCM_KL15_DID & 0xFF]), 0x62, timeout=1.0)
+    except (*TRANSPORT_ERRORS, UdsNegativeResponse, UnexpectedUdsResponse):
+        return None
+    return bool(resp[3] & 0x01) if len(resp) >= 4 else None
+
+
+def bcm_kl15_text(status: dict[str, Any] | None) -> str:
+    """KL15 in words; "" if it was not read."""
+    kl15 = (status or {}).get("kl15")
+    if kl15 is None:
+        return ""
+    if not kl15:
+        return tr("can.bcm.kl15_off")
+    return tr("can.bcm.kl15_own") if (status or {}).get("kl15_may_be_ours") else tr("can.bcm.kl15_on")
+
+
+def bcm_cp_unread_text(status: dict[str, Any] | None) -> str:
+    """Why the Component Protection state is unknown."""
+    reason = ((status or {}).get("unread_dids") or {}).get("0x03DE")
+    return tr("can.bcm.cp_status_busy") if reason == "busy" else tr("can.bcm.cp_status_unread")
+
+
+def _read_bcm_status_dids(link: BcmCanLink) -> tuple[dict[int, bytes], dict[int, str]]:
+    """(values, DID -> why it has none). Only reads. A BCM that has just restarted answers the CP DIDs with
+    NRC 0x21 `busyRepeatRequest`: those are asked again for a limited time, as ISO 14229 has it."""
+    values: dict[int, bytes] = {}
+    unread: dict[int, str] = {}
+    fake_bus = _is_in_memory_bus(link)
+    deadline = time.monotonic() + (0.3 if fake_bus else BCM_BUSY_RETRY_S)
+    todo: tuple[int, ...] = BCM_STATUS_DIDS
+    while todo:
+        busy: list[int] = []
+        for did in todo:
+            try:
+                values[did] = link.request_uds(bytes([0x22, did >> 8, did & 0xFF]), 0x62, timeout=1.2)[3:]
+                unread.pop(did, None)
+            except UdsNegativeResponse as exc:
+                if exc.nrc == 0x21:
+                    busy.append(did)
+                    unread[did] = "busy"
+                else:
+                    unread[did] = "refused"
+            except (*TRANSPORT_ERRORS, UnexpectedUdsResponse):
+                unread[did] = "no_answer"
+        if not busy or time.monotonic() >= deadline:
+            break
+        _keep_bcm_gateway_bus_awake(link, min_interval_s=1.2)
+        time.sleep(0.01 if fake_bus else 0.25)
+        todo = tuple(busy)
+    return values, unread
 
 
 def _read_bcm_dtcs_in_session(link: BcmCanLink) -> list[dict[str, Any]]:
@@ -2192,7 +2277,7 @@ def can_bcm_read_all(
             total_steps,
             tr("can.bcm.reading_component_protection_status_ffb_remote_key"),
         )
-        status = _read_bcm_status_in_session(link, include_nvm_slots=True, profile=profile)
+        status = _read_bcm_status_in_session(link, include_nvm_slots=True, profile=profile, reporter=reporter)
 
         reporter.step(
             3,
@@ -2436,7 +2521,7 @@ def can_bcm_status(
             2,
             tr("can.bcm.reading_component_protection_ks_ffb_remote_key"),
         )
-        status = _read_bcm_status_in_session(link, include_nvm_slots=include_nvm_slots, profile=profile)
+        status = _read_bcm_status_in_session(link, include_nvm_slots=include_nvm_slots, profile=profile, reporter=reporter)
         result: dict[str, Any] = {
             "ecu_kind": "bcm",
             "operation": "status",
@@ -2694,7 +2779,7 @@ def can_bcm_read_gfa(
             tr("can.bcm.reading_gfa_group_key_wfs_job_5"),
         )
         gfa_info = _read_bcm_gfa_in_session(link, profile, output_dir=eff_session_dir, reporter=reporter)
-        status = _read_bcm_status_in_session(link, include_nvm_slots=True, profile=profile)
+        status = _read_bcm_status_in_session(link, include_nvm_slots=True, profile=profile, reporter=reporter)
         result: dict[str, Any] = {
             "ecu_kind": "bcm",
             "operation": "read_gfa",
@@ -2776,7 +2861,7 @@ def can_bcm_read_keys(
             tr("can.bcm.reading_ika_gfa_wfs_ch_3_xcp"),
         )
         key_info = _read_bcm_keys_in_session(link, profile, output_dir=eff_session_dir, reporter=reporter)
-        status = _read_bcm_status_in_session(link, include_nvm_slots=True, profile=profile)
+        status = _read_bcm_status_in_session(link, include_nvm_slots=True, profile=profile, reporter=reporter)
 
         result: dict[str, Any] = {
             "ecu_kind": "bcm",
@@ -2805,6 +2890,27 @@ def can_bcm_read_keys(
         return result
 
 
+class BcmPartialKeyWriteError(RuntimeError):
+    """The BCM took the new IKA but not the GFA. `result` holds what is known."""
+
+    def __init__(self, message: str, result: dict[str, Any]) -> None:
+        super().__init__(message)
+        self.result = result
+
+
+@contextlib.contextmanager
+def _finish_despite_cancel(reporter: OperationReporter) -> Iterator[None]:
+    """Run a key write to its end. A cancel that arrives meanwhile has nothing left to stop."""
+    finished = False
+    try:
+        with reporter.uninterruptible():
+            yield
+            finished = True
+    except OperationCancelledError:
+        if not finished:
+            raise
+
+
 def can_bcm_write_keys(
     port: str,
     *,
@@ -2831,6 +2937,10 @@ def can_bcm_write_keys(
       the active key to `new_ika`.
     - Therefore, `new_ika` (`0x00BE`) is always written FIRST (encrypted under `current_ika`), and `new_gfa` (or
       `restore_gfa`) (`0x00BD`) is written SECOND (encrypted under the updated `active_ika`).
+
+    The BCM only acknowledges the keys here (`acknowledged`): `verified` stays None until they are read back with
+    `can_bcm_read_keys()`. `unconfirmed` lists what else is not known: "keys", "restart", "cp_status".
+    A GFA failure after the new IKA went in raises `BcmPartialKeyWriteError`, which carries the partial result.
     """
     cur_ika_bytes = _norm_current_ika_16b(current_ika, "current_ika")
     if cur_ika_bytes == BCM_CP_AES_CHECK_PT:
@@ -2892,154 +3002,182 @@ def can_bcm_write_keys(
         # does not deadlock Dcm in E_PENDING / NRC 0x78 on a bench with KL15 OFF (#379/#380/#382/#387/#399).
         _ensure_bcm_ks_nmh_active_before_write(link, reporter=reporter)
 
-        if new_ika_bytes is not None:
-            step_idx += 1
-            reporter.step(
-                step_idx,
-                total_steps,
-                tr("can.bcm.requesting_22_02f9_challenge_writing_individual_key"),
-            )
-            _keep_bcm_gateway_bus_awake(link, min_interval_s=0.5)
-            _enter_bcm_diagnostic_session(link, 0x03, timeout=1.5)
-            candidate_ikas: list[bytes] = [cur_ika_bytes]
-            if cur_ika_bytes in BCM_KNOWN_VIRGIN_IKAS:
-                for cand in BCM_KNOWN_VIRGIN_IKAS:
-                    if cand not in candidate_ikas:
-                        candidate_ikas.append(cand)
+        # Between 2E 00BE and 2E 00BD the BCM has no GFA: a cancel waits until both are in and on record.
+        with _finish_despite_cancel(reporter):
+            if new_ika_bytes is not None:
+                step_idx += 1
+                reporter.step(
+                    step_idx,
+                    total_steps,
+                    tr("can.bcm.requesting_22_02f9_challenge_writing_individual_key"),
+                )
+                _keep_bcm_gateway_bus_awake(link, min_interval_s=0.5)
+                _enter_bcm_diagnostic_session(link, 0x03, timeout=1.5)
+                candidate_ikas: list[bytes] = [cur_ika_bytes]
+                if cur_ika_bytes in BCM_KNOWN_VIRGIN_IKAS:
+                    for cand in BCM_KNOWN_VIRGIN_IKAS:
+                        if cand not in candidate_ikas:
+                            candidate_ikas.append(cand)
 
-            resp_be = b""
-            for cand_idx, cand_ika in enumerate(candidate_ikas):
-                ch_resp = _request_bcm_cp_challenge(link, timeout=3.0)
-                challenge_ika_hex = ch_resp[3:].hex()
-                container_ika = bcm_build_cp_key_container(cand_ika, new_ika_bytes, BCM_CP_KEY_TYPE_IKA)
-                try:
-                    resp_be = link.request_uds(b"\x2e\x00\xbe" + container_ika, 0x6E, timeout=6.0)
-                    used_cur_ika = cand_ika
-                    break
-                except UdsNegativeResponse as exc_be:
-                    if exc_be.nrc in (0x31, 0x35):
-                        if cand_idx + 1 < len(candidate_ikas):
-                            next_cand = candidate_ikas[cand_idx + 1]
-                            reporter.info(
-                                tr(
-                                    "can.bcm.virgin_ika_candidate_rejected_retrying",
-                                    nrc=f"0x{exc_be.nrc:02X}",
-                                    next_ika=_mask_key_hex(next_cand),
+                resp_be = b""
+                for cand_idx, cand_ika in enumerate(candidate_ikas):
+                    ch_resp = _request_bcm_cp_challenge(link, timeout=3.0)
+                    challenge_ika_hex = ch_resp[3:].hex()
+                    container_ika = bcm_build_cp_key_container(cand_ika, new_ika_bytes, BCM_CP_KEY_TYPE_IKA)
+                    try:
+                        resp_be = link.request_uds(b"\x2e\x00\xbe" + container_ika, 0x6E, timeout=6.0)
+                        used_cur_ika = cand_ika
+                        break
+                    except UdsNegativeResponse as exc_be:
+                        if exc_be.nrc in (0x31, 0x35):
+                            if cand_idx + 1 < len(candidate_ikas):
+                                next_cand = candidate_ikas[cand_idx + 1]
+                                reporter.info(
+                                    tr(
+                                        "can.bcm.virgin_ika_candidate_rejected_retrying",
+                                        nrc=f"0x{exc_be.nrc:02X}",
+                                        next_ika=_mask_key_hex(next_cand),
+                                    )
                                 )
-                            )
-                            continue
-                        raise RuntimeError(
-                            tr(
-                                "can.bcm.write_00be_rejected_nrc35_wrong_current_ika",
-                                nrc=f"0x{exc_be.nrc:02X}",
-                            )
-                        ) from exc_be
-                    raise
-            if resp_be[:3] != b"\x6e\x00\xbe":
-                raise RuntimeError(f"Unexpected 2E 00BE response: {resp_be.hex()}")
-            ika_written = True
-            active_ika = new_ika_bytes
-            reporter.info(
-                tr("can.bcm.new_ika_accepted_09_bcm_6e_00be", mask_key_hex=_mask_key_hex(new_ika_bytes))
-            )
-            if new_gfa_bytes is not None and not _is_in_memory_bus(link):
-                time.sleep(0.15)
+                                continue
+                            raise RuntimeError(
+                                tr(
+                                    "can.bcm.write_00be_rejected_nrc35_wrong_current_ika",
+                                    nrc=f"0x{exc_be.nrc:02X}",
+                                )
+                            ) from exc_be
+                        raise
+                if resp_be[:3] != b"\x6e\x00\xbe":
+                    raise RuntimeError(f"Unexpected 2E 00BE response: {resp_be.hex()}")
+                ika_written = True
+                active_ika = new_ika_bytes
+                reporter.info(
+                    tr("can.bcm.new_ika_accepted_09_bcm_6e_00be", mask_key_hex=_mask_key_hex(new_ika_bytes))
+                )
+                if new_gfa_bytes is not None and not _is_in_memory_bus(link):
+                    time.sleep(0.15)
 
-        if new_gfa_bytes is not None:
-            step_idx += 1
-            reporter.step(
-                step_idx,
-                total_steps,
-                tr("can.bcm.requesting_22_02f9_challenge_writing_vehicle_group"),
-            )
-            try:
-                ch_resp = _request_bcm_cp_challenge(link, timeout=3.0)
-                challenge_gfa_hex = ch_resp[3:].hex()
-                container_gfa = bcm_build_cp_key_container(active_ika, new_gfa_bytes, BCM_CP_KEY_TYPE_GFA)
+            if new_gfa_bytes is not None:
+                step_idx += 1
+                reporter.step(
+                    step_idx,
+                    total_steps,
+                    tr("can.bcm.requesting_22_02f9_challenge_writing_vehicle_group"),
+                )
                 try:
-                    resp_bd = link.request_uds(b"\x2e\x00\xbd" + container_gfa, 0x6E, timeout=6.0)
-                except UdsNegativeResponse as exc_bd:
-                    if exc_bd.nrc == 0x22 and not ika_written:
-                        raise RuntimeError(tr("can.bcm.virgin_bcm_requires_00be_before_00bd")) from exc_bd
-                    raise
-                if resp_bd[:3] != b"\x6e\x00\xbd":
-                    raise RuntimeError(f"Unexpected 2E 00BD response: {resp_bd.hex()}")
-            except Exception as exc:
-                if ika_written:
-                    profile_partial = bcm_detect_profile(passport, sw_profile=sw_profile)
-                    partial_res: dict[str, Any] = {
-                        "ecu_kind": "bcm",
-                        "operation": "write_keys_partial",
-                        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
-                        "via_gateway": bool(via_gateway),
-                        "gateway_bridged": bool(bridged),
-                        "profile": profile_partial,
-                        "passport": passport,
-                        "ika_written": True,
-                        "gfa_written": False,
-                        "active_ika_hex": active_ika.hex(),
-                        "new_gfa_hex": new_gfa_bytes.hex() if new_gfa_bytes else "",
-                        "challenge_ika_hex": challenge_ika_hex,
-                        "challenge_gfa_hex": challenge_gfa_hex,
-                        "error": str(exc),
-                    }
-                    partial_dir = _resolve_bcm_session_dir(
-                        passport,
-                        profile_partial,
-                        "bcm_write_keys_partial",
-                        session_dir=session_dir,
-                        out_root=out_root,
-                        dumps=False,
-                        reporter=reporter,
-                    )
-                    _try_save_bcm_session_report(partial_res, partial_dir, reporter=reporter)
-                    raise RuntimeError(
-                        tr(
-                            "can.bcm.warning_new_ika_active_ika_was_already",
-                            active_ika=active_ika.hex().upper(),
-                            exc=exc,
+                    ch_resp = _request_bcm_cp_challenge(link, timeout=3.0)
+                    challenge_gfa_hex = ch_resp[3:].hex()
+                    container_gfa = bcm_build_cp_key_container(active_ika, new_gfa_bytes, BCM_CP_KEY_TYPE_GFA)
+                    try:
+                        resp_bd = link.request_uds(b"\x2e\x00\xbd" + container_gfa, 0x6E, timeout=6.0)
+                    except UdsNegativeResponse as exc_bd:
+                        if exc_bd.nrc == 0x22 and not ika_written:
+                            raise RuntimeError(tr("can.bcm.virgin_bcm_requires_00be_before_00bd")) from exc_bd
+                        raise
+                    if resp_bd[:3] != b"\x6e\x00\xbd":
+                        raise RuntimeError(f"Unexpected 2E 00BD response: {resp_bd.hex()}")
+                except Exception as exc:
+                    if ika_written:
+                        profile_partial = bcm_detect_profile(passport, sw_profile=sw_profile)
+                        partial_res: dict[str, Any] = {
+                            "ecu_kind": "bcm",
+                            "operation": "write_keys_partial",
+                            "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+                            "via_gateway": bool(via_gateway),
+                            "gateway_bridged": bool(bridged),
+                            "profile": profile_partial,
+                            "passport": passport,
+                            "ika_written": True,
+                            "gfa_written": False,
+                            "active_ika_hex": active_ika.hex(),
+                            "new_gfa_hex": new_gfa_bytes.hex() if new_gfa_bytes else "",
+                            "challenge_ika_hex": challenge_ika_hex,
+                            "challenge_gfa_hex": challenge_gfa_hex,
+                            "error": str(exc),
+                        }
+                        partial_dir = _resolve_bcm_session_dir(
+                            passport,
+                            profile_partial,
+                            "bcm_write_keys_partial",
+                            session_dir=session_dir,
+                            out_root=out_root,
+                            dumps=False,
+                            reporter=reporter,
                         )
-                    ) from exc
-                raise
-            gfa_written = True
-            reporter.info(
-                tr("can.bcm.group_key_gfa_accepted_09_bcm_6e", mask_key_hex=_mask_key_hex(new_gfa_bytes))
+                        partial_res["acknowledged"] = True
+                        partial_res["verified"] = False
+                        partial_res["unconfirmed"] = ["keys", "gfa", "cp_status"]
+                        _try_save_bcm_session_report(partial_res, partial_dir, reporter=reporter)
+                        report = partial_res.get("report_txt_path")
+                        # Errors end up in logs, so the key itself is shown only if no report holds it.
+                        text = (
+                            tr("can.bcm.ika_written_gfa_failed", path=report, exc=exc)
+                            if report
+                            else tr(
+                                "can.bcm.warning_new_ika_active_ika_was_already",
+                                active_ika=active_ika.hex().upper(),
+                                exc=exc,
+                            )
+                        )
+                        raise BcmPartialKeyWriteError(text, partial_res) from exc
+                    raise
+                gfa_written = True
+                reporter.info(
+                    tr("can.bcm.group_key_gfa_accepted_09_bcm_6e", mask_key_hex=_mask_key_hex(new_gfa_bytes))
+                )
+
+            # The keys are in: whatever fails from here on must not hide that.
+            reset_ok = False
+            if hard_reset:
+                with contextlib.suppress(*_LINK_ERRORS):
+                    reset_ok = _hard_reset_and_wait_bcm(link)
+                if not reset_ok:
+                    reporter.warning(tr("can.bcm.write_restart_failed"))
+
+            status_after: dict[str, Any] = {}
+            try:
+                status_after = _read_bcm_status_in_session(link, include_nvm_slots=False, reporter=reporter)
+            except _LINK_ERRORS:
+                reporter.warning(tr("can.bcm.cp_status_unread"))
+            unconfirmed = ["keys"]
+            if not reset_ok:
+                unconfirmed.append("restart")
+            if not reset_ok or status_after.get("cp_mismatch_counter") is None:
+                unconfirmed.append("cp_status")  # before a restart the counter still belongs to the old keys
+            reporter.warning(tr("can.bcm.keys_not_read_back"))
+            profile_w = bcm_detect_profile(passport, sw_profile=sw_profile)
+            result_w: dict[str, Any] = {
+                "ecu_kind": "bcm",
+                "operation": "write_keys",
+                "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+                "via_gateway": bool(via_gateway),
+                "gateway_bridged": bool(bridged),
+                "profile": profile_w,
+                "passport": passport,
+                "ika_written": ika_written,
+                "gfa_written": gfa_written,
+                "used_current_ika_hex": used_cur_ika.hex(),
+                "active_ika_hex": active_ika.hex(),
+                "new_gfa_hex": new_gfa_bytes.hex() if new_gfa_bytes else "",
+                "challenge_ika_hex": challenge_ika_hex,
+                "challenge_gfa_hex": challenge_gfa_hex,
+                "hard_reset_requested": bool(hard_reset),
+                "hard_reset_sent": reset_ok,
+                "acknowledged": True,
+                "verified": None,
+                "unconfirmed": unconfirmed,
+                "status_after": status_after,
+            }
+            eff_session_dir = _resolve_bcm_session_dir(
+                passport,
+                profile_w,
+                "bcm_write_keys",
+                session_dir=session_dir,
+                out_root=out_root,
+                dumps=False,
+                reporter=reporter,
             )
-
-        reset_ok = False
-        if hard_reset:
-            reset_ok = _hard_reset_and_wait_bcm(link)
-
-        status_after = _read_bcm_status_in_session(link, include_nvm_slots=False)
-        profile_w = bcm_detect_profile(passport, sw_profile=sw_profile)
-        result_w: dict[str, Any] = {
-            "ecu_kind": "bcm",
-            "operation": "write_keys",
-            "timestamp_utc": datetime.now(timezone.utc).isoformat(),
-            "via_gateway": bool(via_gateway),
-            "gateway_bridged": bool(bridged),
-            "profile": profile_w,
-            "passport": passport,
-            "ika_written": ika_written,
-            "gfa_written": gfa_written,
-            "used_current_ika_hex": used_cur_ika.hex(),
-            "active_ika_hex": active_ika.hex(),
-            "new_gfa_hex": new_gfa_bytes.hex() if new_gfa_bytes else "",
-            "challenge_ika_hex": challenge_ika_hex,
-            "challenge_gfa_hex": challenge_gfa_hex,
-            "hard_reset_sent": reset_ok,
-            "status_after": status_after,
-        }
-        eff_session_dir = _resolve_bcm_session_dir(
-            passport,
-            profile_w,
-            "bcm_write_keys",
-            session_dir=session_dir,
-            out_root=out_root,
-            dumps=False,
-            reporter=reporter,
-        )
-        _try_save_bcm_session_report(result_w, eff_session_dir, reporter=reporter)
+            _try_save_bcm_session_report(result_w, eff_session_dir, reporter=reporter)
         return result_w
 
 

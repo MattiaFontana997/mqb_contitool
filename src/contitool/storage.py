@@ -14,6 +14,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
+from datetime import datetime, timezone
 import hashlib
 import json
 import os
@@ -239,10 +241,29 @@ def changed_ranges(a: bytes, b: bytes, *, merge_gap: int = 16) -> list[tuple[int
     return out
 
 
-def record_flashed(unit_dir: Path, files: dict[str, Path], session: Path, base_fallback: dict[str, Path]) -> Path:
+def found_matching(session: Path, kind: str) -> bool:
+    """A write session read this area, found it equal to the file and programmed nothing, so its own record says."""
+    folder = session / kind
+    try:
+        res = json.loads((folder / f"{kind}_write_result.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return (isinstance(res, dict) and bool(res.get("already_matching")) and not res.get("flash_commands_sent")
+            and not (folder / "uds_first").exists())
+
+
+def record_flashed(
+    unit_dir: Path,
+    files: dict[str, Path],
+    session: Path,
+    base_fallback: dict[str, Path],
+    verified: Collection[str] = (),
+) -> Path:
     """What the gateway holds after a write, as dumps/<date>_flashed with a manifest of what changed against
     base_read. `files`: area file name -> the file now true for the ECU. Without a base_read yet, the backups the
-    write took first (`*_before.bin` in `session`) become it, else `base_fallback` (the files the write started from)."""
+    write took first (`*_before.bin` in `session`) become it, else `base_fallback` (the files the write started from).
+    `verified`: names of the areas read back from the ECU in this session and equal to these files. An area that
+    already was equal, so that nothing was programmed, is marked as such."""
     dumps = unit_dir / DUMPS
     base = dumps / BASE_READ
     if not base.exists():
@@ -261,6 +282,10 @@ def record_flashed(unit_dir: Path, files: dict[str, Path], session: Path, base_f
         shutil.copy2(p, out / name)
         now = p.read_bytes()
         entry: dict[str, Any] = {"sha256": hashlib.sha256(now).hexdigest()}
+        if name in verified:
+            entry["verified_at"] = datetime.now(timezone.utc).isoformat()
+            if found_matching(session, Path(name).stem.lower()):
+                entry["already_matching"] = True
         ref = base / name
         if ref.is_file():
             old = ref.read_bytes()

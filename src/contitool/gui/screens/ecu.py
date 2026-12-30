@@ -3,6 +3,9 @@ the right, and a panel saying which dumps changed and how each of them gets back
 
 from __future__ import annotations
 
+from collections.abc import Callable
+import contextlib
+import json
 from pathlib import Path
 import shutil
 import time
@@ -86,6 +89,7 @@ from contitool.core import (
 )
 from contitool.core import dtc
 from contitool.core.constants import DFLASH_FSC_BASE_OFF, DFLASH_FSC_STRIDE, DFLASH_SWAP_NVM_OFF, FBL_MOD_OFFSET, ZDC_DATASET_SPECS
+from contitool.gui import freshness
 from contitool.gui.connection import CanConnection, ensure_ready
 from contitool.gui.dialogs.cp import CpBindDialog
 from contitool.gui.dialogs.crypto import FscDialog, OdxSignDialog, RsaKeyDialog, SwapActivateDialog
@@ -120,7 +124,7 @@ from contitool.gui.widgets.setting_row import SettingRow
 from contitool.gui.widgets.unit_screen import UnitScreen
 from contitool.gui.worker import OperationRunner
 from contitool.gui.workspace import CANDIDATES, KINDS, NAMES, OPTIONAL_KINDS, Workspace
-from contitool.storage import AREA_FILES, changed_ranges, has_full_read, new_session, record_flashed, unit_of_cflash
+from contitool.storage import AREA_FILES, changed_ranges, found_matching, has_full_read, new_session, record_flashed, unit_of_cflash
 from contitool.i18n import localized, subscribe_lang_change, tr
 
 GROUPS = (("main", ("cp", "eng", "swap", "zdc", "dtc", "filter")), ("service", ("boot", "hw")))
@@ -144,6 +148,25 @@ def _title(key: str) -> str:
     }[key]
 
 
+def _area_outcome(record: Path, finished: bool) -> str:
+    """"verified" | "matching" (equal already, nothing written) | "unverified" | "untouched", from the record a write
+    function leaves even when it fails."""
+    if found_matching(record.parent.parent, record.parent.name):
+        return "matching"
+    if finished:
+        return "verified"
+    try:
+        res = json.loads(record.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        # Without a readable record it failed before any command, unless it got far enough to leave these.
+        began = record.exists() or any((record.parent / name).exists() for name in ("backup", "uds_first"))
+        return "unverified" if began else "untouched"
+    readback = res.get("readback")
+    if res.get("complete") or res.get("already_matching") or (isinstance(readback, dict) and readback.get("reference_match")):
+        return "verified"
+    return "unverified" if res.get("flash_commands_sent") else "untouched"
+
+
 class EcuScreen(UnitScreen):
     """Identity card, function list + page, and the changed-dumps panel for the open gateway."""
 
@@ -151,6 +174,7 @@ class EcuScreen(UnitScreen):
     restore_requested = Signal()
     terminal_requested = Signal(str)  # a UDS request to open in the CAN terminal
     note = Signal(str)  # a line for the log
+    gateway_written = Signal()  # a write was started: what other units reported about CP before it is outdated
 
     def __init__(
         self,
@@ -173,6 +197,7 @@ class EcuScreen(UnitScreen):
         self._swap_at = ""
         self._key_file: Path | None = None  # last key generated or picked, offered again when signing
         self._folder: Path | None = None  # the gateway the three above belong to
+        self.bcm_state: Callable[[], dict[str, Any] | None] | None = None  # what the open 09 BCM last reported
         self._page_actions = PageActions(self)
 
         outer = self._build_workspace("19", GROUPS, self._workspace_actions())
@@ -533,8 +558,19 @@ class EcuScreen(UnitScreen):
             for s in ((inf.dflash_slots or []) if inf else [])
             if s.spec.slot > 0 and not s.empty and s.kind == "PLAIN"
         ]
+        origin = {k: self.ws.origin(k) for k in ("cflash", "dflash") if self.ws.path(k) is not None}
+        if origin:
+            self._table(
+                lay,
+                tr("ui.ecu.data_shown_here"),
+                [(NAMES[k], freshness.state_text(state), freshness.clock(at)) for k, (state, at) in origin.items()],
+            )
         if bound:
-            self._table(lay, tr("ui.ecu.bound_key"), bound)
+            state, at = origin["dflash"]
+            shown = freshness.with_time(freshness.state_text(state), at)
+            self._table(lay, tr("ui.ecu.bound_key"), [(*b, shown) for b in bound])
+        self._bcm_status(lay)
+        self._learned_modules(lay, [addr for addr, _name in bound])
         ok, tip = self._need("cflash", "dflash")
         self._block(
             lay,
@@ -548,6 +584,54 @@ class EcuScreen(UnitScreen):
             lay,
             tr("ui.ecu.codeflash_dataflash_edits_go_into_gateway_via"),
         )
+
+    def _bcm_status(self, lay: QVBoxLayout) -> None:
+        """What the open BCM last reported about CP and KL15. Display only, no keys."""
+        bcm = self.bcm_state() if self.bcm_state is not None else None
+        if bcm is None:
+            return
+        rows = [(tr("ui.ecu.bcm_cp_state"), bcm["cp_text"])]
+        if bcm["kl15_text"]:
+            rows.append((tr("ui.bcm.kl15"), bcm["kl15_text"], freshness.clock(bcm["status_at"])))
+        self._table(lay, tr("ui.ecu.bcm_09_last_known"), rows)
+        self._note(lay, tr("ui.ecu.bound_is_not_cp_ok"))
+
+    def _learned_modules(self, lay: QVBoxLayout, bound: list[str]) -> None:
+        """Modules the gateway has learned for CP, as its external EEPROM says. Display only."""
+        inf = self.ws.info("eeprom")
+        e = inf.eeprom_info if inf else None
+        saved = self.ws.saved_eeprom()
+        if saved is not None:
+            e = saved[1].eeprom_info
+        if e is None or e.learned_cp_mask is None:
+            self._note(lay, tr("ui.ecu.learned_unknown"))
+            return
+        learned = [s.ecu_addr for s in e.learned_cp_slots]
+        if saved is not None:
+            source = freshness.with_time(tr("ui.ecu.other_reading"), saved[0].stat().st_mtime)
+        else:
+            state, at = self.ws.origin("eeprom")
+            source = freshness.with_time(freshness.state_text(state), at)
+        cf = self.ws.info("cflash")
+        bypassed = cf.cflash_info.mask_bypassed if cf and cf.cflash_info and cf.cflash_info.mask_vaddr is not None else None
+        check = {None: "ui.ecu.learned_check_unknown", True: "ui.ecu.learned_check_off", False: "ui.ecu.learned_check_on"}
+        self._table(
+            lay,
+            tr("ui.ecu.learned_title"),
+            [
+                (
+                    tr("ui.ecu.learned_modules"),
+                    ", ".join(learned) or tr("common.none"),
+                    source,
+                ),
+                (tr("ui.ecu.learned_check"), tr(check[bypassed]), ""),
+            ],
+        )
+        if saved is not None:
+            self._note(lay, tr("ui.ecu.learned_from_saved", folder=saved[0].parent.name))
+        missing = [addr for addr in bound if addr not in learned]
+        if missing and bypassed is not True:
+            self._note(lay, tr("ui.ecu.learned_missing", items=", ".join(missing)), tone="warn")
 
     def _page_eng(self, lay: QVBoxLayout) -> None:
         st = self._head(lay, "eng")
@@ -986,7 +1070,7 @@ class EcuScreen(UnitScreen):
             lay,
             tr("ui.ecu.gateway_fault_memory"),
             dtc_st,
-            tr("ui.ecu.fault_codes_stored_ecu_connect_can_adapter"),
+            tr("ui.ecu.dtc_read_restarts"),
             self._btn("dtc", tr("common.read_fault_codes"), lambda: self._dtc_run(False), "PrimaryBtn"),
             self._btn("dtc_clear", tr("common.clear_fault_codes"), lambda: self._dtc_run(True), "DangerBtn"),
         )
@@ -1204,6 +1288,15 @@ class EcuScreen(UnitScreen):
             tr("ui.ecu.read_over_csih1_via_ram_loader_included"),
             *ee_btns,
         )
+        if (saved := self.ws.saved_eeprom()) is not None:
+            self._note(
+                lay,
+                tr(
+                    "ui.ecu.eeprom_saved_elsewhere",
+                    folder=saved[0].parent.name,
+                    time=freshness.clock(saved[0].stat().st_mtime),
+                ),
+            )
         if ee_summary is not None:
             ee_rows: list[tuple[str, ...]] = []
             pn_sw = (ee_summary.part_number or "—") + (f"  SW {ee_summary.sw_version}" if ee_summary.sw_version else "")
@@ -1551,8 +1644,13 @@ class EcuScreen(UnitScreen):
         """(tag, tone, how it gets into the ECU) for one loaded dump."""
         if not self.ws.modified(kind):
             return tr("ui.ecu.unchanged"), "muted", tr("ui.ecu.nothing_write")
+        state, at = self.ws.origin(kind)
+        shown = freshness.with_time(freshness.state_text(state), at)
         if not self.ws.pending(kind):
-            return tr("ui.ecu.written"), "ok", tr("ui.ecu.already_ecu")
+            how = tr("ui.ecu.already_ecu") if state in (freshness.VERIFIED, freshness.MATCHING) else tr("ui.ecu.accepted_not_read_back")
+            return shown, freshness.TONES[state], how
+        if state == freshness.UNVERIFIED:
+            return shown, freshness.TONES[state], tr("ui.ecu.write_again_or_read")
         if kind == "cflash" and self._fbl_key_changed():
             return (
                 tr("ui.ecu.changed"),
@@ -2278,17 +2376,46 @@ class EcuScreen(UnitScreen):
         return new_session(self.conn.out_dir, unit_of_cflash(cf.read_bytes() if cf else None), kind)
 
     @staticmethod
-    def _record_flashed(unit_dir: Path, sdir: Path, now_files: dict[str, Path | None], base_files: dict[str, Path]) -> Path:
+    def _note_partial_write(sdir: Path, kinds: list[str], out: dict[str, Any], rep: Any) -> None:
+        """After a write that ended early: which areas are read back, which are uncertain, which were not touched."""
+        areas = {k: _area_outcome(sdir / k / f"{k}_write_result.json", k in out) for k in kinds}
+        out["areas"] = areas
+        if set(areas.values()) != {"untouched"}:
+            names = {
+                "verified": tr("ui.state.verified"),
+                "matching": tr("ui.state.matching"),
+                "unverified": tr("ui.state.unverified"),
+                "untouched": tr("ui.ecu.area_not_written"),
+            }
+            rep.warning(tr(
+                "ui.ecu.write_ended_early",
+                areas="; ".join(f"{NAMES[k]}: {names[v]}" for k, v in areas.items()),
+            ))
+        with contextlib.suppress(OSError):
+            sdir.mkdir(parents=True, exist_ok=True)
+            (sdir / "write_outcome.json").write_text(json.dumps({"areas": areas}, indent=2) + "\n", encoding="utf-8")
+
+    @staticmethod
+    def _record_flashed(
+        unit_dir: Path,
+        sdir: Path,
+        now_files: dict[str, Path | None],
+        base_files: dict[str, Path],
+        written: list[str],
+    ) -> Path:
         """What the ECU holds after the write, as the gateway's dumps/<date>_flashed: for each area written its readback
         (what the ECU answered, verified against what was meant), the loaded file for the rest. A bootloader that went
         in on the way (the engineering one) shows up the same way."""
         files: dict[str, Path] = {}
+        verified: list[str] = []
         for kind, name in zip(KINDS, AREA_FILES):
             rb = sdir / kind / name.replace(".bin", "_readback.bin")
             src = rb if rb.is_file() else now_files.get(kind)
             if src is not None:
                 files[name] = src
-        return record_flashed(unit_dir, files, sdir, base_files)
+                if rb.is_file() or kind in written:  # the write functions raise unless the ECU holds the file
+                    verified.append(name)
+        return record_flashed(unit_dir, files, sdir, base_files, verified)
 
     def _adopt_uflash(self, session_dir: Path) -> None:
         """After a bootloader write, show the Uflash actually read back from the ECU."""
@@ -2363,8 +2490,16 @@ class EcuScreen(UnitScreen):
 
         have_read = has_full_read(unit_dir)  # then each write reads only its own area
 
+        out: dict[str, Any] = {"session_dir": str(sdir)}
+
         def task(rep: Any) -> dict[str, Any]:
-            out: dict[str, Any] = {"session_dir": str(sdir)}
+            try:
+                return write_areas(rep)
+            except BaseException:
+                self._note_partial_write(sdir, pending_kinds, out, rep)
+                raise
+
+        def write_areas(rep: Any) -> dict[str, Any]:
             did_backup = have_read
             app_changed = cf_path is not None and (
                 cf_orig is None
@@ -2426,7 +2561,7 @@ class EcuScreen(UnitScreen):
                             zdc_blocks=zdc_blocks,
                             exc=exc,
                         ))
-            out["flashed"] = str(self._record_flashed(unit_dir, sdir, now_files, base_files))
+            out["flashed"] = str(self._record_flashed(unit_dir, sdir, now_files, base_files, pending_kinds))
             if check_swap:
                 try:
                     out["swap"] = can_swap_status(port, interface=iface, reporter=rep)
@@ -2437,6 +2572,7 @@ class EcuScreen(UnitScreen):
             return out
 
         def done(r: dict[str, Any]) -> None:
+            self.gateway_written.emit()
             flashed = Path(r["flashed"])
             self._folder = flashed  # the same ECU as it now is: what belongs to it stays
             self.ws.open_folder(flashed, source="can")  # what the ECU now holds; nothing left pending
@@ -2446,8 +2582,17 @@ class EcuScreen(UnitScreen):
             if r.get("dflash", {}).get("zdc_blocks_written"):  # the runner is still busy here: tell once it is done
                 QTimer.singleShot(0, lambda: QMessageBox.information(self, tr("ui.ecu.write_ecu"), _restart_note()))
 
+        def failed(_exc: BaseException) -> None:
+            areas = out.get("areas") or {}
+            if {"verified", "matching", "unverified"} & set(areas.values()):
+                self.gateway_written.emit()
+            self.ws.mark_written([k for k in pending_kinds if areas.get(k) == "verified"], verified=True)
+            self.ws.mark_written([k for k in pending_kinds if areas.get(k) == "matching"], matching=True)
+            self.ws.mark_unverified([k for k in pending_kinds if areas.get(k) == "unverified"])
+
         self.runner.run_task(
             tr("ui.ecu.writing_ecu_target_names", target_names=target_names),
             task,
             on_success=self._here(done),
+            on_failure=self._here(failed),
         )

@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QSizePolicy, QWidget
 
+from contitool.gui.cluster.cp import cluster_cp_pill, cluster_cp_view
 from contitool.gui.theme import set_tone
 from contitool.gui.widgets.fields import dump_size, ledger_row
 from contitool.gui.widgets.page import button, clear_layout, set_pill
@@ -228,15 +229,8 @@ def update_navigation(screen: FpkeScreen, *, active_link: Any) -> None:
         else:
             set_pill(screen.nav_rows["secrets"].pill, tr("ui.cluster.navigation.blank"), "warn")
 
-        cp_st = screen.document.dflash_info.get("component_protection_state") or {}
-        if cp_st.get("active"):
-            set_pill(screen.nav_rows["cp"].pill, "SAFE CP", "err")
-        elif cp_st.get("adapted") or any(
-            it["key_id"] == "ika_cp3" for it in screen.document.dflash_info.get("items", [])
-        ):
-            set_pill(screen.nav_rows["cp"].pill, tr("ui.cluster.navigation.adapted"), "ok")
-        else:
-            set_pill(screen.nav_rows["cp"].pill, "—", "muted")
+        set_pill(screen.nav_rows["cp"].pill, *cluster_cp_pill(screen))
+        screen.nav_rows["cp"].pill.setToolTip(cluster_cp_view(screen)[1])
 
         tp = screen.document.dflash_info.get("transponder_records") or {}
         learned = tp.get("learned_keys", 0)
@@ -273,7 +267,8 @@ def update_navigation(screen: FpkeScreen, *, active_link: Any) -> None:
             set_pill(screen.nav_rows["dataset"].pill, ds_pill_txt, ds_pill_tone)
     else:
         set_pill(screen.nav_rows["secrets"].pill, "—", "muted")
-        set_pill(screen.nav_rows["cp"].pill, "—", "muted")
+        set_pill(screen.nav_rows["cp"].pill, *cluster_cp_pill(screen))
+        screen.nav_rows["cp"].pill.setToolTip(cluster_cp_view(screen)[1])
         set_pill(screen.nav_rows["keys"].pill, "—", "muted")
         set_pill(screen.nav_rows["transfer"].pill, "", "muted")
         if "dataset" in screen.nav_rows:

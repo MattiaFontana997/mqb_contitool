@@ -108,6 +108,8 @@ _KEY_SHAPED = re.compile(
     r"|(?<![0-9a-f])(?<!\b[0-9a-f]{2}[ :\-])(?:[0-9a-f]{2}[ :\-]){15}[0-9a-f]{2}(?![0-9a-f])(?![ :\-][0-9a-f]{2}\b)",
     re.IGNORECASE,
 )
+# The program's own logs shorten a key to its first and last two bytes: "1A2B...3C4D". Those are key bytes too.
+_KEY_PREVIEW = re.compile(r"(?<![0-9a-z])[0-9a-f]{4}(?:\.\.\.|…)[0-9a-f]{4}(?![0-9a-z])", re.IGNORECASE)
 # These lengths belong to harmless values too, so they need a marker on the same line that no language translates:
 # 10 bytes are also a CAN ID with a short frame in driver logs, 32 bytes (the FD11 slot key) are also a SHA-256.
 _MARKED_SECRET = re.compile(
@@ -206,6 +208,7 @@ def _mask_lines(text: str) -> str:
     text = _LABELED_SECRET.sub(r"\1[REDACTED]", text)
     text = _MARKED_SECRET.sub(r"\1\2[REDACTED]", text)
     text = _KEY_SHAPED.sub("[REDACTED]", text)
+    text = _KEY_PREVIEW.sub("[REDACTED]", text)
     return mask_frames(_FAZIT.sub(r"\1********", _VIN.sub(_mask_vin_match, text)))
 
 

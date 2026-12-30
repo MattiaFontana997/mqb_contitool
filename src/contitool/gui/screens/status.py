@@ -16,6 +16,7 @@ from contitool.core import (
 )
 from contitool.can.workflows import SWAP_STATUS_ACTIVE
 from contitool.core.analyzer import analyze_dflash_swap
+from contitool.gui import freshness
 from contitool.gui.workspace import Workspace
 from contitool.i18n import localized, source_pair, tr
 
@@ -58,11 +59,14 @@ def component_protection(ws: Workspace) -> State:
             key="stock",
         )
     if mode in ("HYBRID", "GLOBAL_PLAIN"):
+        local = bound and ws.origin("dflash")[0] in (freshness.LOCAL, freshness.UNVERIFIED)
         detail = (
             tr("ui.status.factory_modules_untouched_bound_bound_key", bound=bound)
             if mode == "HYBRID"
             else tr("ui.status.all_modules_checked_against_plaintext_key")
         )
+        if local:
+            detail = f"{detail} {tr('ui.status.bound_not_in_ecu')}"
         return State(tr("ui.status.modified"), "info", detail, key="modified")
     return State(
         tr("ui.status.unrecognised"),

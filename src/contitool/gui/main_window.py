@@ -246,6 +246,9 @@ class MainWindow(QMainWindow):
         self.bus_screen.open_elv_workspace_requested.connect(self._on_bus_open_elv_workspace)
         self.bus_screen.open_terminal_requested.connect(self._on_bus_open_terminal)
         self.bus_screen.back_requested.connect(lambda: self.switch_ecu_view("start"))
+        self.ecu_screen.bcm_state = self.bcm_screen.cp_summary
+        self.ecu_screen.gateway_written.connect(self.bcm_screen.mark_cp_outdated)
+        self.bcm_screen.changed.connect(self.ecu_screen.refresh)
         self.ecu_screen.report_requested.connect(self.show_report)
         self.ecu_screen.restore_requested.connect(lambda: self.restore_backup(force_j533=True))
         self.ecu_screen.terminal_requested.connect(self._open_in_terminal)
@@ -1892,6 +1895,8 @@ class MainWindow(QMainWindow):
         self.runner.run_task(
             tr("ui.main_window.writing_backup_ecu_names", names=names),
             lambda rep: can_restore_backup(port, files, kinds, interface=iface, session_dir=sdir, reporter=rep),
+            on_success=lambda _res: self.bcm_screen.mark_cp_outdated(),
+            on_failure=lambda _exc: self.bcm_screen.mark_cp_outdated(),
         )
 
     def _pick_next_active_screen(self) -> str:
