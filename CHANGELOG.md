@@ -1,11 +1,65 @@
 # Changelog / История изменений
 
+## 2.3.0-rc63-fork.7 — 2026-12-30
+
+> [!NOTE]
+> Modifiche all'interfaccia. I test automatici usano solo dati sintetici: **nessuna validazione completa su centraline reali**. Protocolli, scritture e autenticazione sono invariati.
+>
+> Interface changes. The automatic tests use synthetic data only: **not fully validated on real units**. Protocols, writes and authentication are unchanged.
+
+### 🇮🇹 Versione pubblicata
+
+Questo è il primo codice pubblicato dopo fork.4 e riunisce fork.5, fork.6 e fork.7. Il confronto tra la chiave IKA del gateway e quella del BCM, presente nelle build locali fork.5–fork.7 con i relativi avvisi di scrittura, **non è incluso**. Le pagine mostrano solo gli stati letti. L'adattamento della protezione componenti va eseguito con la procedura autorizzata del costruttore.
+
+### 🇬🇧 Published version
+
+This is the first code published after fork.4 and brings fork.5, fork.6 and fork.7 together. The comparison of the gateway IKA with that of the BCM, which the local fork.5–fork.7 builds had along with its write warnings, is **not included**. The pages only show the states that were read. Component Protection is to be adapted with the manufacturer's authorized procedure.
+
+### 🇮🇹 Modifiche rispetto a 2.3.0-rc63-fork.6
+
+- **EEPROM del gateway:** se i dump aperti non la contengono, vengono indicati un'altra lettura salvata dello stesso gateway e i moduli CP appresi che riporta.
+- **Aree già identiche:** risultano «Già identica, non scritta» invece di «Scrittura verificata».
+- **Chiavi:** IKA e GFA mai lette risultano «non letta».
+- **Codici guasto:** la pagina del gateway avvisa che leggere o cancellare riavvia il gateway; quella del BCM mostra l'ora di lettura.
+- **BCM:** «SAFE CP» diventa «CP ATTIVA». La codifica è visibile; se è tutta a zero viene spiegato che può essere normale e che non indica un guasto. Molti BCM MQB dal model year 2018 circa usano i canali di adattamento ([Ross-Tech Wiki, VW Golf VII (5G/AU)](<https://wiki.ross-tech.com/wiki/index.php/VW_Golf_VII_(5G/AU)>)).
+- **Quadro strumenti (FPK_E e Kombi):** «SAFE CP» e «adattato» lasciano il posto agli stessi stati del BCM: CP attiva, non attiva, sconosciuta e non aggiornata. Il testo precisa che lo stato proviene dal dump di memoria. La sola presenza della chiave IKA non appare più in verde.
+- **BCM:** la voce «Protezione componenti» mostra lo stato CP anche quando le chiavi non sono state lette.
+
+### 🇬🇧 Changes since 2.3.0-rc63-fork.6
+
+- **Gateway EEPROM:** when the open dumps have none, another saved reading of the same gateway is pointed out, with the learned CP modules it lists.
+- **Areas already identical:** shown as “Already identical, not written” instead of “Write verified”.
+- **Keys:** IKA and GFA that were never read are shown as “not read”.
+- **Fault codes:** the gateway page says that reading or clearing restarts the gateway; the BCM page shows when the codes were read.
+- **BCM:** “SAFE CP” becomes “CP ACTIVE”. The coding is shown; when it is all zeros, a note says that this can be normal and is not a fault. Many MQB BCMs from about model year 2018 use adaptation channels instead ([Ross-Tech Wiki, VW Golf VII (5G/AU)](<https://wiki.ross-tech.com/wiki/index.php/VW_Golf_VII_(5G/AU)>)).
+- **Instrument cluster (FPK_E and Kombi):** “SAFE CP” and “adapted” give way to the same states as on the BCM: CP active, inactive, unknown and not up to date. The text says that the state comes from the memory dump. Merely having an IKA is no longer shown in green.
+- **BCM:** the “Component protection” row shows the CP state even when the keys were not read.
+
+## 2.3.0-rc63-fork.6 — 2026-12-30
+
+> [!NOTE]
+> I test automatici usano solo dati sintetici: **nessuna validazione completa su centraline reali**. La lettura dello stato del BCM ha una richiesta in più (`22 1992`); scritture e autenticazione sono invariate.
+>
+> The automatic tests use synthetic data only: **not fully validated on real units**. Reading the BCM status sends one more request (`22 1992`); writes and authentication are unchanged.
+
+### 🇮🇹 Modifiche rispetto a 2.3.0-rc63-fork.5
+
+- **KL15:** lo stato del BCM mostra il quadro acceso come lo vede il BCM, e segnala quando può dipendere solo dal segnale di risveglio inviato da ContiTool.
+- **Moduli appresi per la CP:** la pagina IKA/CP mostra in sola lettura l'elenco della EEPROM del gateway, il controllo nel firmware e i moduli associati con chiave ma assenti dall'elenco.
+- **Rapporto problemi:** vengono nascoste anche le chiavi abbreviate (primi e ultimi 2 byte). Il file `session.log` originale le contiene ancora.
+
+### 🇬🇧 Changes since 2.3.0-rc63-fork.5
+
+- **KL15:** the BCM status shows the ignition as the BCM sees it, and says when it may only come from ContiTool's own wake-up signal.
+- **Modules learned for CP:** the IKA/CP page shows, read only, the list in the gateway EEPROM, the firmware check, and modules bound with a key but missing from the list.
+- **Problem report:** shortened keys (first and last 2 bytes) are hidden too. The original `session.log` still contains them.
+
 ## 2.3.0-rc63-fork.5 — 2026-12-29
 
 > [!NOTE]
-> Modifiche al BCM J519, provate solo con dati sintetici: **nessuna prova su centraline reali**. I protocolli CAN sono invariati.
+> Modifiche al BCM J519. I test automatici usano solo dati sintetici: **nessuna validazione completa su centraline reali**. I protocolli CAN sono invariati.
 >
-> Changes to the BCM J519, tested with synthetic data only: **not tried on real units**. The CAN protocols are unchanged.
+> Changes to the BCM J519. The automatic tests use synthetic data only: **not fully validated on real units**. The CAN protocols are unchanged.
 
 ### 🇮🇹 Modifiche rispetto a 2.3.0-rc63-fork.4
 
@@ -19,6 +73,10 @@
 - **Percorsi lunghi su Windows:** i file temporanei hanno nomi brevi, così un rapporto o un backup il cui percorso rientra nel limite di Windows non va più perso.
 - **Produttore e stato:** la scrittura di chiavi e adattamenti è rifiutata sui BCM che dichiarano un altro produttore. Frequenza e stato CP non letti risultano non noti, non più «434.42 MHz» e «non attivo».
 - **Confronto BCM A/B:** nuova finestra che lavora solo sui backup, da File, dalla schermata iniziale o dalla pagina del BCM. Divide i dati in trasferibili, incompatibili, sconosciuti e soggetti ad adattamento autorizzato, senza mostrare chiavi.
+- **Adattamento IKA/CP, stati distinti:** l'interfaccia separa «Modificato localmente», «Scrittura completata», «Scrittura verificata» e «Verifica non riuscita», con l'ora. Lo stato CP è mostrato come confermato dal BCM, sconosciuto o non aggiornato; non diventa più verde senza una nuova lettura.
+- **BCM occupato (NRC 0x21):** dopo una scrittura le sole letture di stato vengono ripetute per qualche secondo. Se il BCM resta occupato, il risultato è segnalato come parziale con i dati mancanti.
+- **Chiavi del BCM:** una scrittura accettata resta «non riletta» finché non si leggono IKA e GFA; se la chiave letta è diversa, viene segnalato. Un riavvio non confermato produce un avviso. L'errore di una scrittura parziale indica il rapporto che contiene la nuova IKA, non la chiave; la chiave compare solo se il rapporto non si è potuto salvare.
+- **Scrittura del gateway interrotta:** DataFlash e CodeFlash hanno ciascuna il proprio esito, salvato in `write_outcome.json`.
 - **CLI:** `bcm write-nvm` ha le nuove opzioni `--with-monitored` e `--accept-unverified`. `--datasets-only` e `--keep-ffb` sono accettate ma non servono più.
 
 ### 🇬🇧 Changes since 2.3.0-rc63-fork.4
@@ -33,6 +91,10 @@
 - **Long paths on Windows:** temporary files have short names, so a report or backup whose path fits the Windows limit is no longer lost.
 - **Manufacturer and status:** keys and adaptations are not written to a BCM that names another manufacturer. A frequency or CP state that was not read is unknown, no longer "434.42 MHz" and "not active".
 - **BCM A/B comparison:** a new window that works on backups only, from File, the start screen or the BCM page. It sorts the data into transferable, incompatible, unknown and subject to authorized adaptation, and shows no keys.
+- **IKA/CP adaptation, separate states:** the interface tells "Changed locally", "Write completed", "Write verified" and "Verification failed" apart, with the time. The CP state is shown as confirmed by the BCM, unknown or not up to date; it no longer turns green without a new read.
+- **Busy BCM (NRC 0x21):** after a write only the status reads are repeated for a few seconds. When the BCM stays busy, the result is reported as partial with the missing values.
+- **BCM keys:** an accepted write stays "not read back" until IKA and GFA are read; a different key is reported. An unconfirmed restart gives a warning. The error of a partial write names the report that holds the new IKA, not the key; the key appears only when the report could not be saved.
+- **Interrupted gateway write:** DataFlash and CodeFlash each keep their own outcome, saved in `write_outcome.json`.
 - **CLI:** `bcm write-nvm` has the new options `--with-monitored` and `--accept-unverified`. `--datasets-only` and `--keep-ffb` are accepted but no longer needed.
 
 ## 2.3.0-rc63-fork.4 — 2026-12-28
