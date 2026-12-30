@@ -9,7 +9,7 @@
 <br>
 
 [![Русский](https://img.shields.io/badge/%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-README-2563EB?style=for-the-badge)](README.md)
-[![Fork v2.3.0-rc63-fork.4](https://img.shields.io/badge/Fork-v2.3.0--rc63--fork.4-7C3AED?style=for-the-badge)](https://github.com/MattiaFontana997/mqb_contitool)
+[![Fork v2.3.0-rc63-fork.5](https://img.shields.io/badge/Fork-v2.3.0--rc63--fork.5-7C3AED?style=for-the-badge)](https://github.com/MattiaFontana997/mqb_contitool)
 [![Official stable v2.2.1a](https://img.shields.io/badge/Official%20stable-v2.2.1a-16A34A?style=for-the-badge)](https://github.com/perkthefox/mqb_contitool/releases/latest)
 [![Official RC v2.3.0-rc63](https://img.shields.io/badge/Official%20RC-v2.3.0--rc63-D97706?style=for-the-badge)](https://github.com/perkthefox/mqb_contitool/releases/tag/v2.3.0-rc63)
 [![Platforms](https://img.shields.io/badge/GUI%20%2B%20CLI-Windows%20%7C%20macOS%20%7C%20Linux-0F172A?style=for-the-badge)](#quick-start)
@@ -32,7 +32,7 @@
 | **Pick this one** for rock-solid daily `J533` servicing. Switch to the `candidate` update channel in **Settings** anytime. | **Unstable channel:** features may fail, misbehave, or be outright broken. Bench use with full backups only — please report bugs in [Issues](https://github.com/perkthefox/mqb_contitool/issues). |
 | 👉 **[Download stable v2.2.1a](https://github.com/perkthefox/mqb_contitool/releases/latest)** | 👉 **[Try v2.3.0-rc63](https://github.com/perkthefox/mqb_contitool/releases/tag/v2.3.0-rc63)** |
 
-> **This repository is a [custom version](https://github.com/MattiaFontana997/mqb_contitool) of PerkTheFox's ContiTool, based on the official `v2.3.0-rc63`.** It adds the complete Italian interface, language pack management, extended settings and its own update check. [What it changes](CHANGELOG.md). This version is `v2.3.0-rc63-fork.4` and has no published packages yet: [run it from source or build it](#run-from-source-python-312). Everything marked “official” on this page, and every release link, leads to the original project, whose packages do not contain these changes.
+> **This repository is a [custom version](https://github.com/MattiaFontana997/mqb_contitool) of PerkTheFox's ContiTool, based on the official `v2.3.0-rc63`.** It adds the complete Italian interface, language pack management, extended settings and its own update check. [What it changes](CHANGELOG.md). This version is `v2.3.0-rc63-fork.5` and has no published packages yet: [run it from source or build it](#run-from-source-python-312). Everything marked “official” on this page, and every release link, leads to the original project, whose packages do not contain these changes.
 
 **New in `v2.3.0-rc28`.** Select an ECU in the list or on the vehicle diagram. To work offline, drop a folder or files into the window. These screenshots use test data.
 

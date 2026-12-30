@@ -1,6 +1,6 @@
 # Changelog / История изменений
 
-## Unreleased
+## 2.3.0-rc63-fork.5 — 2026-12-29
 
 > [!NOTE]
 > Modifiche al BCM J519, provate solo con dati sintetici: **nessuna prova su centraline reali**. I protocolli CAN sono invariati.
@@ -14,7 +14,9 @@
 - **Backup:** i nuovi file hanno una somma di controllo SHA-256. Un backup vecchio è accettato se il suo secondo file (`.json` / `.bin`) coincide, oppure con una conferma esplicita. Senza un backup salvato e riletto la scrittura non parte.
 - **Verifica:** ogni blocco viene riletto dopo la scrittura e di nuovo alla fine. In caso di errore viene ripristinato il contenuto precedente; se la connessione è persa, il messaggio indica i blocchi incerti e la cartella del backup.
 - **Riparazione B2000:** stesse verifiche. L'azzeramento del contatore CP non è più selezionato in automatico.
-- **Telecomandi FFB:** una frequenza diversa da quella del BCM viene rifiutata prima della cancellazione, e l'elenco dei telecomandi viene salvato prima. Dal quadro strumenti compare un avviso.
+- **Telecomandi FFB:** una frequenza diversa da quella del BCM viene rifiutata prima della cancellazione, e così una frequenza che il BCM non comunica o un telecomando di frequenza ignota (da CLI va indicato `--freq`). Vale anche per i dati del quadro strumenti e per la lettura delle chiavi, che cancella e riscrive i telecomandi. L'elenco dei telecomandi viene salvato prima; il programma non prova più altre frequenze dopo la cancellazione e un annullamento attende la fine della scrittura.
+- **Esito dei ripristini:** un ripristino risulta riuscito solo se il contenuto finale è stato riletto. Riavvio non confermato, connessione persa, adattatore scollegato, blocchi o telecomandi non riletti portano a un errore o a un avviso, mai a un successo. In questi casi `bcm` termina con codice 1.
+- **Percorsi lunghi su Windows:** i file temporanei hanno nomi brevi, così un rapporto o un backup il cui percorso rientra nel limite di Windows non va più perso.
 - **Produttore e stato:** la scrittura di chiavi e adattamenti è rifiutata sui BCM che dichiarano un altro produttore. Frequenza e stato CP non letti risultano non noti, non più «434.42 MHz» e «non attivo».
 - **Confronto BCM A/B:** nuova finestra che lavora solo sui backup, da File, dalla schermata iniziale o dalla pagina del BCM. Divide i dati in trasferibili, incompatibili, sconosciuti e soggetti ad adattamento autorizzato, senza mostrare chiavi.
 - **CLI:** `bcm write-nvm` ha le nuove opzioni `--with-monitored` e `--accept-unverified`. `--datasets-only` e `--keep-ffb` sono accettate ma non servono più.
@@ -26,7 +28,9 @@
 - **Backups:** new files carry a SHA-256 checksum. An older backup is accepted when its second file (`.json` / `.bin`) matches, or after an explicit confirmation. Without a backup that was saved and read back, no write starts.
 - **Verification:** every block is read back after writing and again at the end. After an error the previous content is put back; when the connection is lost, the message names the uncertain blocks and the backup folder.
 - **B2000 repair:** the same checks. Resetting the CP counter is no longer preselected.
-- **FFB remotes:** a frequency other than that of the BCM is refused before anything is erased, and the list of remotes is saved first. A transfer from the cluster shows a warning.
+- **FFB remotes:** a frequency other than that of the BCM is refused before anything is erased, and so are a frequency the BCM does not report and a remote whose frequency nobody states (`--freq` on the CLI). This includes data from the cluster and the key read, which erases and rewrites the remotes. The list of remotes is saved first; the program no longer tries other frequencies after erasing, and a cancel waits until the remotes are stored.
+- **Outcome of a restore:** it counts as successful only when the final content was read back. An unconfirmed restart, a lost connection, an unplugged adapter, and blocks or remotes that could not be read back end in an error or a warning, never in a success. `bcm` then exits with code 1.
+- **Long paths on Windows:** temporary files have short names, so a report or backup whose path fits the Windows limit is no longer lost.
 - **Manufacturer and status:** keys and adaptations are not written to a BCM that names another manufacturer. A frequency or CP state that was not read is unknown, no longer "434.42 MHz" and "not active".
 - **BCM A/B comparison:** a new window that works on backups only, from File, the start screen or the BCM page. It sorts the data into transferable, incompatible, unknown and subject to authorized adaptation, and shows no keys.
 - **CLI:** `bcm write-nvm` has the new options `--with-monitored` and `--accept-unverified`. `--datasets-only` and `--keep-ffb` are accepted but no longer needed.
