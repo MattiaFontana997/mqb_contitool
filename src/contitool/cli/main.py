@@ -2360,7 +2360,7 @@ def cmd_bcm(args: argparse.Namespace) -> int:
         out_path = clean_user_path(args.output)
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(out_txt + "\n", encoding="utf-8")
-    return 0
+    return 1 if res.get("verified") is False else 0
 
 
 def _parse_mrr_swap_groups(raw: str | None) -> tuple[int, int, int, int]:

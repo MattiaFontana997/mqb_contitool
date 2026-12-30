@@ -972,6 +972,7 @@ def test_bcm_wfs_80_02_nrc35_auto_recovers_via_xcp_gfa_fallback() -> None:
         gfa=wrong_cluster_gfa,
         k_ffb=k_ffb,
         keys=[{"serial_id": "532B3512", "rolling_counter": 100}],
+        freq_code=0x03,
         interface="slcan",
         bus=bus,
     )
@@ -1019,6 +1020,7 @@ def test_bcm_wfs_80_02_nrc35_raises_clear_bilingual_error_when_fallback_unavaila
             gfa=wrong_cluster_gfa,
             k_ffb=k_ffb,
             keys=[{"serial_id": "532B3512", "rolling_counter": 100}],
+            freq_code=0x03,
             interface="slcan",
             bus=bus_unv,
         )
@@ -1041,6 +1043,7 @@ def test_bcm_wfs_80_02_nrc35_raises_clear_bilingual_error_when_fallback_unavaila
             gfa=wrong_cluster_gfa,
             k_ffb=k_ffb,
             keys=[{"serial_id": "532B3512", "rolling_counter": 100}],
+            freq_code=0x03,
             interface="slcan",
             bus=bus_noxcp,
         )
@@ -1063,6 +1066,7 @@ def test_bcm_wfs_80_02_nrc35_raises_clear_bilingual_error_when_fallback_unavaila
             gfa=wrong_cluster_gfa,
             k_ffb=k_ffb,
             keys=[{"serial_id": "532B3512", "rolling_counter": 100}],
+            freq_code=0x03,
             interface="slcan",
             bus=bus_always35,
         )

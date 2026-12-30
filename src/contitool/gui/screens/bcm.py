@@ -1448,6 +1448,7 @@ class BcmScreen(UnitScreen):
             if field == "serial":
                 self._draft_ffb_rows[idx]["source"] = "manual"
                 self._draft_ffb_rows[idx].pop("flags_hex", None)
+                self._draft_ffb_rows[idx].pop("source_freq_code", None)
             self._ffb_drafts_dirty = True
 
     def _on_kc_text_changed(self, txt: str) -> None:
@@ -1509,6 +1510,8 @@ class BcmScreen(UnitScreen):
                     "in_bcm": bool(mk.get("in_bcm")),
                     "flags_hex": str(mk.get("flags_hex") or "000000"),
                 }
+                if mk.get("source_freq_code") is not None:
+                    row_entry["source_freq_code"] = int(mk["source_freq_code"])
                 if is_bcm_row:
                     row_entry["bcm_synced"] = bool(mk.get("bcm_synced"))
                     row_entry["desynced"] = bool(mk.get("desynced"))
@@ -2363,6 +2366,8 @@ class BcmScreen(UnitScreen):
             }
             if row_data.get("flags_hex"):
                 key_item["flags_hex"] = str(row_data["flags_hex"])
+            if row_data.get("source_freq_code") is not None:
+                key_item["source_freq_code"] = int(row_data["source_freq_code"])
             keys_list.append(key_item)
 
         if not keys_list:

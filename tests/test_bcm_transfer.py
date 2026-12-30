@@ -9,12 +9,15 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+import can
 import pytest
 from test_bcm import FakeBcmBus
 from test_rc39_issues import _FakeBcmAutosaRepairBus
 
 from contitool.can.bcm import (
     can_bcm_adapt_ffb,
+    can_bcm_read_gfa,
+    can_bcm_read_keys,
     can_bcm_read_nvm_backup,
     can_bcm_repair_nvm_and_b2000,
     can_bcm_write_keys,
@@ -23,7 +26,10 @@ from contitool.can.bcm import (
 from contitool.core.bcm import (
     BCM_NVM_FFB_PROTECTED_IDS,
     BCM_UDS_RX_ID,
+    BCM_UDS_TX_ID,
+    BCM_WFS_TX_ID,
     bcm_decode_status_dids,
+    bcm_encrypt_ffb_key_record,
     bcm_manufacturer,
     bcm_support_info,
 )
@@ -369,6 +375,48 @@ def test_blocks_lost_by_the_restart_are_reported(saved: Path, tmp_path: Path) ->
     assert not any(line.level == "success" for line in lines)
 
 
+@pytest.mark.parametrize("fault", ["refused", "gone", "unplugged"])
+def test_a_restore_whose_restart_is_not_confirmed_is_no_success(saved: Path, tmp_path: Path, fault: str) -> None:
+    class NoRestart(Unit):
+        def _handle_uds(self, pdu: bytes) -> None:
+            if pdu == b"\x11\x01":
+                if fault == "refused":
+                    return self._answer(b"\x7f\x11\x22")
+                self.dead = True
+                if fault == "unplugged":
+                    raise OSError("adapter unplugged")
+            super()._handle_uds(pdu)
+
+    unit = NoRestart()
+    reporter, lines = logs()
+    with pytest.raises(RuntimeError):
+        can_bcm_write_nvm_backup("fake", edited(saved, other_datasets), bus=unit, out_root=tmp_path / "b", reporter=reporter)
+    report = json.loads(next((tmp_path / "b").rglob("bcm_report.json")).read_text(encoding="utf-8"))
+    assert report["verified"] is False and report["nvm_warning"]
+    assert not any(line.level == "success" for line in lines)
+
+
+def test_a_restore_without_a_restart_is_not_called_verified(saved: Path, tmp_path: Path) -> None:
+    reporter, lines = logs()
+    result = can_bcm_write_nvm_backup(
+        "fake", edited(saved, other_datasets), hard_reset=False, bus=Unit(), out_root=tmp_path / "b", reporter=reporter
+    )
+    assert result["verified"] is False
+    assert not any(line.level == "success" for line in lines)
+
+
+def test_an_unplugged_adapter_names_the_blocks_left_open(saved: Path, tmp_path: Path) -> None:
+    unit = Unit()
+
+    def unplug() -> None:
+        unit.dead = True
+        raise OSError("adapter unplugged")
+
+    unit.on_write = unplug
+    with pytest.raises(RuntimeError, match="0x66"):
+        can_bcm_write_nvm_backup("fake", edited(saved, other_datasets), bus=unit, out_root=tmp_path / "b")
+
+
 def test_a_cancel_waits_until_the_blocks_are_complete(saved: Path, tmp_path: Path) -> None:
     unit = Unit()
     cancel = threading.Event()
@@ -388,7 +436,20 @@ def test_a_full_repair_leaves_keys_remotes_radio_and_cp_alone(tmp_path: Path) ->
     before = dict(unit.nvm_store)
     result = can_bcm_repair_nvm_and_b2000("fake", rewrite_all_nvm=True, bus=unit, out_root=tmp_path)
     assert unit.nvm_store == before and not set(unit.writes) & BCM_ADAPTATION_IDS
-    assert result["unverified_ids"] == ["0x20"] and result["b2000_cleared"] is True
+    assert result["verified"] is True and result["unverified_ids"] == [] and result["b2000_cleared"] is True
+
+
+@pytest.mark.parametrize("fault", ["changed", "unreadable"])
+def test_a_repair_that_cannot_confirm_a_block_is_no_success(tmp_path: Path, fault: str) -> None:
+    unit = Unit()
+    if fault == "changed":
+        unit.forgets_on_reset = {0x20: b"unknowN"}
+    else:
+        unit.on_write = lambda: unit.unreadable.add(0x20)
+    reporter, lines = logs()
+    result = can_bcm_repair_nvm_and_b2000("fake", rewrite_all_nvm=True, bus=unit, out_root=tmp_path, reporter=reporter)
+    assert result["unverified_ids"] == ["0x20"] and result["verified"] is False
+    assert not any(line.level == "success" for line in lines)
 
 
 def test_a_unit_with_adaptation_data_only_gets_nothing_rewritten(tmp_path: Path) -> None:
@@ -448,9 +509,117 @@ def test_remotes_of_another_frequency_are_refused_before_the_stored_ones_are_era
     assert (bus.ffb_serials, bus.ffb_counters, bus.k_ffb) == before
 
 
+class RemoteBus(FakeBcmBus):
+    """A BCM with one stored remote and, on request, one fault."""
+
+    def __init__(self, fault: str = "") -> None:
+        super().__init__(profile_id="ea_0511", freq_code=0x03)
+        self.fault = fault
+        self.k_ffb = bytes.fromhex("44" * 16)
+        self.ffb_serials[1], self.ffb_counters[1] = bytes.fromhex("0BADF00D"), (5).to_bytes(4, "big")
+        self.ffb_learned_mask = self.ffb_synced_mask = 1 << 1
+        self._sync_ffb_ram_mirror()
+        self.erased = self.stored = False
+        self.on_erase: Callable[[], None] = lambda: None
+
+    def _handle_uds(self, pdu: bytes) -> None:
+        if self.fault == "no frequency" and pdu == b"\x22\x0a\x65":
+            return self._enqueue_isotp(BCM_UDS_RX_ID, b"\x7f\x22\x31")
+        if self.fault == "unreadable" and self.stored and pdu[:1] == b"\x23":
+            return self._enqueue_isotp(BCM_UDS_RX_ID, b"\x7f\x23\x22")
+        super()._handle_uds(pdu)
+
+    def send(self, msg: can.Message, timeout: float | None = None) -> None:
+        if self.fault == "unreadable" and self.stored and msg.arbitration_id not in (BCM_UDS_TX_ID, BCM_WFS_TX_ID):
+            return  # the memory cannot be read the other way (XCP) either
+        super().send(msg, timeout)
+
+    def _handle_wfs(self, pdu: bytes) -> None:
+        if pdu[:2] == b"\x80\x01":
+            self.erased = True
+            self.on_erase()
+        if pdu[:2] == b"\x80\x02" and self.fault == "lost":
+            raise TimeoutError("connection lost")
+        super()._handle_wfs(pdu)
+        self.stored = pdu[:2] == b"\x80\x02"
+        if self.stored and self.fault == "not stored":
+            self.ffb_serials[1] = bytes(4)
+            self._sync_ffb_ram_mirror()
+
+
+def record(freq: int, *, k_ffb: str = "33") -> list[tuple[int, bytes]]:
+    return [(1, bcm_encrypt_ffb_key_record(bytes.fromhex(k_ffb * 16), 0xA1B2C3D4, rolling_counter=7, freq_code=freq))]
+
+
+@pytest.mark.parametrize("fault, remotes", [
+    ("no frequency", {"keys": REMOTE, "freq_code": 3}),
+    ("no frequency", {"entries": record(3)}),
+    ("no frequency", {"clear_all": True}),
+    ("", {"keys": REMOTE}),  # nobody says what the remote sends on
+    ("", {"keys": REMOTE, "freq_code": 2}),
+    ("", {"keys": [{**REMOTE[0], "source_freq_code": 2}], "freq_code": 3}),
+    ("", {"entries": record(2)}),
+    ("", {"entries": record(2), "freq_code": 3}),
+    ("", {"entries": record(3, k_ffb="55")}),  # cannot be decrypted
+])
+def test_stored_remotes_survive_an_unverified_frequency(tmp_path: Path, fault: str, remotes: dict[str, Any]) -> None:
+    bus = RemoteBus(fault)
+    with pytest.raises(RuntimeError):
+        can_bcm_adapt_ffb("fake", gfa=bus.gfa, k_ffb="33" * 16, bus=bus, out_root=tmp_path, **remotes)
+    assert not bus.erased and bus.ffb_serials[1].hex() == "0badf00d"
+
+
+@pytest.mark.parametrize("read", [can_bcm_read_gfa, can_bcm_read_keys])
+def test_a_key_read_does_not_erase_remotes_of_an_unknown_frequency(tmp_path: Path, read) -> None:
+    bus = RemoteBus("no frequency")
+    with pytest.raises(RuntimeError) as err:
+        read("fake", bus=bus, out_root=tmp_path)
+    assert str(err.value).startswith(tr("can.bcm.frequency_unverified")) and not bus.erased
+
+
+def test_a_bcm_without_remotes_needs_no_frequency_for_a_key_read(tmp_path: Path) -> None:
+    bus = RemoteBus("no frequency")
+    bus.ffb_serials[1], bus.ffb_learned_mask, bus.ffb_synced_mask = bytes(4), 0, 0
+    bus._sync_ffb_ram_mirror()
+    assert can_bcm_read_gfa("fake", bus=bus, out_root=tmp_path)["gfa_working_hex"] == bus.gfa.hex()
+
+
+@pytest.mark.parametrize("fault", ["", "lost", "not stored", "unreadable"])
+def test_a_key_read_says_when_the_remotes_are_not_back(tmp_path: Path, fault: str) -> None:
+    bus = RemoteBus(fault)
+    reporter, lines = logs()
+    result = can_bcm_read_gfa("fake", bus=bus, out_root=tmp_path, reporter=reporter)
+    restored = tr("can.bcm.preserved_restored_entries_count_learned_ffb_key", entries_count=1)
+    assert (restored in [line.message for line in lines]) is (not fault)
+    assert ("0BADF00D" in result.get("remotes_warning", "")) is bool(fault)
+
+
+@pytest.mark.parametrize("fault", ["lost", "not stored", "unreadable"])
+def test_remotes_that_are_not_confirmed_are_no_success(tmp_path: Path, fault: str) -> None:
+    bus = RemoteBus(fault)
+    reporter, lines = logs()
+    with pytest.raises((RuntimeError, TimeoutError)):
+        can_bcm_adapt_ffb("fake", gfa=bus.gfa, k_ffb="33" * 16, keys=REMOTE, freq_code=3, bus=bus, out_root=tmp_path,
+                          reporter=reporter)
+    assert "bcm_ffb_slots_before.json" in "".join(line.message for line in lines if line.level != "success")
+    assert next(tmp_path.rglob("bcm_ffb_slots_before.json")).is_file()
+    for report in tmp_path.rglob("bcm_report.json"):
+        assert json.loads(report.read_text(encoding="utf-8"))["verified"] is False
+
+
+def test_a_cancel_waits_until_the_remotes_are_stored(tmp_path: Path) -> None:
+    bus = RemoteBus()
+    cancel = threading.Event()
+    bus.on_erase = cancel.set
+    with pytest.raises(OperationCancelledError):
+        can_bcm_adapt_ffb("fake", gfa=bus.gfa, k_ffb="33" * 16, keys=REMOTE, freq_code=3, bus=bus, out_root=tmp_path,
+                          reporter=OperationReporter(cancel_event=cancel))
+    assert bus.ffb_serials[1].hex() == "a1b2c3d4"
+
+
 def test_the_stored_remotes_are_saved_before_they_are_erased(tmp_path: Path) -> None:
     bus = FakeBcmBus(profile_id="ea_0511", freq_code=0x03)
-    options = {"gfa": bus.gfa, "k_ffb": "33" * 16, "keys": REMOTE, "bus": bus}
+    options = {"gfa": bus.gfa, "k_ffb": "33" * 16, "keys": REMOTE, "freq_code": 3, "bus": bus}
     can_bcm_adapt_ffb("fake", out_root=tmp_path, **options)
     before = copy.deepcopy(bus.ffb_serials)
     with pytest.raises(RuntimeError):  # no folder for the list

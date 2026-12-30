@@ -139,6 +139,12 @@ def unit_of_ident(ident: list[dict[str, str]]) -> str:
     return unit_name(vals.get("F191", ""), vals.get("F17C", ""))
 
 
+def temp_sibling(path: Path) -> Path:
+    """A temporary name next to `path`, to be moved onto it. Short, because Windows ends a path at 259 characters:
+    a file that fits must not fail for the sake of its temporary name."""
+    return path.with_name(f".{secrets.token_hex(4)}.tmp")
+
+
 def new_session(root: Path, unit: str, kind: str, *, dumps: bool = False) -> Path:
     """A fresh `<date>_<time>_<kind>` folder under the gateway's dumps/ or writes/."""
     base = root / (unit or "unknown") / (DUMPS if dumps else WRITES)
@@ -175,7 +181,7 @@ def keep_as_base(read_dir: Path) -> Path:
             data = _repath(json.loads(manifest.read_text(encoding="utf-8")), str(read_dir), str(base))
         except (OSError, json.JSONDecodeError, ValueError):
             return base
-        tmp = manifest.with_name(f".manifest_{os.getpid()}_{secrets.token_hex(4)}.tmp")
+        tmp = temp_sibling(manifest)
         try:
             tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
             os.replace(tmp, manifest)

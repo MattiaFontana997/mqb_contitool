@@ -80,7 +80,7 @@ from contitool.core.bcm_transfer import (
 )
 from contitool.i18n import tr
 from contitool.progress import NULL_REPORTER, OperationReporter
-from contitool.storage import new_session, unit_name
+from contitool.storage import new_session, temp_sibling, unit_name
 
 # Exact RX IDs from 09 BCM on Komfort CAN (ch0) -> J533 bridge hardware GAFL filter
 BCM_BRIDGE_RX_FILTER: tuple[tuple[int, bool], ...] = (
@@ -182,7 +182,7 @@ _WIN32_RESERVED_NAMES = frozenset({
 def _atomic_write_bytes(path: Path, payload: bytes) -> None:
     """Write binary payload atomically via a sibling temp file + `os.replace()`."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(f".{path.name}.{os.getpid()}.{time.time_ns()}.tmp")
+    tmp = temp_sibling(path)
     try:
         tmp.write_bytes(payload)
         os.replace(tmp, path)
@@ -195,7 +195,7 @@ def _atomic_write_bytes(path: Path, payload: bytes) -> None:
 def _atomic_write_text(path: Path, text: str) -> None:
     """Write UTF-8 text atomically via a sibling temp file + `os.replace()`."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(f".{path.name}.{os.getpid()}.{time.time_ns()}.tmp")
+    tmp = temp_sibling(path)
     try:
         tmp.write_text(text, encoding="utf-8")
         os.replace(tmp, path)
@@ -1277,10 +1277,72 @@ def _hard_reset_and_wait_bcm(
     return False
 
 
-def _freq_or_default(status: dict[str, Any]) -> int:
-    """The frequency code the BCM reported, or `434.42 MHz` for building a record when it reported none."""
-    code = status.get("freq_code")
-    return 0x03 if code is None else int(code) & 0xFF
+def _require_known_frequency(status: dict[str, Any] | None) -> None:
+    """Refuse to erase remotes of a BCM that does not tell its radio frequency: they could not be written back."""
+    status = status or {}
+    nothing_stored = status.get("ffb_learned_count") == 0 and not any(
+        s.get("populated") for s in (status.get("ffb_slots") or [])
+    )
+    if status.get("freq_code") is None and not nothing_stored:
+        raise RuntimeError(tr("can.bcm.frequency_unverified"))
+
+
+def _require_remote_frequency(live: int | None, stated: dict[int, int | None]) -> int:
+    """Every remote to be stored must be known to use the frequency of the BCM. `stated`: slot -> frequency code."""
+    if live is None:
+        raise RuntimeError(tr("can.bcm.frequency_unverified"))
+    unknown = [slot for slot, code in stated.items() if code is None]
+    if unknown:
+        raise RuntimeError(
+            tr("can.bcm.remote_frequency_unknown", slots=", ".join(f"#{slot}" for slot in sorted(unknown)))
+        )
+    foreign = sorted({int(code) & 0xFF for code in stated.values() if code is not None} - {live})
+    if foreign:
+        raise RuntimeError(
+            tr(
+                "can.bcm.remote_frequency_differs",
+                remote=", ".join(BCM_FREQUENCIES.get(code, hex(code)) for code in foreign),
+                bcm=BCM_FREQUENCIES[live],
+            )
+        )
+    return live
+
+
+def _remotes_in_records(entries: list[tuple[int, bytes]], k_ffb: bytes) -> dict[int, tuple[str, int]]:
+    """Slot -> (serial ID, counter) of the remotes in `80 02` records; empty placeholders are left out."""
+    remotes = {}
+    for slot, cipher in entries:
+        record = bcm_parse_ffb_key_plaintext(bcm_aes128_ecb_decrypt(k_ffb, cipher))
+        if record["display_id"] not in ("00000000", "FFFFFFFF"):
+            remotes[slot] = (str(record["display_id"]), int(record["rolling_counter"]))
+    return remotes
+
+
+def _remotes_confirmed(status: dict[str, Any], expected: dict[int, tuple[str, int]]) -> bool:
+    """Whether the slots read back from the BCM hold exactly these remotes. A pressed remote only counts up."""
+    slots = status.get("ffb_slots") or []
+    if not slots:
+        return not expected and status.get("ffb_learned_count") == 0
+    stored = {int(s["slot"]): (str(s["display_id"]), int(s["rolling_counter"])) for s in slots if s.get("populated")}
+    return stored.keys() == expected.keys() and all(
+        stored[slot][0] == serial and stored[slot][1] >= counter for slot, (serial, counter) in expected.items()
+    )
+
+
+def _read_k_ffb_block(link: BcmCanLink) -> bytes:
+    """`K_ffb` from `NvM 0x02` in `10 4F`, or nothing when the unit does not give it."""
+    k_ffb = b""
+    if _enter_bcm_diagnostic_session(link, 0x4F, timeout=1.5):
+        try:
+            with contextlib.suppress(*TRANSPORT_ERRORS, UdsNegativeResponse, UnexpectedUdsResponse):
+                raw_02 = link.read_nvm_block(BCM_NVM_FFB_KEY_ID, timeout=1.5)
+                if len(raw_02) >= 16:
+                    k_ffb = raw_02[:16]
+        finally:
+            _enter_bcm_diagnostic_session(link, 0x01, timeout=1.2)
+    else:
+        _enter_bcm_diagnostic_session(link, 0x01, timeout=1.2)
+    return k_ffb
 
 
 def _backup_bcm_ffb_for_read(
@@ -1308,25 +1370,10 @@ def _backup_bcm_ffb_for_read(
         with contextlib.suppress(Exception):
             xcp_slots = _read_ffb_slots_via_xcp(link, profile)
             if xcp_slots:
-                freq_code = _freq_or_default(status)
-                synth = bcm_decode_status_dids(
-                    {0x0A65: bytes([(freq_code << 1) & 0x06])},
-                    nvm_slots=xcp_slots,
-                )
+                synth = bcm_decode_status_dids({}, nvm_slots=xcp_slots)
                 status = {**status, "ffb_slots": synth.get("ffb_slots") or []}
 
-    k_ffb = b""
-    if _enter_bcm_diagnostic_session(link, 0x4F, timeout=1.5):
-        try:
-            with contextlib.suppress(*TRANSPORT_ERRORS, UdsNegativeResponse, UnexpectedUdsResponse):
-                raw_02 = link.read_nvm_block(BCM_NVM_FFB_KEY_ID, timeout=1.5)
-                if len(raw_02) >= 16:
-                    k_ffb = raw_02[:16]
-        finally:
-            _enter_bcm_diagnostic_session(link, 0x01, timeout=1.2)
-    else:
-        _enter_bcm_diagnostic_session(link, 0x01, timeout=1.2)
-
+    k_ffb = _read_k_ffb_block(link)
     if (
         len(k_ffb) != 16
         and profile is not None
@@ -1343,7 +1390,7 @@ def _backup_bcm_ffb_for_read(
     populated_slots = [s for s in (status.get("ffb_slots") or []) if s.get("populated")]
     return {
         "k_ffb": k_ffb,
-        "freq_code": _freq_or_default(status),
+        "freq_code": status.get("freq_code"),
         "populated_slots": populated_slots,
         "status_before": status,
     }
@@ -1379,12 +1426,17 @@ def _restore_bcm_ffb_after_read(
     gfa_working: bytes,
     backup: dict[str, Any],
     *,
+    profile: dict[str, Any] | None = None,
     reporter: OperationReporter = NULL_REPORTER,
 ) -> bool:
-    """Restore backed-up `K_ffb` (`80 01`) and learned FFB remote keys (`80 02`) after `80 01 || 00×16` GFA/IKA read."""
+    """Restore backed-up `K_ffb` (`80 01`) and learned FFB remote keys (`80 02`) after `80 01 || 00×16` GFA/IKA read.
+
+    True only when the BCM gave the same content back afterwards."""
     k_ffb = bytes(backup.get("k_ffb") or b"")
     populated_slots = list(backup.get("populated_slots") or [])
-    freq_code = int(backup.get("freq_code", 0x03)) & 0xFF
+    if populated_slots and backup.get("freq_code") is None:
+        raise RuntimeError(tr("can.bcm.frequency_unverified"))
+    freq_code = int(backup.get("freq_code") or 0) & 0xFF
 
     if len(k_ffb) != 16:
         if populated_slots:
@@ -1489,6 +1541,9 @@ def _restore_bcm_ffb_after_read(
             return False
         if not _is_in_memory_bus(link):
             time.sleep(0.15)
+        status = _read_bcm_status_in_session(link, include_nvm_slots=True, profile=profile)
+        if not _remotes_confirmed(status, _remotes_in_records(entries, k_ffb)):
+            return False
         reporter.info(
             tr("can.bcm.preserved_restored_entries_count_learned_ffb_key", entries_count=restored_real_count)
         )
@@ -1496,10 +1551,39 @@ def _restore_bcm_ffb_after_read(
 
     if not _is_in_memory_bus(link):
         time.sleep(0.10)
+    if _read_k_ffb_block(link) != k_ffb:
+        reporter.warning(tr("can.bcm.k_ffb_unconfirmed"))
+        return False
     reporter.info(
         tr("can.bcm.restored_ffb_channel_secret_k_ffb_nvm")
     )
     return True
+
+
+def _put_back_remotes(
+    link: BcmCanLink,
+    gfa_working: bytes | None,
+    backup: dict[str, Any],
+    *,
+    profile: dict[str, Any] | None = None,
+    reporter: OperationReporter = NULL_REPORTER,
+) -> dict[str, str]:
+    """Restore what a key read erased. Returns the warning for the result when the remotes are not confirmed."""
+    restored = False
+    if gfa_working is not None:
+        try:
+            restored = _restore_bcm_ffb_after_read(link, gfa_working, backup, profile=profile, reporter=reporter)
+        except Exception as exc:
+            k_ffb_hex = bytes(backup.get("k_ffb") or b"").hex()
+            reporter.warning(
+                tr("can.bcm.could_not_auto_restore_ffb_keys_exc", exc=exc, mask_key_hex=_mask_key_hex(k_ffb_hex))
+            )
+    if restored or not backup.get("populated_slots"):
+        return {}
+    remotes = ", ".join(f"#{s.get('slot')} {s.get('display_id')}" for s in backup["populated_slots"])
+    warning = tr("can.bcm.remotes_not_restored", remotes=remotes)
+    reporter.warning(warning)
+    return {"remotes_warning": warning}
 
 
 def _read_bcm_job3_target_in_session(
@@ -1774,6 +1858,7 @@ def _require_ffb_slots_backed_up(ffb_backup: dict[str, Any]) -> None:
         raise RuntimeError(
             tr("can.bcm.did_0x1983_reports_learned_learned_ffb_key", learned=learned)
         )
+    _require_known_frequency(ffb_backup.get("status_before"))
 
 
 def _persist_ffb_backup(
@@ -1795,7 +1880,7 @@ def _persist_ffb_backup(
         tr(
             "can.bcm.ffb_pre_wipe_backup_before_wfs_80",
             k_ffb_masked=k_ffb_masked,
-            freq_code=f"{int(backup.get('freq_code', 3)):02X}",
+            freq_code="??" if backup.get("freq_code") is None else f"{int(backup['freq_code']):02X}",
             slot_summary=slot_summary,
         )
     )
@@ -1804,7 +1889,7 @@ def _persist_ffb_backup(
             bkp_payload = {
                 "timestamp_utc": datetime.now(timezone.utc).isoformat(),
                 "k_ffb_hex": k_ffb.hex(),
-                "freq_code": int(backup.get("freq_code", 0x03)) & 0xFF,
+                "freq_code": backup.get("freq_code"),
                 "populated_slots": slots,
             }
             _atomic_write_text(
@@ -2006,8 +2091,7 @@ def _read_bcm_keys_in_session(
                         gfa_restore = bcm_gfa_raw_to_working(gfa_err_raw)
             with contextlib.suppress(Exception):
                 _hard_reset_and_wait_bcm(link, profile=profile)
-                if gfa_restore is not None:
-                    _restore_bcm_ffb_after_read(link, gfa_restore, ffb_backup, reporter=reporter)
+            _put_back_remotes(link, gfa_restore, ffb_backup, profile=profile, reporter=reporter)
         raise
 
     gfa_working = ika_pass["gfa_working"]
@@ -2019,13 +2103,9 @@ def _read_bcm_keys_in_session(
         )
 
     # Restore pre-existing K_ffb & learned FFB remote keys that `80 01` cleared in DFLASH.
+    remotes_note: dict[str, str] = {}
     if preserve_ffb:
-        try:
-            _restore_bcm_ffb_after_read(link, gfa_working, ffb_backup, reporter=reporter)
-        except Exception as exc:
-            reporter.warning(
-                tr("can.bcm.could_not_auto_restore_ffb_keys_exc", exc=exc, mask_key_hex=_mask_key_hex(k_ffb_hex))
-            )
+        remotes_note = _put_back_remotes(link, gfa_working, ffb_backup, profile=profile, reporter=reporter)
 
     reporter.info(
         tr(
@@ -2044,6 +2124,7 @@ def _read_bcm_keys_in_session(
         "job3_output_hex": ika_pass["job3_output_hex"],
         "encrypted_ika_final_hex": ika_pass["encrypted_final_hex"],
         "template_sha256": ika_pass["template_sha256"],
+        **remotes_note,
     }
 
 
@@ -2142,6 +2223,7 @@ def can_bcm_read_all(
         gfa_virgin = ""
         k_ffb_hex = ""
         keys_warning = pre_keys_warning
+        remotes_note: dict[str, str] = {}
         if can_xcp:
             reporter.step(
                 4,
@@ -2162,6 +2244,7 @@ def can_bcm_read_all(
                 gfa_working_hex = key_info["gfa_working_hex"]
                 gfa_virgin = key_info.get("gfa_virgin", "")
                 k_ffb_hex = key_info.get("k_ffb_hex", "")
+                remotes_note = {k: v for k, v in key_info.items() if k == "remotes_warning"}
             except Exception as exc:
                 keys_warning = str(exc)
                 reporter.warning(
@@ -2186,6 +2269,7 @@ def can_bcm_read_all(
             "k_ffb_hex": k_ffb_hex,
             "keys_warning": keys_warning,
             "dtc_warning": dtc_warning,
+            **remotes_note,
         }
         if ika_virgin == "true":
             result["ika_virgin"] = ika_virgin
@@ -2242,12 +2326,7 @@ def _read_bcm_gfa_in_session(
             reporter.warning(
                 tr("can.bcm.warning_09_bcm_did_not_confirm_hardreset_2")
             )
-        try:
-            _restore_bcm_ffb_after_read(link, gfa_working, ffb_backup, reporter=reporter)
-        except Exception as exc:
-            reporter.warning(
-                tr("can.bcm.could_not_auto_restore_ffb_keys_exc", exc=exc, mask_key_hex=_mask_key_hex(k_ffb_hex))
-            )
+        remotes_note = _put_back_remotes(link, gfa_working, ffb_backup, profile=profile, reporter=reporter)
         reporter.info(
             tr(
                 "can.bcm.bcm_gfa_read_profile_id_mask_key_2",
@@ -2262,6 +2341,7 @@ def _read_bcm_gfa_in_session(
             "k_ffb_hex": k_ffb_hex,
             "last_round_key_hex": kffb_pass["last_round_key_hex"],
             "wfs_trigger_response": kffb_pass["wfs_trigger_response"],
+            **remotes_note,
         }
 
     _enter_bcm_diagnostic_session(link, 0x01, timeout=1.2)
@@ -2295,13 +2375,9 @@ def _read_bcm_gfa_in_session(
             )
         )
     gfa_working = bcm_gfa_raw_to_working(gfa_raw)
+    remotes_note: dict[str, str] = {}
     if preserve_ffb:
-        try:
-            _restore_bcm_ffb_after_read(link, gfa_working, ffb_backup, reporter=reporter)
-        except Exception as exc:
-            reporter.warning(
-                tr("can.bcm.could_not_auto_restore_ffb_keys_exc", exc=exc, mask_key_hex=_mask_key_hex(k_ffb_hex))
-            )
+        remotes_note = _put_back_remotes(link, gfa_working, ffb_backup, profile=profile, reporter=reporter)
     reporter.info(
         tr("can.bcm.bcm_gfa_read_profile_id_mask_key", id=profile['id'], mask_key_hex=_mask_key_hex(gfa_working))
     )
@@ -2311,6 +2387,7 @@ def _read_bcm_gfa_in_session(
         "k_ffb_hex": k_ffb_hex,
         "last_round_key_hex": last_rk.hex(),
         "wfs_trigger_response": wfs_resp_hex,
+        **remotes_note,
     }
 
 
@@ -3085,6 +3162,18 @@ def can_bcm_adapt_ffb(
     else:
         raise ValueError("Specify entries, keys, or clear_all=True for can_bcm_adapt_ffb()")
 
+    # What is known about the frequency of each remote: its own record, else what the caller says.
+    stated_freq: dict[int, int | None] = dict.fromkeys(key_specs_by_slot, freq_code)
+    for slot, k_item in zip(key_specs_by_slot, keys or [], strict=False):
+        own = k_item.get("source_freq_code", k_item.get("freq_code"))
+        if own is not None:
+            stated_freq[slot] = int(own)
+    for slot, cipher in entry_by_slot.items():
+        record = bcm_parse_ffb_key_plaintext(bcm_aes128_ecb_decrypt(k_ffb_bytes, cipher))
+        stated_freq[slot] = int(record["freq_code"]) if record["crc_ok"] else None
+    if freq_code is not None:
+        stated_freq[0] = int(freq_code)
+
     pre_passport: dict[str, Any] = {}
     if provided_gfa_bytes is None and via_gateway and gateway_bridge and not sw_profile:
         pre_passport = _precheck_bcm_profile_before_bridge(
@@ -3116,19 +3205,12 @@ def can_bcm_adapt_ffb(
         profile = bcm_detect_profile(passport, sw_profile=sw_profile)
         _require_known_bcm_maker(passport)
         status_before = _read_bcm_status_in_session(link, include_nvm_slots=True, profile=profile)
-        live_freq = status_before.get("freq_code")
-        # Checked before `80 01`, which erases the stored remotes. A remote of another frequency would be stored
-        # without an error and never be heard by the receiver.
-        if keys is not None and freq_code is not None and live_freq is not None and (int(freq_code) & 0xFF) != live_freq:
-            raise RuntimeError(
-                tr(
-                    "can.bcm.remote_frequency_differs",
-                    remote=BCM_FREQUENCIES.get(int(freq_code) & 0xFF, hex(freq_code)),
-                    bcm=BCM_FREQUENCIES[live_freq],
-                )
-            )
-        eff_freq = _freq_or_default(status_before) if freq_code is None else int(freq_code) & 0xFF
-        requested_freq = eff_freq
+        # Checked before `80 01`, which erases the stored remotes. A remote of another frequency would never be heard
+        # by the receiver, and without the frequency of the BCM nothing could be written back.
+        _require_known_frequency(status_before)
+        eff_freq = int(status_before.get("freq_code") or 0)
+        if not clear_all:
+            eff_freq = _require_remote_frequency(status_before.get("freq_code"), stated_freq)
         eff_session_dir = _resolve_bcm_session_dir(
             passport,
             profile,
@@ -3140,231 +3222,205 @@ def can_bcm_adapt_ffb(
         )
         remotes_path = _save_ffb_slots_before_erase(status_before, eff_session_dir)
 
-        if provided_gfa_bytes is not None:
-            gfa_bytes = provided_gfa_bytes
-            gfa_source = "provided"
-        else:
+        if provided_gfa_bytes is None:
             _require_verified_bcm_profile(passport, profile, sw_profile=sw_profile)
-            reporter.info(
-                tr("can.bcm.gfa_key_not_provided_reading_gfa_09")
-            )
-            gfa_info = _read_bcm_gfa_in_session(link, profile, preserve_ffb=False, reporter=reporter)
-            gfa_bytes = bytes.fromhex(gfa_info["gfa_working_hex"])
-            gfa_source = "bcm_xcp"
-
-        def _build_entries_from_key_specs(f_code: int) -> list[tuple[int, bytes]]:
-            if not key_specs_by_slot:
-                return []
-            max_s = max(key_specs_by_slot)
-            zero_blk = bcm_encrypt_ffb_key_record(
-                k_ffb_bytes,
-                0,
-                rolling_counter=0,
-                freq_code=f_code,
-            )
-            built: list[tuple[int, bytes]] = []
-            for s_num in range(1, max_s + 1):
-                spec = key_specs_by_slot.get(s_num)
-                if spec is None:
-                    built.append((s_num, zero_blk))
+        # Reading the GFA erases the remotes as well as `80 01` does: a cancel waits until they are stored and checked.
+        with reporter.uninterruptible():
+            try:
+                if provided_gfa_bytes is not None:
+                    gfa_bytes = provided_gfa_bytes
+                    gfa_source = "provided"
                 else:
-                    s_arg, c_arg, fl_b = spec
-                    built.append(
-                        (
-                            s_num,
-                            bcm_encrypt_ffb_key_record(
-                                k_ffb_bytes,
-                                s_arg,
-                                rolling_counter=c_arg,
-                                freq_code=f_code,
-                                flags=fl_b,
-                            ),
-                        )
+                    reporter.info(
+                        tr("can.bcm.gfa_key_not_provided_reading_gfa_09")
                     )
-            return built
+                    gfa_info = _read_bcm_gfa_in_session(link, profile, preserve_ffb=False, reporter=reporter)
+                    gfa_bytes = bytes.fromhex(gfa_info["gfa_working_hex"])
+                    gfa_source = "bcm_xcp"
 
-        norm_entries: list[tuple[int, bytes]] = []
-        if clear_all:
-            norm_entries = []
-        elif entries is not None:
-            if entry_by_slot:
-                max_s = max(entry_by_slot)
-                if len(entry_by_slot) == max_s:
-                    norm_entries = [(s_num, entry_by_slot[s_num]) for s_num in range(1, max_s + 1)]
-                else:
-                    first_c = next(iter(entry_by_slot.values()))
-                    dec0 = bcm_parse_ffb_key_plaintext(bcm_aes128_ecb_decrypt(k_ffb_bytes, first_c))
-                    pad_freq = (
-                        int(dec0["freq_code"]) & 0x03
-                        if dec0.get("crc_ok")
-                        else (int(status_before["freq_code"]) & 0x03 if status_before.get("freq_code") is not None else (eff_freq & 0x03))
-                    )
+                def _build_entries_from_key_specs(f_code: int) -> list[tuple[int, bytes]]:
+                    if not key_specs_by_slot:
+                        return []
+                    max_s = max(key_specs_by_slot)
                     zero_blk = bcm_encrypt_ffb_key_record(
                         k_ffb_bytes,
                         0,
                         rolling_counter=0,
-                        freq_code=pad_freq,
+                        freq_code=f_code,
                     )
-                    norm_entries = [(s_num, entry_by_slot.get(s_num, zero_blk)) for s_num in range(1, max_s + 1)]
-        elif keys is not None:
-            # BCM firmware (`0x000C7998` on EA/0511) rejects any 80 02 record whose P[8] differs from
-            # `(DID_0A65[0] >> 1) & 3` with `7F 80 02 22`; a known difference was refused above.
-            norm_entries = _build_entries_from_key_specs(eff_freq)
+                    built: list[tuple[int, bytes]] = []
+                    for s_num in range(1, max_s + 1):
+                        spec = key_specs_by_slot.get(s_num)
+                        if spec is None:
+                            built.append((s_num, zero_blk))
+                        else:
+                            s_arg, c_arg, fl_b = spec
+                            built.append(
+                                (
+                                    s_num,
+                                    bcm_encrypt_ffb_key_record(
+                                        k_ffb_bytes,
+                                        s_arg,
+                                        rolling_counter=c_arg,
+                                        freq_code=f_code,
+                                        flags=fl_b,
+                                    ),
+                                )
+                            )
+                    return built
 
-        pdu_80_01 = bcm_build_wfs_80_01(gfa_bytes, k_ffb_bytes)
-        pdu_80_02 = bcm_build_wfs_80_02(norm_entries)
+                norm_entries: list[tuple[int, bytes]] = []
+                if clear_all:
+                    norm_entries = []
+                elif entries is not None:
+                    if entry_by_slot:
+                        max_s = max(entry_by_slot)
+                        if len(entry_by_slot) == max_s:
+                            norm_entries = [(s_num, entry_by_slot[s_num]) for s_num in range(1, max_s + 1)]
+                        else:
+                            zero_blk = bcm_encrypt_ffb_key_record(
+                                k_ffb_bytes,
+                                0,
+                                rolling_counter=0,
+                                freq_code=eff_freq,
+                            )
+                            norm_entries = [(s_num, entry_by_slot.get(s_num, zero_blk)) for s_num in range(1, max_s + 1)]
+                elif keys is not None:
+                    # BCM firmware (`0x000C7998` on EA/0511) rejects any 80 02 record whose P[8] differs from
+                    # `(DID_0A65[0] >> 1) & 3` with `7F 80 02 22`; a difference was refused above.
+                    norm_entries = _build_entries_from_key_specs(eff_freq)
 
-        def _err_wfs_80_02_nrc35(extra_detail: str = "") -> RuntimeError:
-            suffix = f" ({extra_detail})" if extra_detail else ""
-            return RuntimeError(
-                tr("can.bcm.09_bcm_rejected_80_02_ffb_key", suffix=suffix)
-            )
+                pdu_80_01 = bcm_build_wfs_80_01(gfa_bytes, k_ffb_bytes)
+                pdu_80_02 = bcm_build_wfs_80_02(norm_entries)
 
-        def _run_wfs_80_01_02(cur_pdu_80_01: bytes) -> tuple[bytes, bytes, int, list[tuple[int, bytes]], bytes]:
-            nonlocal norm_entries, eff_freq, pdu_80_02
-            r_80_01 = _request_wfs_80_01_with_settle_retry(link, cur_pdu_80_01, timeout=3.0)
-            if r_80_01[:2] != b"\xc0\x01":
-                raise RuntimeError(
-                    tr("can.bcm.bcm_rejected_80_01_received_r_80", r_80_01=r_80_01.hex().upper())
+                def _err_wfs_80_02_nrc35(extra_detail: str = "") -> RuntimeError:
+                    suffix = f" ({extra_detail})" if extra_detail else ""
+                    return RuntimeError(
+                        tr("can.bcm.09_bcm_rejected_80_02_ffb_key", suffix=suffix)
+                    )
+
+                def _run_wfs_80_01_02(cur_pdu_80_01: bytes) -> tuple[bytes, bytes]:
+                    r_80_01 = _request_wfs_80_01_with_settle_retry(link, cur_pdu_80_01, timeout=3.0)
+                    if r_80_01[:2] != b"\xc0\x01":
+                        raise RuntimeError(
+                            tr("can.bcm.bcm_rejected_80_01_received_r_80", r_80_01=r_80_01.hex().upper())
+                        )
+
+                    reporter.step(
+                        3,
+                        4,
+                        tr(
+                            "can.bcm.wfs_ch_3_step_2_0x17f8140e_sending",
+                            norm_entries_count=real_keys_count,
+                            get=BCM_FREQUENCIES.get(eff_freq, hex(eff_freq)),
+                        ),
+                    )
+                    r_80_02 = link.request_wfs(pdu_80_02, expected_first_byte=0xC0, timeout=3.5)
+                    return r_80_01, r_80_02
+
+                reporter.step(
+                    2,
+                    4,
+                    tr("can.bcm.wfs_ch_3_step_1_0x17f8140e_sending"),
                 )
+                if remotes_path:
+                    reporter.info(tr("can.bcm.remotes_saved_before_erase", path=remotes_path))
+                try:
+                    resp_80_01, resp_80_02 = _run_wfs_80_01_02(pdu_80_01)
+                except UdsNegativeResponse as exc_wfs:
+                    if exc_wfs.nrc != 0x35:
+                        raise
+                    can_xcp_fallback = (
+                        gfa_source == "provided"
+                        and not (passport and bcm_is_non_continental(passport))
+                        and (bool(profile.get("matched")) or bool(sw_profile))
+                    )
+                    if can_xcp_fallback:
+                        reporter.warning(
+                            tr("can.bcm.09_bcm_rejected_80_02_7f_80")
+                        )
+                        try:
+                            gfa_info = _read_bcm_gfa_in_session(link, profile, preserve_ffb=False, reporter=reporter)
+                            actual_bcm_gfa = bytes.fromhex(gfa_info["gfa_working_hex"])
+                        except Exception as xcp_exc:
+                            raise _err_wfs_80_02_nrc35(str(xcp_exc)) from exc_wfs
+                        if actual_bcm_gfa == gfa_bytes:
+                            raise _err_wfs_80_02_nrc35(
+                                tr("can.bcm.xcp_read_gfa_matches_provided_value")
+                            ) from exc_wfs
+                        gfa_bytes = actual_bcm_gfa
+                        gfa_source = "bcm_xcp_fallback"
+                        pdu_80_01 = bcm_build_wfs_80_01(gfa_bytes, k_ffb_bytes)
+                        try:
+                            resp_80_01, resp_80_02 = _run_wfs_80_01_02(pdu_80_01)
+                        except UdsNegativeResponse as retry_35:
+                            if retry_35.nrc == 0x35:
+                                raise _err_wfs_80_02_nrc35(
+                                    tr("can.bcm.retry_after_auto_reading_09_bcm_gfa")
+                                ) from retry_35
+                            raise
+                    else:
+                        raise _err_wfs_80_02_nrc35() from exc_wfs
+                if resp_80_02[:2] != b"\xc0\x02":
+                    raise RuntimeError(
+                        tr(
+                            "can.bcm.bcm_rejected_80_02_key_records_received",
+                            resp_80_02=resp_80_02.hex().upper(),
+                            eff_freq=f'{eff_freq:02X}',
+                        )
+                    )
+            except Exception:
+                if remotes_path:
+                    reporter.warning(tr("can.bcm.remotes_left_erased", path=remotes_path))
+                raise
 
             reporter.step(
-                3,
                 4,
-                tr(
-                    "can.bcm.wfs_ch_3_step_2_0x17f8140e_sending",
-                    norm_entries_count=real_keys_count,
-                    get=BCM_FREQUENCIES.get(eff_freq, hex(eff_freq)),
-                ),
+                4,
+                tr("can.bcm.verifying_stored_ffb_key_slots_09_bcm"),
             )
+            time.sleep(0.15)
             try:
-                r_80_02 = link.request_wfs(pdu_80_02, expected_first_byte=0xC0, timeout=3.5)
-            except UdsNegativeResponse as exc_22:
-                if exc_22.nrc != 0x22 or not key_specs_by_slot:
-                    raise
-                # NRC 0x22 on `80 02` is exclusively a 2-bit RF frequency code mismatch (`P[8] != (DID_0A65[0] >> 1) & 3`).
-                # Probe remaining 2-bit frequency codes (prioritizing 0x03 = 434.42 MHz).
-                r_80_02 = b""
-                for cand_freq in (0x03, 0x02, 0x01, 0x00):
-                    if cand_freq == eff_freq:
-                        continue
-                    cand_entries = _build_entries_from_key_specs(cand_freq)
-                    cand_80_02 = bcm_build_wfs_80_02(cand_entries)
-                    try:
-                        r_80_01 = link.request_wfs(cur_pdu_80_01, expected_first_byte=0xC0, timeout=3.0)
-                        r_80_02 = link.request_wfs(cand_80_02, expected_first_byte=0xC0, timeout=3.5)
-                        if r_80_02[:2] == b"\xc0\x02":
-                            eff_freq = cand_freq
-                            norm_entries = cand_entries
-                            pdu_80_02 = cand_80_02
-                            break
-                    except UdsNegativeResponse as retry_exc:
-                        if retry_exc.nrc == 0x22:
-                            continue
-                        raise
-                if r_80_02[:2] != b"\xc0\x02":
-                    raise
-            return r_80_01, r_80_02, eff_freq, norm_entries, pdu_80_02
-
-        reporter.step(
-            2,
-            4,
-            tr("can.bcm.wfs_ch_3_step_1_0x17f8140e_sending"),
-        )
-        if remotes_path:
-            reporter.info(tr("can.bcm.remotes_saved_before_erase", path=remotes_path))
-        try:
-            resp_80_01, resp_80_02, eff_freq, norm_entries, pdu_80_02 = _run_wfs_80_01_02(pdu_80_01)
-        except UdsNegativeResponse as exc_wfs:
-            if exc_wfs.nrc != 0x35:
-                raise
-            can_xcp_fallback = (
-                gfa_source == "provided"
-                and not (passport and bcm_is_non_continental(passport))
-                and (bool(profile.get("matched")) or bool(sw_profile))
-            )
-            if can_xcp_fallback:
-                reporter.warning(
-                    tr("can.bcm.09_bcm_rejected_80_02_7f_80")
+                status_after = _read_bcm_status_in_session(link, include_nvm_slots=verify_after, profile=profile)
+            except _LINK_ERRORS:
+                status_after = {}
+            confirmed = _remotes_confirmed(status_after, _remotes_in_records(norm_entries, k_ffb_bytes))
+            if confirmed:
+                reporter.info(
+                    tr(
+                        "can.bcm.ffb_adaptation_completed_c0_01_c0_02",
+                        norm_entries_count=real_keys_count,
+                        ffb_1983_hex=status_after.get('ffb_1983_hex', ''),
+                    )
                 )
-                try:
-                    gfa_info = _read_bcm_gfa_in_session(link, profile, preserve_ffb=False, reporter=reporter)
-                    actual_bcm_gfa = bytes.fromhex(gfa_info["gfa_working_hex"])
-                except Exception as xcp_exc:
-                    raise _err_wfs_80_02_nrc35(str(xcp_exc)) from exc_wfs
-                if actual_bcm_gfa == gfa_bytes:
-                    raise _err_wfs_80_02_nrc35(
-                        tr("can.bcm.xcp_read_gfa_matches_provided_value")
-                    ) from exc_wfs
-                gfa_bytes = actual_bcm_gfa
-                gfa_source = "bcm_xcp_fallback"
-                pdu_80_01 = bcm_build_wfs_80_01(gfa_bytes, k_ffb_bytes)
-                try:
-                    resp_80_01, resp_80_02, eff_freq, norm_entries, pdu_80_02 = _run_wfs_80_01_02(pdu_80_01)
-                except UdsNegativeResponse as retry_35:
-                    if retry_35.nrc == 0x35:
-                        raise _err_wfs_80_02_nrc35(
-                            tr("can.bcm.retry_after_auto_reading_09_bcm_gfa")
-                        ) from retry_35
-                    raise
-            else:
-                raise _err_wfs_80_02_nrc35() from exc_wfs
-        if resp_80_02[:2] != b"\xc0\x02":
-            raise RuntimeError(
-                tr(
-                    "can.bcm.bcm_rejected_80_02_key_records_received",
-                    resp_80_02=resp_80_02.hex().upper(),
-                    eff_freq=f'{eff_freq:02X}',
-                )
-            )
-
-        reporter.step(
-            4,
-            4,
-            tr("can.bcm.verifying_stored_ffb_key_slots_09_bcm"),
-        )
-        if key_specs_by_slot and freq_code is not None and eff_freq != requested_freq:
-            reporter.warning(
-                tr(
-                    "can.bcm.remote_frequency_changed",
-                    remote=BCM_FREQUENCIES.get(requested_freq, hex(requested_freq)),
-                    bcm=BCM_FREQUENCIES.get(eff_freq, hex(eff_freq)),
-                )
-            )
-        time.sleep(0.15)
-        status_after = _read_bcm_status_in_session(link, include_nvm_slots=verify_after, profile=profile)
-        reporter.info(
-            tr(
-                "can.bcm.ffb_adaptation_completed_c0_01_c0_02",
-                norm_entries_count=real_keys_count,
-                ffb_1983_hex=status_after.get('ffb_1983_hex', ''),
-            )
-        )
-        result_ffb: dict[str, Any] = {
-            "ecu_kind": "bcm",
-            "operation": "adapt_ffb",
-            "timestamp_utc": datetime.now(timezone.utc).isoformat(),
-            "via_gateway": bool(via_gateway),
-            "gateway_bridged": bool(bridged),
-            "profile": profile,
-            "passport": passport,
-            "gfa_source": gfa_source,
-            "gfa_hex": gfa_bytes.hex(),
-            "k_ffb_hex": k_ffb_bytes.hex(),
-            "freq_code": eff_freq,
-            "freq_label": BCM_FREQUENCIES.get(eff_freq, f"0x{eff_freq:02X}"),
-            "keys_adapted": real_keys_count,
-            "pdu_80_01_hex": pdu_80_01.hex(),
-            "resp_80_01_hex": resp_80_01.hex(),
-            "pdu_80_02_hex": pdu_80_02.hex(),
-            "resp_80_02_hex": resp_80_02.hex(),
-            "status_before": status_before,
-            "status_after": status_after,
-        }
-        if remotes_path:
-            result_ffb["remotes_before_path"] = remotes_path
-        _try_save_bcm_session_report(result_ffb, eff_session_dir, reporter=reporter)
-        return result_ffb
+            result_ffb: dict[str, Any] = {
+                "ecu_kind": "bcm",
+                "operation": "adapt_ffb",
+                "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+                "via_gateway": bool(via_gateway),
+                "gateway_bridged": bool(bridged),
+                "profile": profile,
+                "passport": passport,
+                "gfa_source": gfa_source,
+                "gfa_hex": gfa_bytes.hex(),
+                "k_ffb_hex": k_ffb_bytes.hex(),
+                "freq_code": eff_freq,
+                "freq_label": BCM_FREQUENCIES.get(eff_freq, f"0x{eff_freq:02X}"),
+                "keys_adapted": real_keys_count,
+                "pdu_80_01_hex": pdu_80_01.hex(),
+                "resp_80_01_hex": resp_80_01.hex(),
+                "pdu_80_02_hex": pdu_80_02.hex(),
+                "resp_80_02_hex": resp_80_02.hex(),
+                "status_before": status_before,
+                "status_after": status_after,
+                "verified": confirmed,
+            }
+            if remotes_path:
+                result_ffb["remotes_before_path"] = remotes_path
+            _try_save_bcm_session_report(result_ffb, eff_session_dir, reporter=reporter)
+            if not confirmed:
+                raise RuntimeError(tr("can.bcm.remotes_unconfirmed", path=remotes_path or "—"))
+            return result_ffb
 
 
 def can_bcm_adapt_ffb_from_cluster(
@@ -3457,7 +3513,7 @@ def can_bcm_adapt_ffb_from_cluster(
         log_path=log_path,
         reporter=reporter,
     )
-    bcm_freq = _freq_or_default(st_res["status"])
+    bcm_freq = _require_remote_frequency(st_res["status"].get("freq_code"), {})
 
     if dflash_bytes is None:
         from contitool.can.workflows import default_session_dir
@@ -3524,22 +3580,10 @@ def can_bcm_adapt_ffb_from_cluster(
         st_res["status"].get("ffb_slots"),
         freq_code=bcm_freq,
     )
-    # The cluster still holds the frequency of its remotes. Storing them does not change what their transmitter sends.
-    foreign = sorted(
-        {
-            int(k["freq_code"])
-            for k in (cluster_mat.get("valid_ffb_keys") or [])
-            if k.get("freq_code") is not None and int(k["freq_code"]) != bcm_freq
-        }
+    # Checked before the cluster GFA is written as well. Encrypting a remote for this BCM does not change what it sends.
+    _require_remote_frequency(
+        bcm_freq, {int(k["slot_number"]): k.get("source_freq_code", k.get("freq_code")) for k in merged_keys}
     )
-    if keys_origin == "cluster_6a" and foreign and st_res["status"].get("freq_code") is not None:
-        reporter.warning(
-            tr(
-                "can.bcm.remote_frequency_changed",
-                remote=", ".join(BCM_FREQUENCIES.get(code, hex(code)) for code in foreign),
-                bcm=BCM_FREQUENCIES.get(bcm_freq, hex(bcm_freq)),
-            )
-        )
     raw_6a_counters_intact = (
         keys_origin == "cluster_6a"
         and len(merged_keys) == len(cluster_mat.get("valid_ffb_keys") or [])
@@ -3959,7 +4003,8 @@ def _hex_ids(ids: Any) -> str:
     return ", ".join(f"0x{nid:02X}" for nid in sorted(ids))
 
 
-_LINK_ERRORS = (*TRANSPORT_ERRORS, UdsNegativeResponse, UnexpectedUdsResponse)
+# OSError: an adapter that was unplugged
+_LINK_ERRORS = (*TRANSPORT_ERRORS, OSError, UdsNegativeResponse, UnexpectedUdsResponse)
 
 
 def _reopen_development_session(link: BcmCanLink) -> None:
@@ -4072,6 +4117,22 @@ def _nvm_kept_after_reset(link: BcmCanLink, expected: dict[int, bytes]) -> Excep
     return RuntimeError(tr("can.bcm.nvm_readback_differs", blocks=_hex_ids(differing))) if differing else None
 
 
+def _blocks_unconfirmed(link: BcmCanLink, expected: dict[int, bytes]) -> list[int]:
+    """The blocks that hold something else or cannot be read at the end."""
+    left = list(expected)
+    if not left:
+        return left
+    with contextlib.suppress(*_LINK_ERRORS, RuntimeError):
+        _reopen_development_session(link)
+        for nid, pay in expected.items():
+            with contextlib.suppress(*_LINK_ERRORS):
+                if link.read_nvm_block(nid, timeout=2.0) == pay:
+                    left.remove(nid)
+    with contextlib.suppress(*_LINK_ERRORS):
+        _enter_bcm_diagnostic_session(link, 0x03, timeout=1.2)
+    return left
+
+
 def _clear_bcm_dtcs_in_session(link: BcmCanLink) -> tuple[bool, list[dict[str, Any]]]:
     """Clear BCM DTCs via `14 FF FF FF` inside `10 4F` (unlocking `B2000xx` in `Dem_ClearDTC` @ `0x000651D2`), falling back to `10 03`."""
     used_dev = _enter_bcm_diagnostic_session(link, 0x4F, timeout=1.5)
@@ -4152,7 +4213,7 @@ def _bcm_integrity_codes(dtcs: list[dict[str, Any]] | None) -> list[str] | None:
 def _bcm_faults_after_write(link: BcmCanLink) -> tuple[list[dict[str, Any]] | None, Exception | None]:
     try:
         return _read_bcm_dtcs_in_session(link), None
-    except (*TRANSPORT_ERRORS, UdsNegativeResponse, UnexpectedUdsResponse) as exc:
+    except _LINK_ERRORS as exc:
         return None, exc
 
 
@@ -4169,7 +4230,12 @@ def _finish_bcm_nvm_report(
         result["dtc_warning"] = tr("can.bcm.dtc_after_write_unknown")
     if nvm_error is not None:
         result["nvm_warning"] = tr("can.bcm.nvm_not_confirmed_after_reset", reason=str(nvm_error) or type(nvm_error).__name__)
-    result["verified"] = verification_error is None and nvm_error is None
+    result["verified"] = (
+        verification_error is None
+        and nvm_error is None
+        and bool(result.get("hard_reset_ok"))
+        and not result.get("unverified_ids")
+    )
     _try_save_bcm_session_report(result, session_dir, reporter=reporter)
     if nvm_error is not None:
         raise RuntimeError(result["nvm_warning"]) from nvm_error
@@ -4185,30 +4251,40 @@ def _clear_reset_and_check(
     *,
     clear_dtcs: bool,
     hard_reset: bool,
+    unchecked: dict[int, bytes] | None = None,
     reporter: OperationReporter,
 ) -> None:
-    """Clear `B2000` in `10 4F`, restart the BCM and check that it kept the written blocks. Saves the report."""
+    """Clear `B2000` in `10 4F`, restart the BCM and check that it kept the written blocks. Saves the report.
+
+    `unchecked`: written blocks the running BCM may change itself. A difference there is reported, not an error."""
     fake_bus = _is_in_memory_bus(link)
     if not fake_bus:
         time.sleep(0.45)
     used_dev_clear = False
     if clear_dtcs:
-        used_dev_clear = _enter_bcm_diagnostic_session(link, 0x4F, timeout=1.5)
-        if not used_dev_clear:
-            _enter_bcm_diagnostic_session(link, 0x03, timeout=1.2)
-        with contextlib.suppress(*TRANSPORT_ERRORS, UdsNegativeResponse, UnexpectedUdsResponse):
+        with contextlib.suppress(*_LINK_ERRORS):
+            used_dev_clear = _enter_bcm_diagnostic_session(link, 0x4F, timeout=1.5)
+            if not used_dev_clear:
+                _enter_bcm_diagnostic_session(link, 0x03, timeout=1.2)
             link.request_uds(b"\x14\xff\xff\xff", 0x54, timeout=4.0)
         if not fake_bus:
             time.sleep(0.20)
 
     reset_ok = False
     if hard_reset:
-        reset_ok = _hard_reset_and_wait_bcm(link, None, timeout=5.0)
-        if not reset_ok:
-            reporter.warning(tr("can.bcm.reset_not_confirmed"))
+        with contextlib.suppress(*_LINK_ERRORS):
+            reset_ok = _hard_reset_and_wait_bcm(link, None, timeout=5.0)
     nvm_error = _nvm_kept_after_reset(link, written)
+    if hard_reset and not reset_ok and nvm_error is None:
+        # The blocks read back may still be the copy in RAM: only a restart shows what was stored.
+        nvm_error = RuntimeError(tr("can.bcm.reset_not_confirmed"))
+    if unchecked:
+        result["unverified_ids"] = [f"0x{nid:02X}" for nid in _blocks_unconfirmed(link, unchecked)]
 
-    result["status_after"] = _read_bcm_status_in_session(link, include_nvm_slots=True, profile=result["profile"])
+    try:
+        result["status_after"] = _read_bcm_status_in_session(link, include_nvm_slots=True, profile=result["profile"])
+    except _LINK_ERRORS:
+        result["status_after"] = {}
     dtcs_after, dtc_error = _bcm_faults_after_write(link)
     b2000_after = _bcm_integrity_codes(dtcs_after)
     result.update(
@@ -4252,12 +4328,21 @@ def _repair_nvm_and_report(
             "rewritten_count": len(rewritten_ids),
             "rewritten_ids": rewritten_ids,
             "skipped_blocks": skipped,
-            "unverified_ids": [name for name in rewritten_ids if int(name, 16) in unverified],
+            "unverified_ids": [],
             "journal_path": str(journal.path),
         }
     )
-    checked = {int(name, 16): plan[int(name, 16)] for name in rewritten_ids if int(name, 16) not in unverified}
-    _clear_reset_and_check(link, checked, result, session_dir, clear_dtcs=True, hard_reset=hard_reset, reporter=reporter)
+    rewritten = {int(name, 16): plan[int(name, 16)] for name in rewritten_ids}
+    _clear_reset_and_check(
+        link,
+        {nid: pay for nid, pay in rewritten.items() if nid not in unverified},
+        result,
+        session_dir,
+        clear_dtcs=True,
+        hard_reset=hard_reset,
+        unchecked={nid: pay for nid, pay in rewritten.items() if nid in unverified},
+        reporter=reporter,
+    )
     if result["b2000_after"]:
         reporter.warning(
             tr(
@@ -4274,6 +4359,10 @@ def _repair_nvm_and_report(
                 blocks=", ".join(item["id"] for item in skipped),
             )
         )
+    elif result["unverified_ids"]:
+        reporter.warning(tr("can.bcm.nvm_repair_unconfirmed", blocks=", ".join(result["unverified_ids"])))
+    elif not hard_reset:
+        reporter.warning(tr("can.bcm.nvm_no_restart_check"))
     else:
         reporter.success(tr("can.bcm.bcm_nvm_repair_completed", rewritten_count=len(rewritten_ids)))
     return result
@@ -4553,6 +4642,8 @@ def can_bcm_write_nvm_backup(
                         codes=", ".join(result["b2000_after"]),
                     )
                 )
+            elif not hard_reset:
+                reporter.warning(tr("can.bcm.nvm_no_restart_check"))
             else:
                 reporter.success(
                     tr(

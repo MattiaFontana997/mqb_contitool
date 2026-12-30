@@ -1283,6 +1283,7 @@ def bcm_extract_cluster_ffb_material(
                 "display_id": str(d6a["display_id"]).upper(),
                 "rolling_counter": cnt_val,
                 "freq_code": freq_code,
+                "source_freq_code": int(d6a.get("freq_code", -1)),  # what the remote itself was recorded with
                 "flags_hex": flags_b.hex(),
                 "cipher_hex": c_bytes.hex(),
             }

@@ -28,7 +28,7 @@ def test_first_complete_read_becomes_base_read_and_writes_record_what_changed(tm
     base = storage.keep_as_base(read)
     assert base == root / "PN_FZ" / "dumps" / "base_read" and not read.exists()
     assert json.loads((base / "manifest.json").read_text())["areas"]["cflash"]["output_file"] == str(base / "Cflash.bin")
-    assert not list(base.glob(".manifest_*.tmp"))
+    assert not list(base.glob("*.tmp"))
     again = storage.new_session(root, "PN_FZ", "read", dumps=True)
     for name, raw in images.items():
         (again / name).write_bytes(raw)
@@ -120,3 +120,16 @@ def test_latest_area_accepts_both_32_and_36_byte_opbt(tmp_path: Path) -> None:
     assert storage.latest_area(unit, "Opbt.bin") == r2 / "Opbt.bin"
     (r3 / "Opbt.bin").write_bytes(bytes(16))  # truncated: ignored
     assert storage.latest_area(unit, "Opbt.bin") == r2 / "Opbt.bin"
+
+
+def test_a_file_whose_path_just_fits_windows_can_be_written(tmp_path):
+    from contitool.can.bcm import _atomic_write_text
+    from contitool.can.fpke import atomic_write
+
+    folder = tmp_path / ("d" * max(1, 243 - len(str(tmp_path))))  # Windows: a folder 247, a file 259 characters
+    folder.mkdir()
+    target = folder / "bcm_report.txt"
+    _atomic_write_text(target, "report")
+    atomic_write(folder / "bcm_report.bin", b"report")
+    assert target.read_text(encoding="utf-8") == "report"
+    assert sorted(p.name for p in folder.iterdir()) == ["bcm_report.bin", "bcm_report.txt"]

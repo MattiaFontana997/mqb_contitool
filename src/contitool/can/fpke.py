@@ -1554,7 +1554,7 @@ def atomic_write(path: Path, data: bytes) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp_path: Path | None = None
     try:
-        with tempfile.NamedTemporaryFile(dir=path.parent, prefix=path.name + ".", delete=False) as fh:
+        with tempfile.NamedTemporaryFile(dir=path.parent, prefix=".", delete=False) as fh:
             tmp_path = Path(fh.name)
             fh.write(data)
         tmp_path.replace(path)

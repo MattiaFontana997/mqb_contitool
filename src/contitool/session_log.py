@@ -37,7 +37,7 @@ from typing import TYPE_CHECKING, Any
 
 from contitool import __version__
 from contitool.i18n import get_lang
-from contitool.storage import runs_root
+from contitool.storage import runs_root, temp_sibling
 
 if TYPE_CHECKING:
     from contitool.progress import LogEntry
@@ -484,7 +484,7 @@ class SessionLog:
             meta["finished_at"] = _fmt_iso(finished_ts)
             meta["finished_ts"] = round(finished_ts, 6)
             meta["duration_sec"] = round(max(0.0, finished_ts - self.started_ts), 3)
-        tmp = self.session_dir / f".{META_FILENAME}.{os.getpid()}.{threading.get_ident()}.tmp"
+        tmp = temp_sibling(self.meta_path)
         with self._meta_lock:
             try:
                 tmp.write_text(json.dumps(meta, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
